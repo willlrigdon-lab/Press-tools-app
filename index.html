@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.000", KEY = "pt-site-reloaded";
+    var BUILT = "3.001", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -333,6 +333,7 @@
     #operatorView.running #secInk > .colhead, #operatorView.running #secWaste > .colhead { display: none; }
     /* 2.072: during a run the roll lives on the run screen (Roll change sheet), so no tabs; Resources (name menu) opens on its own, without the job card */
     #operatorView.running #opTabs { display: none; }
+    #resBack { display: none; } #operatorView.resopen #resBack { display: block; margin: 0 0 10px; }   /* 3.001: Back from Resources, run or not */
     .rcwas { margin: 0 0 6px; }
     .rcnext { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }
     #operatorView.resopen > .card:first-child, #operatorView.resopen #assignCard, #operatorView.resopen #takeOver { display: none !important; }
@@ -424,7 +425,6 @@
     .pressline .pn { font-size: 15px; color: var(--muted); font-weight: 600; }
     .pressline .pn b { font-size: 22px; color: var(--text); margin-left: 4px; }
     .colhead { display: none; }
-    .optabs .tb { display: none; }
     .ressec { font-size: 18px; margin: 18px 2px 4px; }
     a.res { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 13px 4px; border-top: 1px solid var(--line);
       color: var(--text); text-decoration: none; }
@@ -457,8 +457,7 @@
     @media (min-width: 760px) {
       .wrap { max-width: 1100px; }
       .view:not(#operatorView) { max-width: 560px; margin-left: auto; margin-right: auto; }
-      #operatorView .optabs .ph { display: none; }
-      #operatorView .optabs .tb { display: block; }
+      #operatorView #opTabs { display: none; }
       #operatorView .opcol.offpane { display: block !important; }
       #operatorView .opcols.offpane { display: none !important; }
       .opcols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
@@ -987,9 +986,9 @@
     <div id="assignNext"></div>
   </div>
 
-  <!-- phones: one tool at a time; tablets: side by side -->
+  <!-- phones: one tool at a time (no tabs during a run); tablets: side by side, no tabs. 3.001: Resources only from the name menu -->
   <div class="seg optabs" id="opTabs">
-    <button data-v="ink" class="on ph">Ink run</button><button data-v="waste" class="ph">Waste roll</button><button data-v="ink" class="tb">Press tools</button><button data-v="res">Resources</button>
+    <button data-v="ink" class="on">Ink run</button><button data-v="waste">Waste roll</button>
   </div>
   <div class="opcols" id="opCols">
   <!-- ===================== INK TRACKER ===================== -->
@@ -1239,7 +1238,7 @@
 
   <!-- ===================== RESOURCES (troubleshooting, videos, SOPs, guides) ===================== -->
   <section id="secRes" class="offpane">
-    <button type="button" id="resBack" class="wide runonly">← Back to the run</button>
+    <button type="button" id="resBack" class="wide">← Back</button>
     <div class="card">
       <input id="resSearch" type="search" autocomplete="off" placeholder="Search resources" aria-label="Search resources">
       <div id="resList"></div>
@@ -1936,9 +1935,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.000';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.001';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.001', '11/28/2026', 'Resources is only in the name menu now: the Resources tab (and Press tools on tablets) is gone from the Operator screen.'],
     ['3.000', '11/28/2026', 'Version 3: one run screen (ink, pallets and the roll together, Roll change and Finish job with the Printed status), the faster server, and chrome buttons that stay silver even when the phone browser has its own dark mode.'],
     ['2.076', '11/28/2026', 'Buttons: the chrome look now shows on phones whose browser has its own dark mode (it was turning them navy), and in the Light look too.'],
     ['2.075', '11/28/2026', 'New look for buttons: the main buttons (+ Pallet, +1 Bottle, Finish job, Log in, the chosen option) are polished chrome with a blue glow; the others are dark glass with a silver edge. The light look is unchanged.'],
@@ -2126,7 +2126,7 @@
     }).api(A.token, name, args || []);
   }
 
-  /* ---- operator: Ink run | Waste roll | Resources tabs (phones). Tablets: Press tools (both side by side) | Resources. ---- */
+  /* ---- operator: Ink run | Waste roll tabs (phones, no run open). Tablets: both side by side. Resources: name menu (3.001). ---- */
   function opTab(v) {
     if (v !== 'ink' && v !== 'waste' && v !== 'res') v = 'ink';
     $('operatorView').classList.toggle('rollopen', v === 'waste');   // 2.068: while running, the roll form opens over the run
@@ -2140,7 +2140,7 @@
     $('secWaste').classList.toggle('offpane', v !== 'waste');
     $('opCols').classList.toggle('offpane', v === 'res');
     $('secRes').classList.toggle('offpane', v !== 'res');
-    if (v === 'res') resLoad();
+    if (v === 'res') { $('resBack').textContent = $('operatorView').classList.contains('running') ? '← Back to the run' : '← Back'; resLoad(); }
   }
 
   /* resources: links management adds under Manage → Jobs → Resources */
@@ -2213,7 +2213,7 @@
   $('opTabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (b) { opTab(b.getAttribute('data-v')); window.scrollTo(0, 0); }
   });
-  opTab(store('opTab') || 'ink');
+  opTab(store('opTab') === 'waste' ? 'waste' : 'ink');   // 3.001: Resources opens only from the name menu
 
   /* =====================================================================
      WASTE ROLL CALCULATOR
