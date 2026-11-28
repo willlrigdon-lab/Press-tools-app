@@ -8,9 +8,14 @@
   <meta name="apple-mobile-web-app-title" content="Maintenance">
   <meta name="theme-color" content="#080b10">
 <script>
-  // Maintenance Tools outside Google: each server call goes to the Apps Script web app.
+  // Maintenance Tools outside Google: each server call goes to the fast server (1.028), or the Apps Script web app.
+  // The fast server answers 503 when it is starting or reloading (nothing was saved): then Apps Script answers.
+  // If it can't be reached at all, reads and logins (safe to send twice) go to Apps Script right away, and for the
+  // next 2 minutes everything does; a save that got no answer shows the usual "no connection" message.
   (function () {
-    var API = "https://script.google.com/macros/s/AKfycbxe-D5aBgDP2TUmfTND7jxTFUCCdFSgS9-qROe5otztcny0Ow5JjlpCeNwS_bL33nI/exec";
+    var API = "https://script.google.com/macros/s/AKfycbxe-D5aBgDP2TUmfTND7jxTFUCCdFSgS9-qROe5otztcny0Ow5JjlpCeNwS_bL33nI/exec", FAST = "https://press-tools-fast-362558829173.us-central1.run.app/mt/exec";
+    var GAS_ONLY = {"drawingImage":1,"setupLoad":1,"problemAdd":1}, fastOff = 0;
+    window.APP_SERVER_INFO = function () { return { fast: FAST, usingFast: !!FAST && Date.now() >= fastOff }; };
     function runner(ok, fail) {
       return new Proxy({}, { get: function (_, name) {
         if (name === "withSuccessHandler") return function (f) { return runner(f, fail); };
@@ -26,9 +31,18 @@
             if (done) return; done = true; if (ctl) ctl.abort();
             if (fail) fail(new Error("NetworkError: no answer from the server in " + secs + " seconds"));
           }, secs * 1000);
-          // text/plain keeps this a "simple" request, which Apps Script answers without a CORS preflight.
-          fetch(API, { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, signal: ctl ? ctl.signal : undefined })
-            .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          // text/plain keeps this a "simple" request, answered without a CORS preflight.
+          var fast = !!FAST && Date.now() >= fastOff && !(name === "api" && GAS_ONLY[args[1]]);
+          function send(url) {
+            return fetch(url, { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, signal: ctl ? ctl.signal : undefined })
+              .then(function (r) { if (!r.ok) { var e = new Error("HTTP " + r.status); e.notSaved = url === FAST && r.status === 503; throw e; } return r.json(); });
+          }
+          send(fast ? FAST : API).catch(function (e) {
+            if (!fast || done || (e && e.name === "AbortError")) throw e;
+            fastOff = Date.now() + 120000;
+            if (e.notSaved || quick) return send(API);
+            throw e;
+          })
             .then(function (r) {
               if (done) return; done = true; clearTimeout(timer);
               if (r.error) { if (fail) fail(new Error(r.error)); } else if (ok) ok(r.value);
@@ -45,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.027", KEY = "mt-site-reloaded";
+    var BUILT = "1.028", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -666,8 +680,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.027';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.028';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.028', '11/28/2026', 'Faster: screens and saves now come from the same fast server as Press Tools (drawings and problem reports still use the old one). Everyone logs in again once.'],
     ['1.027', '11/28/2026', 'Looks the same as Press Tools in more places: Update history and What\'s new links, phone numbers in the directory, the login spacing and the name menu.'],
     ['1.026', '11/28/2026', 'Buttons: the chrome and the red Call buttons now stay that way on phones whose browser has its own dark mode (they were turning navy).'],
     ['1.025', '11/28/2026', 'Buttons: the chrome look now shows on phones whose browser has its own dark mode, in the Light look too, and the red Call buttons are glossy red with a silver rim.'],
