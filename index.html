@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.002", KEY = "pt-site-reloaded";
+    var BUILT = "3.003", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -695,7 +695,7 @@
     /* 3.002: the title keeps at least ~200px; on a narrow phone Print/Share drop under it (they squeezed the title to a word per line) */
     .resrow { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; justify-content: flex-end; border-top: 1px solid var(--line); }
     .resrow .res { flex: 1 1 200px; min-width: 0; border-top: 0; }
-    .resrow { padding-bottom: 4px; } .resrow > button { margin: 4px 0; }
+    .resrow { padding-bottom: 4px; } .resbtns { display: flex; gap: 8px; flex: none; margin: 4px 0; }   /* Print and Share move together */
     .resrow .resprint, .resrow .resshare { padding: 10px 14px; font-size: 15px; white-space: nowrap; }
     .resshareto { display: flex; gap: 8px; padding: 0 4px 10px 42px; }
     .resshareto a.btn { flex: 1; text-align: center; }
@@ -1937,9 +1937,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.002';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.003';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.003', '11/28/2026', 'If the app closes or the phone locks halfway through a Roll change or Finish job, what you typed is still there when you open it again. Resources: Print and Share stay together.'],
     ['3.002', '11/28/2026', 'Resources: on a phone, Print and Share go under a long title instead of squeezing it.'],
     ['3.001', '11/28/2026', 'Resources is only in the name menu now: the Resources tab (and Press tools on tablets) is gone from the Operator screen.'],
     ['3.000', '11/28/2026', 'Version 3: one run screen (ink, pallets and the roll together, Roll change and Finish job with the Printed status), the faster server, and chrome buttons that stay silver even when the phone browser has its own dark mode.'],
@@ -2174,9 +2175,9 @@
   function resRow(x, printable) {
     var a = '<a class="res" target="_blank" rel="noopener" href="' + esc(x.link) + '"><span class="ic">' + icon(resIsVideo(x.link) ? 'play' : 'doc') + '</span>' +
       '<span><span class="t">' + esc(x.title) + '</span>' + (x.note ? '<br><span class="s">' + esc(x.note) + '</span>' : '') + '</span></a>';
-    return '<div class="resrow">' + a +
+    return '<div class="resrow">' + a + '<span class="resbtns">' +
       (printable ? '<button class="resprint" data-print="' + esc(x.id) + '" data-title="' + esc(x.title) + '">' + icon('print') + ' Print</button>' : '') +
-      '<button class="resshare" data-share="' + esc(x.link) + '" data-title="' + esc(x.title) + '" aria-label="Share ' + esc(x.title) + '">Share</button></div>';
+      '<button class="resshare" data-share="' + esc(x.link) + '" data-title="' + esc(x.title) + '" aria-label="Share ' + esc(x.title) + '">Share</button></span></div>';
   }
   function resShare(b) {
     var url = b.getAttribute('data-share'), title = b.getAttribute('data-title');
@@ -2900,9 +2901,25 @@
     $('rcEnd').value = $('w_endCounter').value; $('rcPallets').value = $('w_palletsDone').value || '0';
     $('rcNow').value = $('w_endPartial').value; $('rcNote').value = $('w_note').value;
     $('rcNextRoll').value = ''; $('rcNextLen').value = '';
+    var kept = rcDraftGet();   // 3.002: the app closed (or the phone locked) halfway: put back what was typed
+    if (kept) {
+      $('rcEnd').value = kept.end; $('rcPallets').value = kept.pallets; $('rcNow').value = kept.now; $('rcNote').value = kept.note;
+      $('rcNextRoll').value = kept.nextRoll; $('rcNextLen').value = kept.nextLen;
+      setMsg('w_msg', 'What you typed before was kept.', 'ok');
+    }
     show('rcCheck', false); rcBusy(false); rcTotal();
     sheetOpen('rcSheet'); $('rcEnd').focus();
   }
+  /* 3.002: Roll change entries stay on this device (per press and roll coming off) until the roll is saved */
+  function rcDraftGet() {
+    var d = null; try { d = JSON.parse(store('rcDraft') || 'null'); } catch (e) { d = null; }
+    return d && d.press === S.press && d.roll === $('w_rollNumber').value.trim() ? d : null;
+  }
+  function rcDraftKeep() {
+    store('rcDraft', JSON.stringify({ press: S.press, roll: $('w_rollNumber').value.trim(), end: $('rcEnd').value, pallets: $('rcPallets').value,
+      now: $('rcNow').value, note: $('rcNote').value, nextRoll: $('rcNextRoll').value, nextLen: $('rcNextLen').value }));
+  }
+  ['rcEnd', 'rcPallets', 'rcNow', 'rcNote', 'rcNextRoll', 'rcNextLen'].forEach(function (id) { $(id).addEventListener('input', rcDraftKeep); });
   function rcBusy(on) { $('rcSave').disabled = on; $('rcSave').textContent = on ? 'Saving…' : ($('rcNextRoll').value.trim() ? 'Save roll · start the next one' : 'Save roll'); }
   ['rcEnd', 'rcPallets', 'rcNow', 'rcNextRoll'].forEach(function (id) { $(id).addEventListener('input', function () { rcTotal(); if (!$('rcSave').disabled) rcBusy(false); }); });
   function rcSave(force) {
@@ -2915,6 +2932,7 @@
     store('wasteDraft', JSON.stringify(wFields())); wTotal();
     wSave(force, { check: $('rcCheck'), busy: rcBusy, after: function (res) {
       sheetClose('rcSheet');
+      store('rcDraft', '');
       wClearNext(next);
       wMsg('Roll ' + res.saved.rollNumber + ' saved' + (next ? '. On the press now: ' + next.roll + '.' : '.'), 'ok');
     } });
@@ -3246,6 +3264,7 @@
     $('cuPalletLabel').textContent = fj ? 'Slips on the pallet now (count)' : 'Slips on the pallet right now';
     show('cuWhyBox', cu); show('cuPalletBox', cu || fj); show('endSlipsBox', !cu && !fj);
     show('fjCheck', false); fjSetup(fj);
+    var fjKept = fj ? fjDraftGet() : null;
     Array.prototype.forEach.call($('cuWhy').children, function (b) { b.classList.remove('on'); });
     $('cuNote').value = ''; $('cuPallet').value = ''; cuTotal();
     var inks = S.run.inks.filter(function (k) { return k.opened > 0; });
@@ -3258,6 +3277,7 @@
           return '<button data-v="' + l[0] + '">' + l[1] + '</button>';
         }).join('') + '</div>' + (cu ? '<div class="seg cuseg" data-t="' + esc(k.key) + '"><button type="button" data-s="0" class="on">Saved</button><button type="button" data-s="1">Trashed</button></div>' : '') + '</div>';
     }).join('') : '<p class="muted">No extra bottles were opened, so there are no leftovers to enter.</p>';
+    if (fjKept) fjDraftPut(fjKept);
     var fromPallets = S.run.slipsFromPallets || runSlipsNow(S.run);
     $('slips').value = fromPallets > 0 ? fromPallets : '';
     var empty = !S.run.pallets && !S.run.partial && !S.run.inks.some(function (k) { return k.opened > 0; }) && !runRolls().count;
@@ -3269,7 +3289,7 @@
     $('endRolls').textContent = (rd.count ? 'Rolls on this run: ' + rd.count + ' · ' + pct(rd.wastePct) + ' waste overall.' : 'No rolls were saved on this run.') +
       (onPress && mode !== 'finish' ? ' Roll ' + onPress + ' is still on the press; it carries on into the next job.' : '');   // Finish job asks about it below
     show('endRolls', true);
-    opTab('ink'); show('runView', false); show('endView', true); msg('');
+    opTab('ink'); show('runView', false); show('endView', true); msg(S.fjKeptMsg ? 'What you typed before was kept.' : '', 'ok'); S.fjKeptMsg = false;
     $('endView').scrollIntoView();
   }
   function cuTotal() {
@@ -3336,6 +3356,7 @@
         return;
       }
       msg('');
+      store('fjDraft', '');
       S.run = null;
       if (res.roll) { WD.lastEnd = res.roll.lastEnd; WD.rollPallets = 0; wClearNext(null); }
       if (res.assigned) { S.assigned = res.assigned; renderAssign(); }
@@ -3357,6 +3378,27 @@
     S.cuWhy = b.getAttribute('data-v');
     Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
   });
+  /* 3.002: Finish job entries stay on this device (per run) until the job is finished, like Roll change */
+  function fjDraftGet() {
+    var d = null; try { d = JSON.parse(store('fjDraft') || 'null'); } catch (e) { d = null; }
+    return d && S.run && d.runId === S.run.runId ? d : null;
+  }
+  function fjDraftKeep() {
+    if (S.endMode !== 'finish' || !S.run) return;
+    store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, end: $('fjEnd').value, note: $('fjNote').value, wo: $('fjWoDone').checked }));
+  }
+  function fjDraftPut(d) {
+    $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; $('fjWoDone').checked = d.wo !== false;
+    if (d.roll === 'off' && !$('fjRoll').querySelector('[data-v="off"]').disabled) { S.fjRoll = 'off'; fjRollShow(); }
+    Object.keys(d.left || {}).forEach(function (k) {
+      var seg = Array.prototype.filter.call($('endInks').querySelectorAll('.seg[data-k]'), function (x) { return x.getAttribute('data-k') === k; })[0];
+      var b = seg && seg.querySelector('[data-v="' + d.left[k] + '"]');
+      if (b) { S.leftovers[k] = Number(d.left[k]); Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); }
+    });
+    cuTotal(); S.fjKeptMsg = true;
+  }
+  $('endView').addEventListener('input', fjDraftKeep);
+  $('endView').addEventListener('click', function () { setTimeout(fjDraftKeep, 0); });
   $('endInks').addEventListener('click', function (e) {
     var t = e.target.closest('[data-s]');
     if (t) {   // 2.060: saved or trashed (cleanup)
