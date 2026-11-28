@@ -45,7 +45,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.023", KEY = "mt-site-reloaded";
+    var BUILT = "1.024", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -341,6 +341,22 @@
       #ocBox > summary, #resAddBox > summary, .changes summary { padding-block: 11px; }   /* padding, not flex: keeps the ▼ arrow */
       label:has(> #prFixed), label:has(> #ordClosed) { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }
     }
+
+    /* ==== 1.024 Dark chrome buttons, the same as Press Tools 2.075 (the user's pick 2026-11-28): main buttons silver chrome with
+       navy letters and a blue glow; the others dark glass with a thin silver edge. Dark look only. ==== */
+    :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .keypad button.primary {
+      border: 2px solid transparent; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55); font-weight: 800;
+      background: linear-gradient(180deg, #f3f4f8 0%, #d3d6e2 22%, #a9adbf 58%, #8d91a8 82%, #a4a8be 100%) padding-box,
+                  linear-gradient(180deg, #ffffff 0%, #b9bdcc 45%, #6f7490 75%, #c9ccda 100%) border-box;
+      box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 6px rgba(40,44,70,.35), 0 10px 26px rgba(26,100,150,.55), 0 2px 4px rgba(0,0,0,.6); }
+    :root:not([data-look="light"]) .seg button:not(.on), :root:not([data-look="light"]) .keypad button:not(.primary) {
+      border: 2px solid transparent;
+      background: linear-gradient(180deg, #2a3240 0%, #151a23 100%) padding-box,
+                  linear-gradient(180deg, #8f97a6 0%, #3a414d 50%, #5b6372 100%) border-box;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 10px rgba(0,0,0,.45); }
+    :root:not([data-look="light"]) button.primary:active, :root:not([data-look="light"]) .seg button:active, :root:not([data-look="light"]) .keypad button:active {
+      transform: translateY(1px); filter: brightness(.93); }
+    @media (prefers-reduced-motion: reduce) { :root button:active { transform: none; } }
   </style>
 </head>
 <body>
@@ -599,8 +615,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.023';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.024';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.024', '11/28/2026', 'New look for buttons, matching Press Tools: the main buttons are polished chrome with a blue glow; the others are dark glass with a silver edge. The light look is unchanged.'],
     ['1.023', '11/28/2026', 'Resources shows the shop app guides (How-To Guide and Overview) at the top. The Retroflex page links its press and unwind/rewind manuals and spare parts lists. Press Tools can print the app guides.'],
     ['1.022', '11/23/2026', 'Easier to read and tap: darker red count badges, bigger tap areas for small links, zoom buttons and check boxes on phones and tablets, and small fixes for screen readers.'],
     ['1.021', '11/23/2026', 'Safer logins: after too many wrong PINs from any devices, new logins pause for 10 minutes and the owner gets an email. Changing someone\'s PIN now logs out devices still using the old one. Typed notes are always saved as plain text, and Press Tools can only print documents that are shared with a link.'],
