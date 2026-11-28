@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.003", KEY = "pt-site-reloaded";
+    var BUILT = "3.004", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -379,7 +379,6 @@
     .rmpanel select { margin: 6px 0; }
     .jrow { display: grid; grid-template-columns: 96px 64px 1fr; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
     .jrow:first-child { border-top: 0; }
-    .jrow .wide2 { grid-column: 3; }
     .jrow .l2 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 48px; gap: 6px; }
     .jrow .l3 { grid-column: 1 / -1; }
     .jrow input, .jrow select { font-size: 16px; padding: 9px; }
@@ -662,7 +661,7 @@
     #workOrder .sf-step { padding-left: 34px; text-indent: -34px; margin: 0 0 6px; }
     #workOrder .sf-caution { border: 1px solid #C0504D; background: #FDECEA; padding: 5px 8px; margin: 8px 0; font-weight: 700; }
     #workOrder .sf-caution b { color: #9C0006; }
-    #workOrder .sf-ref { font-size: 8.5pt; } #workOrder .sf-exc { margin-top: 6px; } #workOrder .sf-lines div { height: 20px; }
+    #workOrder .sf-ref { font-size: 8.5pt; } #workOrder .sf-exc { margin-top: 6px; }
     @media print {
       #workOrder .wo-page + .wo-page { margin-top: 0; padding-top: 0; border-top: 0; }
       body.wo-open { background: #fff !important; overflow: visible; }
@@ -879,56 +878,86 @@
     }
     :root[data-look="light"] input::placeholder, :root[data-look="light"] textarea::placeholder { opacity: 1; }
   
-    /* ==== 2.075 Dark chrome buttons (the user's pick 2026-11-28, option E of docs/mockups/buttons-polish.html): the main
-       buttons are silver chrome with navy letters and a blue glow under them; the other buttons are dark glass with a thin
-       silver edge. Dark look only; the light look keeps its plain buttons. ==== */
-    :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .ink .plus, :root:not([data-look="light"]) .pal .plus,
-    :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .tabs button.on, :root:not([data-look="light"]) .keypad button.primary,
-    :root:not([data-look="light"]) #operatorView .palbig {
-      border: 2px solid transparent; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55); font-weight: 800;
-      background: linear-gradient(180deg, #f3f4f8 0%, #d3d6e2 22%, #a9adbf 58%, #8d91a8 82%, #a4a8be 100%) padding-box,
-                  linear-gradient(180deg, #ffffff 0%, #b9bdcc 45%, #6f7490 75%, #c9ccda 100%) border-box;
+    /* ==== chrome:start: made by tools/chrome-css.js in Press-tools (edit there and run it, not here). Main buttons: silver
+       chrome, navy letters, blue glow; others: dark or white glass with a silver edge. Pictures, not CSS colors, so a
+       browser's own dark mode (Samsung Internet) can't repaint them. ==== */
+    :root { --png-silver: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAuklEQVR42h3DW2/BAACA0e//P0hsc5mR1m1mrkUrVazMTMw2k2aVhiA0jNRlZPEo2UkOx9OZ/eEPZ3tivflludqxsB2m8w3j6Q/WeIlp2RjmnC9jxudgQq8/ovtu8fo25KXzTbNtoD8PqDf6aE8fqNUeSqVLqdxBktvkCi3S+SaPWZ1EqkY8qRG5VxFjZUJhmTuhiD8o4Q3kuPZlcHtSuK6S/92eNDf+LN6AxG2oRFBUEKIq4bhG7KF+AYbYa3Ey8KKrAAAAAElFTkSuQmCC);
+      --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
+      --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==);
+      --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC); }
+    :root:not([data-look="light"]) button.primary,
+    :root:not([data-look="light"]) .ink .plus,
+    :root:not([data-look="light"]) .pal .plus,
+    :root:not([data-look="light"]) .seg button.on,
+    :root:not([data-look="light"]) .tabs button.on,
+    :root:not([data-look="light"]) .keypad button.primary,
+    :root:not([data-look="light"]) #operatorView .palbig,
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .ink .plus,
+    :root[data-look="light"] .pal .plus,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .tabs button.on,
+    :root[data-look="light"] .keypad button.primary,
+    :root[data-look="light"] #operatorView .palbig {
+      border: 2px solid transparent; font-weight: 800; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55);
+      background: var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat; background-origin: border-box; background-clip: padding-box, border-box;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 6px rgba(40,44,70,.35), 0 10px 26px rgba(26,100,150,.55), 0 2px 4px rgba(0,0,0,.6); }
-    :root:not([data-look="light"]) .seg button:not(.on), :root:not([data-look="light"]) .tabs button:not(.on),
-    :root:not([data-look="light"]) .keypad button:not(.primary), :root:not([data-look="light"]) .ink .minus, :root:not([data-look="light"]) .pal .minus,
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .ink .plus,
+    :root[data-look="light"] .pal .plus,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .tabs button.on,
+    :root[data-look="light"] .keypad button.primary,
+    :root[data-look="light"] #operatorView .palbig {
+      background-image: var(--png-silver-light), var(--png-rim);
+      box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 6px rgba(40,44,70,.28), 0 8px 18px rgba(26,100,150,.35), 0 1px 3px rgba(0,0,0,.3); }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      :root:not([data-look="light"]) button.primary,
+      :root:not([data-look="light"]) .ink .plus,
+      :root:not([data-look="light"]) .pal .plus,
+      :root:not([data-look="light"]) .seg button.on,
+      :root:not([data-look="light"]) .tabs button.on,
+      :root:not([data-look="light"]) .keypad button.primary,
+      :root:not([data-look="light"]) #operatorView .palbig,
+      :root[data-look="light"] button.primary,
+      :root[data-look="light"] .ink .plus,
+      :root[data-look="light"] .pal .plus,
+      :root[data-look="light"] .seg button.on,
+      :root[data-look="light"] .tabs button.on,
+      :root[data-look="light"] .keypad button.primary,
+      :root[data-look="light"] #operatorView .palbig {
+        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; background-image: var(--png-navy), var(--png-silver), var(--png-rim);
+        background-size: 100% 100%; background-position: 0 0; background-repeat: no-repeat; background-origin: border-box;
+        -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
+      :root[data-look="light"] button.primary,
+      :root[data-look="light"] .ink .plus,
+      :root[data-look="light"] .pal .plus,
+      :root[data-look="light"] .seg button.on,
+      :root[data-look="light"] .tabs button.on,
+      :root[data-look="light"] .keypad button.primary,
+      :root[data-look="light"] #operatorView .palbig { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
+    }
+    :root:not([data-look="light"]) .seg button:not(.on),
+    :root:not([data-look="light"]) .tabs button:not(.on),
+    :root:not([data-look="light"]) .keypad button:not(.primary),
+    :root:not([data-look="light"]) .ink .minus,
+    :root:not([data-look="light"]) .pal .minus,
     :root:not([data-look="light"]) .wbtns .clear {
       border: 2px solid transparent;
-      background: linear-gradient(180deg, #2a3240 0%, #151a23 100%) padding-box,
-                  linear-gradient(180deg, #8f97a6 0%, #3a414d 50%, #5b6372 100%) border-box;
+      background: linear-gradient(180deg, #2a3240 0%, #151a23 100%) padding-box, linear-gradient(180deg, #8f97a6 0%, #3a414d 50%, #5b6372 100%) border-box;
       box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 10px rgba(0,0,0,.45); }
-    :root:not([data-look="light"]) button.primary:active, :root:not([data-look="light"]) .ink .plus:active, :root:not([data-look="light"]) .pal .plus:active,
-    :root:not([data-look="light"]) #operatorView .palbig:active, :root:not([data-look="light"]) .keypad button:active, :root:not([data-look="light"]) .seg button:active,
-    :root:not([data-look="light"]) .ink .minus:active { transform: translateY(1px); filter: brightness(.93); }
-    @media (prefers-reduced-motion: reduce) { :root button:active { transform: none; } }
-
-    /* 2.076: the same chrome in the light look (a softer glow), and white glass with a silver edge for the other buttons */
-    :root[data-look="light"] button.primary, :root[data-look="light"] .ink .plus, :root[data-look="light"] .pal .plus, :root[data-look="light"] .seg button.on, :root[data-look="light"] .tabs button.on, :root[data-look="light"] .keypad button.primary, :root[data-look="light"] #operatorView .palbig {
-      border: 2px solid transparent; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.6); font-weight: 800;
-      background: linear-gradient(180deg, #f6f7fa 0%, #d8dbe6 22%, #b0b4c5 58%, #959ab0 82%, #abafc4 100%) padding-box,
-                  linear-gradient(180deg, #ffffff 0%, #b9bdcc 45%, #6f7490 75%, #c9ccda 100%) border-box;
-      box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 6px rgba(40,44,70,.28), 0 8px 18px rgba(26,100,150,.35), 0 1px 3px rgba(0,0,0,.3); }
-    :root[data-look="light"] .seg button:not(.on), :root[data-look="light"] .tabs button:not(.on), :root[data-look="light"] .keypad button:not(.primary), :root[data-look="light"] .ink .minus, :root[data-look="light"] .pal .minus, :root[data-look="light"] .wbtns .clear {
+    :root[data-look="light"] .seg button:not(.on),
+    :root[data-look="light"] .tabs button:not(.on),
+    :root[data-look="light"] .keypad button:not(.primary),
+    :root[data-look="light"] .ink .minus,
+    :root[data-look="light"] .pal .minus,
+    :root[data-look="light"] .wbtns .clear {
       border: 2px solid transparent; color: #1d2330;
-      background: linear-gradient(180deg, #ffffff 0%, #eef1f5 100%) padding-box,
-                  linear-gradient(180deg, #e3e7ec 0%, #a3abb5 55%, #c9ced5 100%) border-box;
+      background: linear-gradient(180deg, #ffffff 0%, #eef1f5 100%) padding-box, linear-gradient(180deg, #e3e7ec 0%, #a3abb5 55%, #c9ced5 100%) border-box;
       box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(0,0,0,.12); }
-  
-    /* 3.000: the chrome is drawn with tiny pictures (tools/chrome-pngs.js in Press-tools) instead of CSS colors. Browsers
-       with their own website dark mode (Samsung Internet) repaint CSS colors and gradients (the silver turned navy and the
-       letters white) but leave pictures alone; the letters are the navy picture showing through the text. Tested with
-       Chromium's forced dark mode; browsers that can't clip to text keep the CSS version above. */
-    :root { --png-silver: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAuklEQVR42h3DW2/BAACA0e//P0hsc5mR1m1mrkUrVazMTMw2k2aVhiA0jNRlZPEo2UkOx9OZ/eEPZ3tivflludqxsB2m8w3j6Q/WeIlp2RjmnC9jxudgQq8/ovtu8fo25KXzTbNtoD8PqDf6aE8fqNUeSqVLqdxBktvkCi3S+SaPWZ1EqkY8qRG5VxFjZUJhmTuhiD8o4Q3kuPZlcHtSuK6S/92eNDf+LN6AxG2oRFBUEKIq4bhG7KF+AYbYa3Ey8KKrAAAAAElFTkSuQmCC); --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
-      --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==); --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC); }
-    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-      :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .ink .plus, :root:not([data-look="light"]) .pal .plus, :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .tabs button.on, :root:not([data-look="light"]) .keypad button.primary, :root:not([data-look="light"]) #operatorView .palbig {
-        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
-        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-      :root[data-look="light"] button.primary, :root[data-look="light"] .ink .plus, :root[data-look="light"] .pal .plus, :root[data-look="light"] .seg button.on, :root[data-look="light"] .tabs button.on, :root[data-look="light"] .keypad button.primary, :root[data-look="light"] #operatorView .palbig {
-        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver-light) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
-        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-    }
+    :root button.primary:active, :root .ink .plus:active, :root .pal .plus:active, :root #operatorView .palbig:active, :root .keypad button:active, :root .seg button:active, :root .ink .minus:active { transform: translateY(1px); filter: brightness(.93); }
+    @media (prefers-reduced-motion: reduce) { :root button:active, .callbtn:active { transform: none; } }
+    /* ==== chrome:end ==== */
 
     /* 2.076: a real dark-mode section, so browsers with their own website dark mode (Samsung Internet) use the app's colors */
     @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) { color-scheme: dark; } }
@@ -1937,9 +1966,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.003';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.004';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.004', '11/28/2026', 'Tidy-up: the button styles now come from one place shared with Maintenance Tools, and a few unused pieces were removed. Nothing should look different.'],
     ['3.003', '11/28/2026', 'If the app closes or the phone locks halfway through a Roll change or Finish job, what you typed is still there when you open it again. Resources: Print and Share stay together.'],
     ['3.002', '11/28/2026', 'Resources: on a phone, Print and Share go under a long title instead of squeezing it.'],
     ['3.001', '11/28/2026', 'Resources is only in the name menu now: the Resources tab (and Press tools on tablets) is gone from the Operator screen.'],
@@ -3724,7 +3754,7 @@
     $('sugMine').innerHTML = skel(1);
     sheetSwap('meSheet', 'sugSheet');
     $('sugText').focus();
-    srv('suggestMine', [], function (d) { sugMineShow(d.mine); }, function () { $('sugMine').innerHTML = ''; });
+    srv('suggestMine', [], function (d) { sugMineShow(d.mine); }, function () { $('sugMine').replaceChildren(); });
   });
   $('sugForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -4395,10 +4425,6 @@
 
   /* resources screen */
   /** The file id in a Google Drive link (…/file/d/ID/… or …?id=ID), or ''. */
-  function driveFileId(link) {
-    var m = /\/file\/d\/([\w-]+)/.exec(link) || (/drive\.google\.com/.test(link) && /[?&]id=([\w-]+)/.exec(link));
-    return m ? m[1] : '';
-  }
   function rsShow(d) {
     RES.list = d;
     $('rsList').innerHTML = d.resources.length ? d.resources.map(function (x) {
@@ -5363,7 +5389,7 @@
   });
   function jlOpen(key) {
     JB.cur = key; jlView('page');
-    $('jlView').innerHTML = skel(3); $('jlUsage').innerHTML = ''; $('jlOrders').innerHTML = ''; $('jlChanges').innerHTML = '';
+    $('jlView').innerHTML = skel(3); $('jlUsage').replaceChildren(); $('jlOrders').replaceChildren(); $('jlChanges').replaceChildren();
     srv('jobLibGet', [key], jlPage, function (e) { mErr(e); JB.cur = ''; jlView('list'); });
     window.scrollTo(0, 0);
   }

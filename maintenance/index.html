@@ -45,7 +45,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.026", KEY = "mt-site-reloaded";
+    var BUILT = "1.027", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -163,13 +163,13 @@
     .logo-sm { height: 26px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255,255,255,.95)); }
     .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
     .chip { padding: 6px 12px; font-size: 14px; background: var(--field); border-color: var(--line); color: var(--text); }
-    .login { max-width: 360px; margin: 30px auto 0; }
-    .logo { text-align: center; } .logo img { width: 230px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 5px rgba(220,236,250,.55)); }
+    .login { max-width: 360px; margin: 18px auto 0; }
+    .logo { display: grid; place-items: center; min-height: 90px; margin-bottom: 6px; } .logo img { width: 230px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 5px rgba(220,236,250,.55)); }
     .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 12px 0 18px; min-height: 22px; }
     .pin-dots span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
     .pin-dots span.on { background: var(--logo-blue); border-color: var(--accent); }
     .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .keypad button { font-size: 26px; padding: 14px 0; background: var(--field); border-color: var(--line); color: var(--text); font-weight: 600; }
+    .keypad button { font-size: 26px; padding: 16px 0; background: var(--field); border-color: var(--line); color: var(--text); font-weight: 600; }
     .keypad button.primary { font-size: 18px; background: var(--logo-blue); color: #fff; }
     .msg { margin: 10px 0 0; font-weight: 600; min-height: 1.2em; } .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
     .navbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; background: rgba(10,12,16,.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -183,8 +183,11 @@
     #toasts .msg { margin: 0; padding: 12px 14px; border-radius: 12px; background: #2b3242; color: #fff; font-size: 16px; }
     #toasts .msg.ok { background: #13734a; } #toasts .msg.err { background: #a3261d; } #toasts .msg:empty { display: none; }
     body.counting #toasts { bottom: calc(var(--navh) + 110px + env(safe-area-inset-bottom)); }
-    .changes { margin-top: 6px; font-size: 14px; } .changes summary { cursor: pointer; color: var(--muted); text-align: center; }
-    .changes ol { padding-left: 18px; }
+    /* 1.027: same as Press Tools */
+    .changes { max-width: 520px; margin: 6px auto 12px; text-align: left; }
+    .changes summary { text-align: center; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px; }
+    .changes ol { list-style: none; padding: 0; margin: 6px 0 0; max-height: 50vh; overflow-y: auto; }
+    .changes li { padding: 8px 4px; border-top: 1px solid var(--line); font-size: 15px; }
     /* machines and drawings */
     .mach { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-weight: 400; }
     .mach b { font-size: 20px; } .mach .s { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
@@ -229,6 +232,7 @@
     .callbtn + .callbtn { margin-top: 10px; }
     .reslink { color: var(--accent); font-weight: 700; text-decoration: none; }
     .calllink { text-decoration: none; white-space: nowrap; font-weight: 700; }
+    .chip.calllink { font-size: 17px; color: var(--accent); background: none; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; }   /* 1.027: like Press Tools' directory */
     .dir summary { cursor: pointer; padding: 10px 0 4px; }
     .navin button { letter-spacing: .02em; font-size: 11px; }   /* six areas fit on a phone */
     #notices { margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -268,7 +272,7 @@
       border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgba(0,0,0,.5); }
     .msheet-card h2 { margin: 0 0 2px; }
     #meSub { margin: 0 0 4px; }
-    .mrow { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 14px 16px; font-size: 17px; border-radius: 14px;
+    .mrow { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 14px 16px; font-size: 17px; font-weight: 700; border-radius: 14px;
       background: var(--field); border: 1px solid var(--line); color: var(--text); }
     .mrow.danger { color: var(--bad); }
     .mlook { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; font-weight: 700; }
@@ -346,61 +350,61 @@
       label:has(> #prFixed), label:has(> #ordClosed) { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }
     }
 
-    /* ==== 1.024 Dark chrome buttons, the same as Press Tools 2.075 (the user's pick 2026-11-28): main buttons silver chrome with
-       navy letters and a blue glow; the others dark glass with a thin silver edge. Dark look only. ==== */
-    :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .keypad button.primary {
-      border: 2px solid transparent; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55); font-weight: 800;
-      background: linear-gradient(180deg, #f3f4f8 0%, #d3d6e2 22%, #a9adbf 58%, #8d91a8 82%, #a4a8be 100%) padding-box,
-                  linear-gradient(180deg, #ffffff 0%, #b9bdcc 45%, #6f7490 75%, #c9ccda 100%) border-box;
+    /* ==== chrome:start: made by tools/chrome-css.js in Press-tools (edit there and run it, not here). Main buttons: silver
+       chrome, navy letters, blue glow; others: dark or white glass with a silver edge. Pictures, not CSS colors, so a
+       browser's own dark mode (Samsung Internet) can't repaint them. ==== */
+    :root { --png-silver: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAuklEQVR42h3DW2/BAACA0e//P0hsc5mR1m1mrkUrVazMTMw2k2aVhiA0jNRlZPEo2UkOx9OZ/eEPZ3tivflludqxsB2m8w3j6Q/WeIlp2RjmnC9jxudgQq8/ovtu8fo25KXzTbNtoD8PqDf6aE8fqNUeSqVLqdxBktvkCi3S+SaPWZ1EqkY8qRG5VxFjZUJhmTuhiD8o4Q3kuPZlcHtSuK6S/92eNDf+LN6AxG2oRFBUEKIq4bhG7KF+AYbYa3Ey8KKrAAAAAElFTkSuQmCC);
+      --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
+      --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==);
+      --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC);
+      --png-red: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAy0lEQVR42gHAAD//AP96egD9dnYA+3FxAPltbQD3aGgA9WRkAPNfXwDxW1sA71ZWAOxSUgDqTU0A6ElJAOZERADkQEAA4js7AN85OQDdNzcA2jU1ANczMwDUMTEA0i8vAM8tLQDMKysAySkpAMYnJwDEJSUAwSMjAL4hIQC7Hx8AuB0dALYcHAC0HBwAsRsbAK8bGwCtGhoAqxkZAKgZGQCmGBgApBgYAKEXFwCfFhYAnRYWAJoVFQCYFBQAlhQUAJQTEwCRExMAjxISAyY4asOWKrAAAAAASUVORK5CYII=);
+      --png-red-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAu0lEQVR42gXBQQvBAACA0e9/Ou3iwsWBC8UO0iTFDhS7TNkBheIw2YEsUVuiVqTJErUiEYma9wiCgN/3y+f95vV48LzduPs+1/MZ3/O4uC6n3Y6j4+Cu1+wti+1igWOabCYTVoaBpessh0Pm/T7TTgdD09BVlUG9TrdSoVUq0SwUUHM5FFGkmkohJxIUYzHy0SjZcJiMIJAMhRAFASkSoRyPU0unaUgSbVlmoCiMNQ2z18MejXBmMw62/QeUV2SYRUpqRQAAAABJRU5ErkJggg==); }
+    :root:not([data-look="light"]) button.primary,
+    :root:not([data-look="light"]) .seg button.on,
+    :root:not([data-look="light"]) .keypad button.primary,
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .keypad button.primary {
+      border: 2px solid transparent; font-weight: 800; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55);
+      background: var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat; background-origin: border-box; background-clip: padding-box, border-box;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 6px rgba(40,44,70,.35), 0 10px 26px rgba(26,100,150,.55), 0 2px 4px rgba(0,0,0,.6); }
-    :root:not([data-look="light"]) .seg button:not(.on), :root:not([data-look="light"]) .keypad button:not(.primary) {
-      border: 2px solid transparent;
-      background: linear-gradient(180deg, #2a3240 0%, #151a23 100%) padding-box,
-                  linear-gradient(180deg, #8f97a6 0%, #3a414d 50%, #5b6372 100%) border-box;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 10px rgba(0,0,0,.45); }
-    :root:not([data-look="light"]) button.primary:active, :root:not([data-look="light"]) .seg button:active, :root:not([data-look="light"]) .keypad button:active {
-      transform: translateY(1px); filter: brightness(.93); }
-    @media (prefers-reduced-motion: reduce) { :root button:active { transform: none; } }
-
-    /* 2.076: the same chrome in the light look (a softer glow), and white glass with a silver edge for the other buttons */
-    :root[data-look="light"] button.primary, :root[data-look="light"] .seg button.on, :root[data-look="light"] .keypad button.primary {
-      border: 2px solid transparent; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.6); font-weight: 800;
-      background: linear-gradient(180deg, #f6f7fa 0%, #d8dbe6 22%, #b0b4c5 58%, #959ab0 82%, #abafc4 100%) padding-box,
-                  linear-gradient(180deg, #ffffff 0%, #b9bdcc 45%, #6f7490 75%, #c9ccda 100%) border-box;
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .keypad button.primary {
+      background-image: var(--png-silver-light), var(--png-rim);
       box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 6px rgba(40,44,70,.28), 0 8px 18px rgba(26,100,150,.35), 0 1px 3px rgba(0,0,0,.3); }
-    :root[data-look="light"] .seg button:not(.on), :root[data-look="light"] .keypad button:not(.primary) {
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      :root:not([data-look="light"]) button.primary,
+      :root:not([data-look="light"]) .seg button.on,
+      :root:not([data-look="light"]) .keypad button.primary,
+      :root[data-look="light"] button.primary,
+      :root[data-look="light"] .seg button.on,
+      :root[data-look="light"] .keypad button.primary {
+        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; background-image: var(--png-navy), var(--png-silver), var(--png-rim);
+        background-size: 100% 100%; background-position: 0 0; background-repeat: no-repeat; background-origin: border-box;
+        -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
+      :root[data-look="light"] button.primary,
+      :root[data-look="light"] .seg button.on,
+      :root[data-look="light"] .keypad button.primary { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
+    }
+    :root:not([data-look="light"]) .seg button:not(.on),
+    :root:not([data-look="light"]) .keypad button:not(.primary) {
+      border: 2px solid transparent;
+      background: linear-gradient(180deg, #2a3240 0%, #151a23 100%) padding-box, linear-gradient(180deg, #8f97a6 0%, #3a414d 50%, #5b6372 100%) border-box;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 10px rgba(0,0,0,.45); }
+    :root[data-look="light"] .seg button:not(.on),
+    :root[data-look="light"] .keypad button:not(.primary) {
       border: 2px solid transparent; color: #1d2330;
-      background: linear-gradient(180deg, #ffffff 0%, #eef1f5 100%) padding-box,
-                  linear-gradient(180deg, #e3e7ec 0%, #a3abb5 55%, #c9ced5 100%) border-box;
+      background: linear-gradient(180deg, #ffffff 0%, #eef1f5 100%) padding-box, linear-gradient(180deg, #e3e7ec 0%, #a3abb5 55%, #c9ced5 100%) border-box;
       box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(0,0,0,.12); }
-
-    /* red chrome for the Call buttons (the user 2026-11-28): glossy red with a silver rim and a red glow, both looks */
+    /* red chrome Call buttons, both looks; white letters stay white in a browser's dark mode, so they stay plain CSS */
     .callbtn { border: 2px solid transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.45);
-      background: linear-gradient(180deg, #ff7a7a 0%, #e23b3b 30%, #b81d1d 62%, #8f1212 100%) padding-box,
-                  linear-gradient(180deg, #ffffff 0%, #c9b3b3 40%, #7a5a5a 75%, #e0cfcf 100%) border-box !important;
+      background: var(--png-red) 0 0 / 100% 100% no-repeat, var(--png-red-rim) 0 0 / 100% 100% no-repeat !important; background-origin: border-box !important; background-clip: padding-box, border-box !important;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 -3px 6px rgba(60,0,0,.35), 0 10px 24px rgba(200,30,30,.45), 0 2px 4px rgba(0,0,0,.5) !important; }
     .callbtn:active { transform: translateY(1px); filter: brightness(.93); }
-  
-    /* 1.026: the chrome is drawn with tiny pictures (tools/chrome-pngs.js in Press-tools) instead of CSS colors. Browsers
-       with their own website dark mode (Samsung Internet) repaint CSS colors and gradients (the silver turned navy and the
-       letters white) but leave pictures alone; the letters are the navy picture showing through the text. Tested with
-       Chromium's forced dark mode; browsers that can't clip to text keep the CSS version above. */
-    :root { --png-silver: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAuklEQVR42h3DW2/BAACA0e//P0hsc5mR1m1mrkUrVazMTMw2k2aVhiA0jNRlZPEo2UkOx9OZ/eEPZ3tivflludqxsB2m8w3j6Q/WeIlp2RjmnC9jxudgQq8/ovtu8fo25KXzTbNtoD8PqDf6aE8fqNUeSqVLqdxBktvkCi3S+SaPWZ1EqkY8qRG5VxFjZUJhmTuhiD8o4Q3kuPZlcHtSuK6S/92eNDf+LN6AxG2oRFBUEKIq4bhG7KF+AYbYa3Ey8KKrAAAAAElFTkSuQmCC); --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
-      --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==); --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC);
-      --png-red: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAy0lEQVR42gHAAD//AP96egD9dnYA+3FxAPltbQD3aGgA9WRkAPNfXwDxW1sA71ZWAOxSUgDqTU0A6ElJAOZERADkQEAA4js7AN85OQDdNzcA2jU1ANczMwDUMTEA0i8vAM8tLQDMKysAySkpAMYnJwDEJSUAwSMjAL4hIQC7Hx8AuB0dALYcHAC0HBwAsRsbAK8bGwCtGhoAqxkZAKgZGQCmGBgApBgYAKEXFwCfFhYAnRYWAJoVFQCYFBQAlhQUAJQTEwCRExMAjxISAyY4asOWKrAAAAAASUVORK5CYII=); --png-red-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAu0lEQVR42gXBQQvBAACA0e9/Ou3iwsWBC8UO0iTFDhS7TNkBheIw2YEsUVuiVqTJErUiEYma9wiCgN/3y+f95vV48LzduPs+1/MZ3/O4uC6n3Y6j4+Cu1+wti+1igWOabCYTVoaBpessh0Pm/T7TTgdD09BVlUG9TrdSoVUq0SwUUHM5FFGkmkohJxIUYzHy0SjZcJiMIJAMhRAFASkSoRyPU0unaUgSbVlmoCiMNQ2z18MejXBmMw62/QeUV2SYRUpqRQAAAABJRU5ErkJggg==); }
-    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-      :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .keypad button.primary {
-        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
-        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-      :root[data-look="light"] button.primary, :root[data-look="light"] .seg button.on, :root[data-look="light"] .keypad button.primary {
-        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver-light) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
-        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-      .callbtn { /* white letters stay white in a browser's dark mode, so only the red and the rim are pictures */
-        background: var(--png-red) 0 0 / 100% 100% no-repeat, var(--png-red-rim) 0 0 / 100% 100% no-repeat !important;
-        background-origin: border-box !important; background-clip: padding-box, border-box !important; }
-    }
+    :root button.primary:active, :root .seg button:active, :root .keypad button:active { transform: translateY(1px); filter: brightness(.93); }
+    @media (prefers-reduced-motion: reduce) { :root button:active, .callbtn:active { transform: none; } }
+    /* ==== chrome:end ==== */
 
     /* 2.076: a real dark-mode section, so browsers with their own website dark mode (Samsung Internet) use the app's colors */
     @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) { color-scheme: dark; } }
@@ -662,8 +666,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.026';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.027';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.027', '11/28/2026', 'Looks the same as Press Tools in more places: Update history and What\'s new links, phone numbers in the directory, the login spacing and the name menu.'],
     ['1.026', '11/28/2026', 'Buttons: the chrome and the red Call buttons now stay that way on phones whose browser has its own dark mode (they were turning navy).'],
     ['1.025', '11/28/2026', 'Buttons: the chrome look now shows on phones whose browser has its own dark mode, in the Light look too, and the red Call buttons are glossy red with a silver rim.'],
     ['1.024', '11/28/2026', 'New look for buttons, matching Press Tools: the main buttons are polished chrome with a blue glow; the others are dark glass with a silver edge. The light look is unchanged.'],
@@ -863,7 +868,7 @@
     $('meClose').focus();
   }
   $('meBtn').addEventListener('click', menuOpen);
-  $('meClose').addEventListener('click', function () { modalClose(); $('meBtn').focus(); });
+  $('meClose').addEventListener('click', function () { modalClose(); $('meBtn').focus({ focusVisible: false }); });   // 1.027: back on the name button, no ring after a tap
 
   /* ---- Suggest an improvement (1.015): written to the Press Tools Sheet; admins sort them in Press Tools → Admin ---- */
   var SUG_AREAS = ['Machines and drawings', 'Parts', 'Stock and counts', 'Orders', 'Problems', 'On call', 'Resources', 'Admin', 'Something else'];
@@ -1151,7 +1156,7 @@
   /* ---- drawing viewer ---- */
   function dOpen(id, balloonN) {
     mPane('drawing'); window.scrollTo(0, 0);
-    $('dTitle').textContent = 'Loading…'; $('dList').innerHTML = ''; $('dFind').value = '';
+    $('dTitle').textContent = 'Loading…'; $('dList').replaceChildren(); $('dFind').value = '';
     $('dwgIn').innerHTML = '<div class="wait">Loading drawing…</div>';
     srv('drawingGet', [id], function (d) {
       M.d = d; M.sel = -1;
