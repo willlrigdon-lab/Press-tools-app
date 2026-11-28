@@ -45,7 +45,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.025", KEY = "mt-site-reloaded";
+    var BUILT = "1.026", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -381,6 +381,27 @@
       box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 -3px 6px rgba(60,0,0,.35), 0 10px 24px rgba(200,30,30,.45), 0 2px 4px rgba(0,0,0,.5) !important; }
     .callbtn:active { transform: translateY(1px); filter: brightness(.93); }
   
+    /* 1.026: the chrome is drawn with tiny pictures (tools/chrome-pngs.js in Press-tools) instead of CSS colors. Browsers
+       with their own website dark mode (Samsung Internet) repaint CSS colors and gradients (the silver turned navy and the
+       letters white) but leave pictures alone; the letters are the navy picture showing through the text. Tested with
+       Chromium's forced dark mode; browsers that can't clip to text keep the CSS version above. */
+    :root { --png-silver: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAuklEQVR42h3DW2/BAACA0e//P0hsc5mR1m1mrkUrVazMTMw2k2aVhiA0jNRlZPEo2UkOx9OZ/eEPZ3tivflludqxsB2m8w3j6Q/WeIlp2RjmnC9jxudgQq8/ovtu8fo25KXzTbNtoD8PqDf6aE8fqNUeSqVLqdxBktvkCi3S+SaPWZ1EqkY8qRG5VxFjZUJhmTuhiD8o4Q3kuPZlcHtSuK6S/92eNDf+LN6AxG2oRFBUEKIq4bhG7KF+AYbYa3Ey8KKrAAAAAElFTkSuQmCC); --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
+      --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==); --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC);
+      --png-red: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAy0lEQVR42gHAAD//AP96egD9dnYA+3FxAPltbQD3aGgA9WRkAPNfXwDxW1sA71ZWAOxSUgDqTU0A6ElJAOZERADkQEAA4js7AN85OQDdNzcA2jU1ANczMwDUMTEA0i8vAM8tLQDMKysAySkpAMYnJwDEJSUAwSMjAL4hIQC7Hx8AuB0dALYcHAC0HBwAsRsbAK8bGwCtGhoAqxkZAKgZGQCmGBgApBgYAKEXFwCfFhYAnRYWAJoVFQCYFBQAlhQUAJQTEwCRExMAjxISAyY4asOWKrAAAAAASUVORK5CYII=); --png-red-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAu0lEQVR42gXBQQvBAACA0e9/Ou3iwsWBC8UO0iTFDhS7TNkBheIw2YEsUVuiVqTJErUiEYma9wiCgN/3y+f95vV48LzduPs+1/MZ3/O4uC6n3Y6j4+Cu1+wti+1igWOabCYTVoaBpessh0Pm/T7TTgdD09BVlUG9TrdSoVUq0SwUUHM5FFGkmkohJxIUYzHy0SjZcJiMIJAMhRAFASkSoRyPU0unaUgSbVlmoCiMNQ2z18MejXBmMw62/QeUV2SYRUpqRQAAAABJRU5ErkJggg==); }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      :root:not([data-look="light"]) button.primary, :root:not([data-look="light"]) .seg button.on, :root:not([data-look="light"]) .keypad button.primary {
+        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
+        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
+      :root[data-look="light"] button.primary, :root[data-look="light"] .seg button.on, :root[data-look="light"] .keypad button.primary {
+        color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+        background: var(--png-navy) 0 0 / 100% 100% no-repeat, var(--png-silver-light) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat;
+        background-origin: border-box; -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
+      .callbtn { /* white letters stay white in a browser's dark mode, so only the red and the rim are pictures */
+        background: var(--png-red) 0 0 / 100% 100% no-repeat, var(--png-red-rim) 0 0 / 100% 100% no-repeat !important;
+        background-origin: border-box !important; background-clip: padding-box, border-box !important; }
+    }
+
     /* 2.076: a real dark-mode section, so browsers with their own website dark mode (Samsung Internet) use the app's colors */
     @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) { color-scheme: dark; } }
   </style>
@@ -641,8 +662,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.025';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.026';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.026', '11/28/2026', 'Buttons: the chrome and the red Call buttons now stay that way on phones whose browser has its own dark mode (they were turning navy).'],
     ['1.025', '11/28/2026', 'Buttons: the chrome look now shows on phones whose browser has its own dark mode, in the Light look too, and the red Call buttons are glossy red with a silver rim.'],
     ['1.024', '11/28/2026', 'New look for buttons, matching Press Tools: the main buttons are polished chrome with a blue glow; the others are dark glass with a silver edge. The light look is unchanged.'],
     ['1.023', '11/28/2026', 'Resources shows the shop app guides (How-To Guide and Overview) at the top. The Retroflex page links its press and unwind/rewind manuals and spare parts lists. Press Tools can print the app guides.'],
