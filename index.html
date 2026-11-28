@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.001", KEY = "pt-site-reloaded";
+    var BUILT = "3.002", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -332,7 +332,7 @@
     #operatorView.running .runonly { display: block; margin: 0 0 10px; }
     #operatorView.running #secInk > .colhead, #operatorView.running #secWaste > .colhead { display: none; }
     /* 2.072: during a run the roll lives on the run screen (Roll change sheet), so no tabs; Resources (name menu) opens on its own, without the job card */
-    #operatorView.running #opTabs { display: none; }
+    #operatorView.running #opTabs, #operatorView.resopen #opTabs { display: none; }   /* 3.002: Resources has its own Back */
     #resBack { display: none; } #operatorView.resopen #resBack { display: block; margin: 0 0 10px; }   /* 3.001: Back from Resources, run or not */
     .rcwas { margin: 0 0 6px; }
     .rcnext { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }
@@ -692,8 +692,10 @@
     #toasts .msg .undo { pointer-events: auto; margin-left: 12px; padding: 4px 14px; font-size: 15px; background: transparent; color: #fff; border: 2px solid #fff; border-radius: 999px; }
     @media print { .skel { display: none; } }
     /* 2.030: SOP/guide/form printing inside the app (same full-screen preview as the work order) */
-    .resrow { display: flex; gap: 8px; align-items: center; }
-    .resrow .res { flex: 1; min-width: 0; }
+    /* 3.002: the title keeps at least ~200px; on a narrow phone Print/Share drop under it (they squeezed the title to a word per line) */
+    .resrow { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; justify-content: flex-end; border-top: 1px solid var(--line); }
+    .resrow .res { flex: 1 1 200px; min-width: 0; border-top: 0; }
+    .resrow { padding-bottom: 4px; } .resrow > button { margin: 4px 0; }
     .resrow .resprint, .resrow .resshare { padding: 10px 14px; font-size: 15px; white-space: nowrap; }
     .resshareto { display: flex; gap: 8px; padding: 0 4px 10px 42px; }
     .resshareto a.btn { flex: 1; text-align: center; }
@@ -1935,9 +1937,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.001';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.002';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.002', '11/28/2026', 'Resources: on a phone, Print and Share go under a long title instead of squeezing it.'],
     ['3.001', '11/28/2026', 'Resources is only in the name menu now: the Resources tab (and Press tools on tablets) is gone from the Operator screen.'],
     ['3.000', '11/28/2026', 'Version 3: one run screen (ink, pallets and the roll together, Roll change and Finish job with the Printed status), the faster server, and chrome buttons that stay silver even when the phone browser has its own dark mode.'],
     ['2.076', '11/28/2026', 'Buttons: the chrome look now shows on phones whose browser has its own dark mode (it was turning them navy), and in the Light look too.'],
