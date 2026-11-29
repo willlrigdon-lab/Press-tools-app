@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.010", KEY = "pt-site-reloaded";
+    var BUILT = "3.011", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -317,7 +317,8 @@
     .res .signed { margin-top: 4px; }
     .signpad { display: block; inline-size: 100%; aspect-ratio: 3 / 1; border: 2px dashed var(--line); border-radius: 12px; background: var(--field);
       color: var(--text); touch-action: none; -webkit-user-select: none; user-select: none; cursor: crosshair; margin: 6px 0; }
-    .signsvg { display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 3 / 1; color: var(--text); }
+    .signsvg { display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 3 / 1; }   /* takes the text color around it: black on the printout */
+    .wo .signsvg { color: #000; }
     .sodoc { border-top: 1px solid var(--line); padding: 10px 0; }
     .sodoc .t { font-weight: 700; }
     .sodoc .s { margin-top: 4px; }
@@ -2031,9 +2032,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.010';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.011';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.011', '11/29/2026', 'Printed SOP sign-offs show the signatures in black.'],
     ['3.010', '11/29/2026', 'Sign SOPs in the app: every SOP and best practice guide in Resources shows Signed or Not signed for you. Tap Sign, read it, and sign with your finger. Managers see who has and hasn\'t signed under Manage → Crew → SOP sign-offs, and can print it with the signatures. The paper forms stay on paper.'],
     ['3.009', '11/29/2026', 'New roles: Operations and Quality (Admin → People). Their level doesn\'t change, but like packers they aren\'t asked "Taking over?", can\'t be handed a press job and aren\'t on the queue\'s operator or packer lists.'],
     ['3.008', '11/29/2026', 'Fixes from an app check. A phone with old roll entries can no longer bring back a roll that was already saved, and Save Roll asks first if the roll number is already in the log. Packers are picked from a list (tap a name to take it off) instead of typed. The press board shows "No ink run open" on a job during work hours (not samples), and its last work day is the last day with pallets. Orders: a PO matched by item family needs one tap to confirm the game before it can be queued. Packers aren\'t asked "Taking over?". Screens stay quick right after a save.'],
