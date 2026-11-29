@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.006", KEY = "pt-site-reloaded";
+    var BUILT = "3.007", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1986,9 +1986,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.006';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.007';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.007', '11/29/2026', 'Orders → Queue now shows the whole Add to the queue card, game included, instead of scrolling it under the buttons at the top.'],
     ['3.006', '11/29/2026', 'Manage → Jobs → Orders: Remove takes a PO line off the list (Undo right after). Show removed lists them again with Put back.'],
     ['3.005', '11/29/2026', 'Manage → Jobs → Orders: the customer POs from the supply plan, with what is open, queued and left. Queue on a PO line fills in Add to the queue (game, slips, PO #). Work orders now carry a customer PO #: on the queue, the press job card, the printed work order and Job history (find by PO).'],
     ['3.004', '11/28/2026', 'Tidy-up: the button styles now come from one place shared with Maintenance Tools, and a few unused pieces were removed. Nothing should look different.'],
@@ -4607,7 +4608,10 @@
     qTypeShow();
     $('qSlips').value = f.slips ? String(f.slips) : ''; $('qPo').value = f.po; $('qNote').value = '';
     setMsg('mMsg', f.job + ' · PO ' + f.po + ' filled in. Pick the due date, press and crew, then Add to queue.', 'ok');
-    $('m_queue').scrollIntoView({ block: 'start' });
+    // 3.007: land the Add to the queue card just below the sticky group/screen buttons, so State and Job show
+    var card = $('qType').closest('.card'), head = document.querySelector('#managementView .mhead') || document.querySelector('.mhead');
+    var below = head ? head.getBoundingClientRect().bottom : 0;
+    window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - below - 8) });
     $('qDue').focus({ preventScroll: true });
   }
 
