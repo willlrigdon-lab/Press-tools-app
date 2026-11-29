@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.012", KEY = "pt-site-reloaded";
+    var BUILT = "3.013", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -719,7 +719,8 @@
     .resapps { border: 1px solid var(--line); border-radius: 14px; padding: 4px 10px; margin: 4px 0 10px; }
     #workOrder .pdfpage { display: block; width: 100%; max-width: 820px; margin: 0 auto 12px; border: 1px solid #ccc; }
     #workOrder .pdfwait { color: #444; padding: 20px 0; text-align: center; }
-    .tf-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+    .tf-head { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+    .tf-head .tf-big { flex: 1 1 auto; text-align: right; }   /* 3.013: a long title wraps under the logo on a phone instead of running off */
     .tf-big { font-size: 18pt; font-weight: 800; } .tf-sub { font-size: 10pt; color: #333; margin: 2px 0 12px; }
     .tf-box { border: 1px solid #111; padding: 8px 10px; margin-bottom: 12px; }
     .tf-row { display: flex; gap: 10px; align-items: flex-end; margin: 8px 0; } .tf-row b { white-space: nowrap; font-size: 10pt; }
@@ -729,6 +730,10 @@
     .tf-t { width: 100%; border-collapse: collapse; } .tf-t th, .tf-t td { border: 1px solid #111; padding: 4px 6px; font-size: 10pt; color: #111; text-align: left; }
     .tf-t th { background: #eee; } .tf-t td { height: 26px; } .tf-t td:first-child, .tf-t th:first-child { width: 6%; text-align: center; }
     .tf-foot { display: flex; justify-content: space-between; font-size: 8.5pt; color: #444; margin-top: 8px; }
+    /* 3.013: SOP Acknowledgment sheet (app signatures), one per SOP / guide */
+    .ack-t td { height: auto; vertical-align: middle; } .ack-t td:nth-child(3) { width: 44%; } .ack-t td:nth-child(4) { width: 16%; white-space: nowrap; }
+    .ack-t .signsvg { max-inline-size: 150px; max-block-size: 50px; } .ack-t thead { display: table-header-group; } .ack-t tr { break-inside: avoid; }
+    .ack-note { font-size: 9pt; color: #444; } .ack-none { font-size: 10pt; margin: 8px 0 0; }
     @media print {
       body.wo-open #workOrder.pdfmode { padding: 0; }
       #workOrder .pdfpage { width: auto; max-width: 100%; max-height: 98vh; margin: 0 auto; border: 0; break-after: page; page-break-after: always; }
@@ -1687,8 +1692,8 @@
     <div id="m_signoffs" class="mpane hidden">
       <!-- 3.010: who has signed each SOP and best practice guide in the app -->
       <div class="card">
-        <div class="cardhead"><h2>SOP sign-offs</h2><button id="soPrint" type="button" class="chip">Print</button></div>
-        <p class="muted" style="margin-top:0">Who has signed each SOP and best practice guide in Resources. A new version added to Resources is signed again. The training forms stay on paper.</p>
+        <div class="cardhead"><h2>SOP sign-offs</h2><button id="soPrint" type="button" class="chip">Print all</button></div>
+        <p class="muted" style="margin-top:0">Who has signed each SOP and best practice guide in Resources. Print makes an acknowledgment sheet with the signatures (Print all: one sheet each). A new version added to Resources is signed again. The training forms stay on paper.</p>
         <div id="soList"></div>
       </div>
     </div>
@@ -2032,9 +2037,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.012';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.013';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.013', '11/29/2026', 'Manage → Crew → SOP sign-offs: Print on each SOP makes an acknowledgment sheet with everyone\'s app signature and date (Print all: one sheet per SOP and best practice guide).'],
     ['3.012', '11/29/2026', 'A count on your name (top right) and on Resources in its menu shows how many SOPs and best practice guides you still need to sign.'],
     ['3.011', '11/29/2026', 'Printed SOP sign-offs show the signatures in black.'],
     ['3.010', '11/29/2026', 'Sign SOPs in the app: every SOP and best practice guide in Resources shows Signed or Not signed for you. Tap Sign, read it, and sign with your finger. Managers see who has and hasn\'t signed under Manage → Crew → SOP sign-offs, and can print it with the signatures. The paper forms stay on paper.'],
@@ -5316,24 +5322,48 @@
     if (!d.docs.length) { $('soList').innerHTML = '<p class="muted">No SOPs or best practice guides in Resources yet.</p>'; return; }
     $('soList').innerHTML = d.docs.map(function (x) {
       var n = x.signed.length + x.notSigned.length;
-      return '<div class="sodoc"><div class="t">' + esc(x.title) + ' <span class="muted">· ' + esc(x.section === 'SOPs' ? 'SOP' : 'Best practice') + '</span> ' +
+      return '<div class="sodoc"><div class="cardhead"><div class="t">' + esc(x.title) + ' <span class="muted">· ' + esc(x.section === 'SOPs' ? 'SOP' : 'Best practice') + '</span> ' +
         (x.notSigned.length ? badge('yellow', x.signed.length + ' of ' + n + ' signed') : badge('green', 'All signed')) + '</div>' +
+        '<button type="button" class="chip" data-soprint="' + esc(x.id) + '" aria-label="Print the acknowledgment for ' + esc(x.title) + '">Print</button></div>' +
         (x.signed.length ? '<div class="s"><b>Signed:</b> ' + x.signed.map(function (s) { return esc(s.name) + ' <span class="muted">' + esc(s.at) + '</span>'; }).join(', ') + '</div>' : '') +
         (x.notSigned.length ? '<div class="s"><b>Not signed:</b> ' + x.notSigned.map(esc).join(', ') + '</div>' : '') + '</div>';
     }).join('');
   }
-  $('soPrint').addEventListener('click', function () {
-    var b = this; b.disabled = true; setMsg('mMsg', 'Getting the signatures…');
+  /* 3.013 (the user: "print the sop acknowledgement sheet with signatures for each"): one SOP Acknowledgment sheet per
+     document with the app signatures. It states exactly what people signed in the app ("I have read and understand …"),
+     not the paper Training Acknowledgment's trainer statement, which stays a paper form. */
+  function ackPage(x) {
+    var sop = x.section === 'SOPs', when = new Date().toLocaleDateString('en-US');
+    function chk(on, t) { return '<span class="tf-check">' + (on ? '✓' : '') + '</span>' + t; }
+    var rows = x.signed.map(function (sg, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(sg.name) + (/^author/i.test(sg.note || '') ? ' <span class="ack-note">(author)</span>' : '') + '</td>' +
+        '<td>' + (sg.path ? sigSvg(sg.path) : '<span class="ack-note">' + esc(sg.note || 'Signed in the app') + '</span>') + '</td><td>' + esc(sg.at) + '</td></tr>';
+    }).join('');
+    return '<div class="wo-page ack-page"><div class="tf-head"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products"><div class="tf-big">' + (sop ? 'SOP' : 'Best Practice') + ' Acknowledgment</div></div>' +
+      '<div class="tf-sub">Signed in Press Tools. Each person below signed the statement on this sheet in the app.</div>' +
+      '<div class="tf-box"><div class="tf-row"><b>Document type:</b><span>' + chk(sop, 'SOP') + chk(!sop, 'Best Practices') + '</span></div>' +
+      '<div class="tf-row"><b>Document title:</b><span class="tf-line">' + esc(x.title) + '</span></div>' +
+      '<div class="tf-row"><b>Printed:</b><span class="tf-line">' + esc(when) + '</span></div></div>' +
+      '<p class="tf-ack"><b>Statement signed:</b> \u201cI have read and understand ' + esc(x.title) + '.\u201d</p>' +
+      (rows ? '<table class="tf-t ack-t"><thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Signature</th><th scope="col">Date signed</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        : '<p class="ack-none">No one has signed this yet.</p>') +
+      (x.notSigned.length ? '<p class="ack-none"><b>Not signed yet (' + x.notSigned.length + '):</b> ' + x.notSigned.map(esc).join(', ') + '</p>' : '') +
+      '<div class="tf-foot"><span>' + (sop ? 'SOP' : 'Best Practice') + ' Acknowledgment · Press Tools</span><span>From the app\u2019s SOP Signatures record</span></div></div>';
+  }
+  /** Print one document's acknowledgment (id) or all of them (no id). */
+  function soPrint(id, b) {
+    if (b) b.disabled = true;
+    setMsg('mMsg', 'Getting the signatures…');
     srv('sopSignoffs', [true], function (d) {
-      b.disabled = false; setMsg('mMsg', '');
-      var html = '<h1 class="wo-job">SOP and best practice sign-offs</h1><div class="wo-sm">Printed ' + esc(new Date().toLocaleString('en-US')) + '</div>' +
-        d.docs.map(function (x) {
-          return '<h2>' + esc(x.title) + ' <span class="muted">· ' + esc(x.section) + '</span></h2><table class="wo-t"><tr><th>Name</th><th>Signed</th><th>Signature</th></tr>' +
-            x.signed.map(function (s) { return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.at) + '</td><td>' + (s.path ? sigSvg(s.path) : esc(s.note || 'Signed in the app')) + '</td></tr>'; }).join('') +
-            x.notSigned.map(function (n) { return '<tr><td>' + esc(n) + '</td><td>Not signed</td><td></td></tr>'; }).join('') + '</table>';
-        }).join('');
-      printOpen('SOP sign-offs', html);
-    }, function (err) { b.disabled = false; mErr(err); });
+      if (b) b.disabled = false; setMsg('mMsg', '');
+      var docs = d.docs.filter(function (x) { return !id || x.id === id; });
+      if (!docs.length) { setMsg('mMsg', 'That SOP is no longer in Resources. Refresh.', 'err'); return; }
+      printOpen(id ? 'Acknowledgment · ' + docs[0].title : 'SOP acknowledgments (' + docs.length + ')', docs.map(ackPage).join(''));
+    }, function (err) { if (b) b.disabled = false; mErr(err); });
+  }
+  $('soPrint').addEventListener('click', function () { soPrint('', this); });
+  $('soList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-soprint]'); if (b) soPrint(b.getAttribute('data-soprint'), b);
   });
   function printOpen(title, html, waiting) {
     $('workOrder').className = 'wo';
