@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.004", KEY = "pt-site-reloaded";
+    var BUILT = "3.005", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -390,6 +390,8 @@
     .assign .crew { margin-top: 6px; font-size: 16px; }
     .runstate { color: var(--muted); font-weight: 700; }
     .qcrew input { width: auto; flex: 1; min-width: 120px; font-size: 16px; padding: 8px; }
+    .qcrew input.qpo { flex: 0 1 150px; min-width: 110px; }   /* 3.005: customer PO # on the work order */
+    .ponotes { white-space: normal; font-size: 13px; }
     .assign .next { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
     .assign .next b { font-size: 16px; }
     .qpress { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
@@ -1374,6 +1376,7 @@
     <div class="tabs" id="mTabs">
       <button data-t="board" data-g="jobs" class="on">Press board</button>
       <button data-t="queue" data-g="jobs">Queue<span class="cnt soft" data-c="queue"></span></button>
+      <button data-t="orders" data-g="jobs">Orders</button>
       <button data-t="jobs" data-g="jobs">Job library</button>
       <button data-t="states" data-g="jobs">States</button>
       <button data-t="notices" data-g="jobs">Notices</button>
@@ -1398,6 +1401,17 @@
       <div id="pbList"></div>
     </div>
 
+    <div id="m_orders" class="mpane hidden">
+      <!-- 3.005: customer POs (John's SIOP file, Customer POs tab) → queue a work order with its PO # -->
+      <div class="card">
+        <div class="cardhead"><h2>Customer orders</h2><button id="poRefresh" type="button">Refresh</button></div>
+        <p class="muted" style="margin:4px 0 0">Open PO lines from the Customer POs tab. <b>Queue</b> fills in the job, PO # and slips on Add to the queue.</p>
+        <label for="poFind">Find</label>
+        <input id="poFind" type="search" autocomplete="off" placeholder="PO #, item #, state or game">
+        <div id="poList"></div>
+      </div>
+    </div>
+
     <div id="m_queue" class="mpane hidden">
       <div class="card">
         <h2>Add to the queue</h2>
@@ -1413,6 +1427,8 @@
           <div id="qSlipsBox"><label for="qSlips" id="qSlipsLabel">Slips ordered</label><input id="qSlips" inputmode="numeric" placeholder="500000"></div>
           <div><label for="qDue" id="qDueLabel">Due date</label><input id="qDue" type="date"></div>
         </div>
+        <label for="qPo">Customer PO # (optional)</label>
+        <input id="qPo" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. 4500306250">
         <label for="qNote" id="qNoteLabel">Note (optional)</label>
         <input id="qNote" maxlength="300" autocomplete="off" placeholder="e.g. Set up and test when plates arrive">
         <label>Press (optional)</label>
@@ -1478,6 +1494,8 @@
             <div><label for="rlPress">Press</label><select id="rlPress"></select></div>
             <div><label for="rlOp">Operator or packer</label><select id="rlOp"></select></div>
           </div>
+          <label for="rlPo">PO #</label>
+          <input id="rlPo" type="search" maxlength="40" autocomplete="off" placeholder="All POs">
           <div class="row2">
             <div><label for="rlFrom">From</label><input type="date" id="rlFrom"></div>
             <div><label for="rlTo">To</label><input type="date" id="rlTo"></div>
@@ -1966,9 +1984,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.004';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.005';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.005', '11/29/2026', 'Manage → Jobs → Orders: the customer POs from the supply plan, with what is open, queued and left. Queue on a PO line fills in Add to the queue (game, slips, PO #). Work orders now carry a customer PO #: on the queue, the press job card, the printed work order and Job history (find by PO).'],
     ['3.004', '11/28/2026', 'Tidy-up: the button styles now come from one place shared with Maintenance Tools, and a few unused pieces were removed. Nothing should look different.'],
     ['3.003', '11/28/2026', 'If the app closes or the phone locks halfway through a Roll change or Finish job, what you typed is still there when you open it again. Resources: Print and Share stay together.'],
     ['3.002', '11/28/2026', 'Resources: on a phone, Print and Share go under a long title instead of squeezing it.'],
@@ -2143,7 +2162,7 @@
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
   var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1,
-    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
+    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, daysOffMine: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
   window.APP_READS = READS;   // the GitHub page's call shim reads this (tools/build-site.js)
@@ -4307,6 +4326,7 @@
   var M_LOAD = {
     board: function () { srvCached('pressBoard', [], pbShow, mErr, 'pbList'); M.boardAt = Date.now(); },
     queue: function () { srvCached('queueList', [$('qShowShipped').checked], qShow, mErr, 'qList'); },
+    orders: function () { srvCached('poList', [], poShow, mErr, 'poList'); },
     waste: function () { wReport(); },
     supplies: function () { srvCached('supplyRequests', [$('supShowAll').checked], supShow, mErr, 'supList'); },
     issues: function () { srvCached('issuesList', [$('issShowAll').checked], issShow, mErr, 'issList'); },
@@ -4506,7 +4526,7 @@
     var amt = q.type === 'Note' ? '' : q.type === 'Stock' ? 'For stock' + (q.slips ? ' · ' + fmt(q.slips, 0) + ' slips' : ' · open-ended')
       : fmt(q.slips, 0) + ' slips';
     var when = q.due ? (q.type === 'Order' ? 'due ' : '') + esc(q.due) : '';
-    return [amt, when].filter(Boolean).join(' · ');
+    return [amt, when, q.po ? 'PO ' + esc(q.po) : ''].filter(Boolean).join(' · ');   // 3.005: customer PO
   }
   /** Crew members (operator + typed packers) with days off marked today or in the next 7 days. */
   function qOffText(op, packers, off) {
@@ -4533,6 +4553,7 @@
     qJobs();
     qTypeShow();
     qAddCrew(d);
+    qPrefill();
     $('qAnilox').innerHTML = anxShortHtml(d.anilox);
     if (!d.queue.length) { $('qList').innerHTML = '<p class="muted">Nothing in the queue.</p>'; return; }
     $('qList').innerHTML = d.queue.map(function (q) {
@@ -4547,7 +4568,8 @@
           .map(function (n) { return opt(n, n, n === q.operator); }).join('') + '</select>' +
         '<input data-crewpk="' + esc(q.id) + '" value="' + esc(q.packers) + '" maxlength="200" placeholder="Packers" aria-label="Packers for ' + esc(q.job || q.note) + '">' +
         ((d.packers || []).length ? '<select data-crewadd="' + esc(q.id) + '" aria-label="Add a packer to ' + esc(q.job || q.note) + '">' + opt('', '+ packer', true) +
-          d.packers.map(function (n) { return opt(n, n, false); }).join('') + '</select>' : '') + '</div>';
+          d.packers.map(function (n) { return opt(n, n, false); }).join('') + '</select>' : '') +
+        '<input data-qpo="' + esc(q.id) + '" class="qpo" value="' + esc(q.po) + '" maxlength="40" placeholder="PO #" autocomplete="off" spellcheck="false" aria-label="Customer PO # for ' + esc(q.job || q.note) + '"></div>';
       var title = q.job ? esc(q.job) + ' <span class="muted">· ' + esc(q.state) + '</span>' : esc(q.note);
       var typeBadge = q.type === 'Stock' ? badge('gray', 'For stock') + ' ' : q.type === 'Note' ? badge('gray', 'Note') + ' ' : '';
       var info = qLine(q) + (shipped ? (qLine(q) ? ' · ' : '') + q.status.toLowerCase() + ' ' + esc(q.shipped) : '') +
@@ -4568,24 +4590,78 @@
     }).join('');
   }
   function qJobs() {
-    var st = $('qState').value;
+    var st = $('qState').value, keepJ = M.qKeep || '';   // 3.005: a redraw keeps the job filled in from Orders
     $('qJob').innerHTML = opt('', Q_TYPE === 'Note' ? 'No job' : 'Choose a job…') + M.jobs.filter(function (j) { return j.state === st; })
-      .map(function (j) { return opt(j.key, j.job); }).join('');
+      .map(function (j) { return opt(j.key, j.job, j.key === keepJ); }).join('');
   }
-  $('qState').addEventListener('change', qJobs);
+  /** 3.005: Orders → Queue puts the PO line's game, slips and PO # on Add to the queue (applied once the queue list is drawn). */
+  function qPrefill() {
+    var f = M.prefill; if (!f) return;
+    M.prefill = null;
+    Q_TYPE = 'Order';
+    Array.prototype.forEach.call($('qType').children, function (x) { x.classList.toggle('on', x.getAttribute('data-v') === 'Order'); });
+    M.qKeep = f.jobKey; $('qState').value = f.state; qJobs();
+    qTypeShow();
+    $('qSlips').value = f.slips ? String(f.slips) : ''; $('qPo').value = f.po; $('qNote').value = '';
+    setMsg('mMsg', f.job + ' · PO ' + f.po + ' filled in. Pick the due date, press and crew, then Add to queue.', 'ok');
+    $('m_queue').scrollIntoView({ block: 'start' });
+    $('qDue').focus({ preventScroll: true });
+  }
+
+  /* customer orders (3.005) */
+  function poShow(d) {
+    M.po = d;
+    var q = $('poFind').value.trim().toLowerCase();
+    var lines = d.lines.filter(function (l) {
+      return !q || [l.po, l.item, l.desc, l.state, l.job, l.jobItem].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    if (!d.lines.length) { $('poList').innerHTML = '<p class="muted">No open PO lines. Add them on the Customer POs tab in the Sheet.</p>'; return; }
+    if (!lines.length) { $('poList').innerHTML = '<p class="muted">No PO lines match.</p>'; return; }
+    var missing = false;
+    $('poList').innerHTML = lines.map(function (l) {
+      var head = l.jobKey ? esc(l.job) + ' <span class="muted">· ' + esc(l.state) + '</span>' : esc(l.desc || l.item);
+      if (!l.jobKey && !missing) missing = true;
+      var amt = fmt(l.open, 0) + ' open of ' + fmt(l.ordered, 0) + (l.queued ? ' · ' + fmt(l.queued, 0) + ' queued' : '') +
+        (l.jobKey ? ' · <b>' + fmt(l.left, 0) + ' left to queue</b>' : '');
+      var wos = l.orders.map(function (o) {
+        return esc(fmt(o.slips, 0)) + ' ' + esc(o.status === 'Queued' ? 'queued' : o.status.toLowerCase()) + (o.press ? ' on ' + esc(o.press) : '') + (o.due ? ' · due ' + esc(o.due) : '');
+      }).join('; ');
+      var check = l.how === 'family' ? '<div class="push yellow">' + icon('alert') + ' Matched by item family: the PO says ' + esc(l.item) +
+        ', the Job library says ' + esc(l.jobItem) + '. Check it\'s the same game.</div>' : '';
+      var act = !l.jobKey ? '' : l.left > 0 ? '<button class="primary" data-poq="' + l.row + '">Queue</button>' : badge('green', 'All queued');
+      return '<div class="item qitem"><div><div class="t">' + head + '</div>' +
+        '<div class="s">PO ' + esc(l.po) + ' · ' + esc(l.item) + (l.date ? ' · ' + esc(l.date) : '') + '</div>' +
+        '<div class="s">' + amt + '</div>' +
+        (wos ? '<div class="s">Work orders: ' + wos + '</div>' : '') +
+        (l.notes ? '<div class="s ponotes">' + esc(l.notes).replace(/\n/g, '<br>') + '</div>' : '') +
+        (!l.jobKey ? '<div>' + badge('gray', 'No game for this item #') + '</div>' : '') + check + '</div>' +
+        '<div class="acts">' + act + '</div></div>';
+    }).join('') + (missing ? '<p class="hint">No game: put the item # on the game in Job library, or fill State and Job on the Customer POs tab.</p>' : '');
+  }
+  $('poFind').addEventListener('input', function () { if (M.po) poShow(M.po); });
+  $('poRefresh').addEventListener('click', function () { M_LOAD.orders(); });
+  $('poList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-poq]'); if (!b || !M.po) return;
+    var l = M.po.lines.filter(function (x) { return String(x.row) === b.getAttribute('data-poq'); })[0]; if (!l) return;
+    M.prefill = { state: l.state, jobKey: l.jobKey, job: l.job, po: l.po, slips: Math.min(l.left, M.po.size || 500000) };
+    mOpen('queue');
+  });
+  $('qState').addEventListener('change', function () { M.qKeep = ''; qJobs(); });
+  $('qJob').addEventListener('change', function () { M.qKeep = ''; });
   $('qShowShipped').addEventListener('change', function () { M_LOAD.queue(); });
   $('qAdd').addEventListener('click', function () {
     if (!$('qJob').value && Q_TYPE !== 'Note') { setMsg('mMsg', 'Choose a job.', 'err'); return; }
     if (Q_TYPE === 'Note' && !$('qNote').value.trim()) { setMsg('mMsg', 'Type what the press should do.', 'err'); return; }
     $('qAdd').disabled = true;
     var press = Q_PRESS, op = $('qOp').value, pk = $('qPk').value.trim();
-    srv('queueAdd', [$('qJob').value, Q_TYPE === 'Note' ? '' : $('qSlips').value, $('qDue').value, Q_TYPE, $('qNote').value, press, op, pk], function (d) {
-      $('qAdd').disabled = false; $('qSlips').value = ''; $('qDue').value = ''; $('qNote').value = '';
+    var po = $('qPo').value.trim();
+    srv('queueAdd', [$('qJob').value, Q_TYPE === 'Note' ? '' : $('qSlips').value, $('qDue').value, Q_TYPE, $('qNote').value, press, op, pk, po], function (d) {
+      $('qAdd').disabled = false; $('qSlips').value = ''; $('qDue').value = ''; $('qNote').value = ''; $('qPo').value = ''; M.qKeep = '';
       $('qOp').value = ''; $('qPk').value = ''; Q_PRESS = '';
       Array.prototype.forEach.call($('qPress').children, function (x) { x.classList.toggle('on', x.getAttribute('data-v') === ''); });
       qShow(d);
       var off = qOffText(op, pk, d.off);
-      setMsg('mMsg', 'Added to the queue' + (press ? ' on ' + press : '') + (op ? ', operator ' + op : '') + (pk ? ', packers ' + pk : '') + '.' +
+      setMsg('mMsg', 'Added to the queue' + (po ? ' with PO ' + po.toUpperCase() : '') + (press ? ' on ' + press : '') + (op ? ', operator ' + op : '') + (pk ? ', packers ' + pk : '') + '.' +
         (off ? ' Heads up: ' + off + '.' : ''), off ? 'err' : 'ok');
     }, function (e) { $('qAdd').disabled = false; mErr(e); });
   });
@@ -4633,6 +4709,14 @@
       var names = box.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
       if (names.indexOf(who) === -1) names.push(who);
       box.value = names.join(', ');
+    }
+    var pid = e.target.getAttribute('data-qpo');
+    if (pid) {   // 3.005: customer PO # on the work order
+      var pv = e.target.value.trim(), pname = qName(pid);
+      qLock(true); setMsg('mMsg', 'Saving PO for ' + pname + '…');
+      srv('queuePo', [pid, pv], function (d) { qShow(d); setMsg('mMsg', pname + ': ' + (pv ? 'PO ' + pv.toUpperCase() : 'no PO') + '.', 'ok'); },
+        function (err) { qLock(false); mErr(err); });
+      return;
     }
     var cid = add || e.target.getAttribute('data-crewop') || e.target.getAttribute('data-crewpk');
     if (cid) {   // operator picked or packers typed: save both for that job
@@ -4817,7 +4901,7 @@
     }
     setMsg('mMsg', 'Loading…');
     var seq = RL.seq = (RL.seq || 0) + 1;   // 2.056: a slower, older reply never replaces the newest filters' list
-    srv('jobHistory', [$('rlState').value || '', $('rlJob').value || '', $('rlFrom').value, $('rlTo').value, $('rlPress').value || '', $('rlOp').value || ''],
+    srv('jobHistory', [$('rlState').value || '', $('rlJob').value || '', $('rlFrom').value, $('rlTo').value, $('rlPress').value || '', $('rlOp').value || '', $('rlPo').value.trim()],
       function (d) { if (seq === RL.seq) rlShow(d); }, function (e) { if (seq === RL.seq) mErr(e); });
   }
   function rlJobs() {
@@ -4903,7 +4987,7 @@
   var RL_TYPE = { Order: 'Order', Stock: 'For stock', Note: 'Note' };
   function rlOrder(o) {
     var title = o.job ? esc(o.job) + ' <span class="muted">· ' + esc(o.state) + '</span>' : esc(o.note || 'Note');
-    var sub = [o.press || 'no press', RL_TYPE[o.type] || o.type, o.slips ? fmt(o.slips, 0) + ' slips ordered' : '', o.due ? 'due ' + o.due : '',
+    var sub = [o.press || 'no press', RL_TYPE[o.type] || o.type, o.slips ? fmt(o.slips, 0) + ' slips ordered' : '', o.po ? 'PO ' + o.po : '', o.due ? 'due ' + o.due : '',
       o.runs.length ? fmt(o.printed, 0) + ' printed' : '', o.added ? 'added ' + o.added + (o.addedBy ? ' by ' + o.addedBy : '') : '',
       o.closed ? (o.status === 'Cancelled' ? 'cancelled ' : 'closed ') + o.closed : ''].filter(Boolean).map(esc).join(' · ');
     return '<div class="rlrun"><div class="t">' + title + ' ' + badge(RL_STATUS[o.status] || 'gray', o.status) + '</div>' +
@@ -4931,14 +5015,14 @@
     rlSelect('rlOp', 'Anyone', d.people || []);
     function md(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Number(m[2]) + '/' + Number(m[3]) + '/' + m[1] : ''; }
     $('rlFilters').textContent = ($('rlState').value || 'All states') + ' · ' + ($('rlJob').value || 'all jobs') + ' · ' +
-      ($('rlPress').value || 'all presses') + ($('rlOp').value ? ' · ' + $('rlOp').value : '') + ' · ' +
+      ($('rlPress').value || 'all presses') + ($('rlOp').value ? ' · ' + $('rlOp').value : '') + ($('rlPo').value.trim() ? ' · PO ' + $('rlPo').value.trim().toUpperCase() : '') + ' · ' +
       (d.from || d.to ? (md(d.from) || 'start') + ' – ' + (md(d.to) || 'today') : 'all dates') + ' · ' +
       d.orders + (d.orders === 1 ? ' work order' : ' work orders') + (d.loose ? ' · ' + d.loose + (d.loose === 1 ? ' run' : ' runs') + ' without one' : '') +
       ' · ' + fmt(d.slips, 0) + ' slips' + (d.issues ? ' · ' + d.issues + (d.issues === 1 ? ' issue or request' : ' issues and requests') : '');
     $('rlList').innerHTML = d.cards.length ? d.cards.map(function (c) { return c.order ? rlOrder(c.order) : rlLoose(c.run); }).join('')
       : '<p class="muted">Nothing for these filters.</p>';
   }
-  ['rlFrom', 'rlTo', 'rlJob', 'rlPress', 'rlOp'].forEach(function (id) { $(id).addEventListener('change', rlLoad); });
+  ['rlFrom', 'rlTo', 'rlJob', 'rlPress', 'rlOp', 'rlPo'].forEach(function (id) { $(id).addEventListener('change', rlLoad); });
   $('rlState').addEventListener('change', function () { $('rlJob').value = ''; rlJobs(); rlLoad(); });
   $('rlPrint').addEventListener('click', function () {
     Array.prototype.forEach.call($('rlList').querySelectorAll('details'), function (x) { x.open = true; });   // print everything
@@ -5108,7 +5192,7 @@
     h += '<div class="wo-grid">' + cell('Type', esc(TYPE[w.type] || w.type)) + cell('Run', esc(run)) + cell('Due', esc(w.due)) +
       cell('Press', esc(w.press ? w.press + (w.line ? ' · #' + w.line + ' in line' : '') : 'Not assigned')) +
       cell('Operator', esc(w.operator)) + cell('Packers', esc(w.packers)) +
-      (w.itemNo ? cell('Item #', esc(w.itemNo)) : '') +   // 2.059: NetSuite item, to match POs and the supply plan
+      (w.itemNo ? cell('Item #', esc(w.itemNo)) : '') + (w.po ? cell('Customer PO #', esc(w.po)) : '') +   // 2.059: NetSuite item, to match POs and the supply plan
       cell('Pack', [w.slipsPerPack ? '<b>' + fmt(w.slipsPerPack, 0) + '</b> slips per stack' : '', w.slipsPerBox ? '<b>' + fmt(w.slipsPerBox, 0) + '</b> per box' : ''].filter(Boolean).join(' · ')) +
       cell('Queued', esc((w.added || '') + (w.addedBy ? ' by ' + w.addedBy : ''))) + '</div>';
     if (w.note && w.job) h += '<div class="wo-for"><b>For:</b> ' + esc(w.note) + '</div>';
