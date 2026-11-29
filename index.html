@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.014", KEY = "pt-site-reloaded";
+    var BUILT = "3.015", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1129,10 +1129,12 @@
           </div>
           <div id="palTarget" class="hidden"></div>
           <details id="partialBox" class="runfold">
-            <summary>Partial pallet (for the target, before the run ends)</summary>
-            <label for="partialIn">Last partial pallet (slips)</label>
-            <input id="partialIn" inputmode="numeric" placeholder="Only for the last, not-full pallet">
-            <button id="partialSave" class="wide" style="margin-top:10px">Save partial pallet</button>
+            <summary>Slips on the pallet now (end of shift)</summary>
+            <p class="hint" style="margin-top:0">At the end of your shift, count the pallet that isn't full yet so those slips count for this shift. When that pallet is finished, tap + Pallet as usual: the count is then part of the full pallet.</p>
+            <label for="partialIn">Slips on the pallet now</label>
+            <input id="partialIn" inputmode="numeric" placeholder="e.g. 40,000">
+            <div id="partialNow" class="hint hidden"></div>
+            <button id="partialSave" class="wide" style="margin-top:10px">Save the count</button>
           </details>
         </div>
 
@@ -2107,9 +2109,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.014';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.015';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.015', '11/29/2026', 'End of your shift: on the run screen, "Slips on the pallet now" counts the pallet that isn\'t full yet so those slips count for your shift; when the pallet is finished, tap + Pallet as usual and it isn\'t counted twice. The shift report also lists jobs marked done that shift, even with no ink run or rolls.'],
     ['3.014', '11/29/2026', 'End-of-shift report (Manage → Reports → Shift reports): pick a shop day and press, and it fills itself in from what was logged: totals, each press, how many slips are left on every job (with past due and at risk flags), rolls, ink, handoffs, issues and maintenance. Add notes, Save to give it a report number, and Print it with sign-off lines. Saved reports never change and can be searched and reprinted.'],
     ['3.013', '11/29/2026', 'Manage → Crew → SOP sign-offs: Print on each SOP makes an acknowledgment sheet with everyone\'s app signature and date (Print all: one sheet per SOP and best practice guide).'],
     ['3.012', '11/29/2026', 'A count on your name (top right) and on Resources in its menu shows how many SOPs and best practice guides you still need to sign.'],
@@ -3027,6 +3030,8 @@
     $('palSlips').textContent = fmt(runSlipsNow(r), 0);
     $('palMinus').disabled = !(r.pallets > 0);
     if (document.activeElement !== $('partialIn')) $('partialIn').value = r.partial ? r.partial : '';
+    show('partialNow', !!r.partial);   // 3.015
+    $('partialNow').textContent = r.partial ? 'Counted: ' + fmt(r.partial, 0) + ' slips' + (r.partialAt ? ' (' + r.partialAt + ')' : '') + '. It stays until the next + Pallet tap.' : '';
     renderTarget();
 
     var html = '', log = runLog();
@@ -3394,7 +3399,7 @@
       if (r.pallets <= 0) return;
       if (!confirm('Take back one pallet?')) return;
     }
-    r.pallets += q; renderRun();           // show it right away
+    r.pallets += q; if (q > 0) { r.partial = 0; r.partialAt = ''; } renderRun();   // show it right away (3.015: a tap finishes the counted partial pallet)
     wPalletTap(r.press, q);                // 2.058: the same tap counts for the roll on this press
     queueTap({ fn: 'inkPallet', runId: r.runId, qty: q, label: 'pallet ' + (q === 1 ? '+1' : '−1') });
   }
@@ -3405,7 +3410,7 @@
     setBusy(true); msg('Saving partial pallet…');
     call('inkSetPartial', [S.run.runId, $('partialIn').value], function (run) {
       setBusy(false); S.run = withPending(run); $('partialIn').blur(); renderRun();
-      msg(run.partial ? 'Partial pallet saved: ' + fmt(run.partial, 0) + ' slips.' : 'Partial pallet cleared.', 'ok');
+      msg(run.partial ? 'Saved: ' + fmt(run.partial, 0) + ' slips on the pallet now. They count for this shift.' : 'Count cleared.', 'ok');
     });
   });
 
@@ -3481,7 +3486,7 @@
     if (!run) return run;
     Q.items.forEach(function (t) {
       if (t.runId !== run.runId) return;
-      if (t.fn === 'inkPallet') run.pallets += t.qty;
+      if (t.fn === 'inkPallet') { run.pallets += t.qty; if (t.qty > 0) run.partial = 0; }
       else run.inks.forEach(function (k) { if (k.key === t.key) addBottle(k, t.qty); });
     });
     return run;
@@ -5466,12 +5471,15 @@
       tile(t.rolls ? srN(t.wasteFt) + ' ft · ' + srPct(t.wastePct) : '—', 'waste') + tile(srB(t.bottles), 'ink bottles opened') +
       tile(srN(t.runsStarted) + (t.runsCancelled ? srS(' +' + t.runsCancelled + ' cancelled') : ''), 'ink runs started') +
       tile(srN(t.runsClosed) + (t.runsOpen ? srS(' ' + t.runsOpen + ' still open') : ''), 'ink runs closed') +
-      tile(srN(t.issues), 'issues') + tile(srN(t.maint) + (t.carried ? srS(' +' + t.carried + ' carried over') : ''), 'maintenance requests') + '</div>';
+      tile(srN(t.jobsFinished || 0), 'jobs marked done') + tile(srN(t.issues), 'issues') + tile(srN(t.maint) + (t.carried ? srS(' +' + t.carried + ' carried over') : ''), 'maintenance requests') + '</div>';
     // 3. by press
     h += '<h2>By press</h2>';
     r.presses.forEach(function (p) {
       h += '<h3>' + esc(p.press) + ' ' + srS('· ' + srN(p.slips) + ' slips · ' + pl(p.rolls, 'roll') + ' · waste ' + (p.rolls ? srPct(p.wastePct) : '—') + ' · ' + srB(p.bottles) + ' bottles opened') + '</h3>';
-      if (!p.runs.length) { h += '<p class="srnone">No ink run on ' + esc(p.press) + ' this shift.</p>'; return; }
+      var fin = (p.finished || []).length ? '<p class="srnone">Marked done this shift: ' + p.finished.map(function (f) {
+        return '<b>' + esc(f.job) + '</b> · ' + esc(f.state) + ' (' + esc(f.status) + ' ' + esc(f.at) + ')';
+      }).join('; ') + '</p>' : '';
+      if (!p.runs.length) { h += '<p class="srnone">No ink run on ' + esc(p.press) + ' this shift.</p>' + fin; return; }
       h += srT([['Job'], ['Ink run'], ['Status'], ['Operator · packers'], ['Slips this shift', 1]], p.runs.map(function (x) {
         var crew = esc(x.operator || '—') + (x.packers ? ' · ' + esc(x.packers) : '') + x.handoffs.map(function (hd) {
           return '<br>' + srS('Handoff ' + esc(hd.time) + ': ' + esc(hd.from || '?') + ' → ' + esc(hd.to) + (hd.packers ? ' · ' + esc(hd.packers) : ''));
@@ -5479,13 +5487,13 @@
         if (x.queueOperator && x.queueOperator !== x.operator) crew += '<br>' + srS('On the queue: ' + esc(x.queueOperator) + (x.queuePackers ? ' · ' + esc(x.queuePackers) : ''));
         return [esc(x.job) + ' ' + srS('· ' + esc(x.state)) + (x.po ? '<br>' + srS('PO ' + esc(x.po)) : ''),
           esc(x.runId) + '<br>' + srS(esc(x.started) + (x.ended ? ' – ' + esc(x.ended) : '')), esc(x.status), crew, srN(x.slips)];
-      }));
+      })) + fin;
     });
     // 4. job progress
-    h += '<h2>Job progress</h2><p class="srnone">Every job that ran this shift, plus every queued job' + (r.press ? ' on ' + esc(r.press) : '') + '.</p>';
+    h += '<h2>Job progress</h2><p class="srnone">Every job that ran or was marked done this shift, plus every queued job' + (r.press ? ' on ' + esc(r.press) : '') + '.</p>';
     h += r.jobs.length ? srT([['Job', 0, 12], ['Type', 0, 6], ['PO #', 0, 8], ['Due', 0, 9], ['Ordered', 1, 9.5], ['Before this shift', 1, 9.5], ['This shift', 1, 9.5], ['Total printed', 1, 9.5], ['Left to print', 1, 9.5], ['Done', 1, 5.5], ['Flag', 0, 12]],
       r.jobs.map(function (j) {
-        return [esc(j.job) + ' ' + srS('· ' + esc(j.state)) + '<br>' + srS(esc([j.press, j.ran ? '' : 'queued', j.wo ? '' : 'no work order'].filter(Boolean).join(' · '))),
+        return [esc(j.job) + ' ' + srS('· ' + esc(j.state)) + '<br>' + srS(esc([j.press, j.finished ? 'marked ' + j.finished : j.ran ? '' : 'queued', j.wo ? '' : 'no work order'].filter(Boolean).join(' · '))),
           esc(j.type || '—'), (j.po ? esc(j.po) : '—') + (j.poOpen !== undefined && j.poOpen !== null ? '<br>' + srS('PO open ' + srN(j.poOpen)) : ''),
           esc(j.due || '—'), j.ordered ? srN(j.ordered) : '—', srN(j.before), srN(j.during), srN(j.total),
           j.noTarget ? 'Stock: no target' : j.ordered ? srN(j.left) : '—', j.ordered ? fmt(j.pct, 1) + '%' : '—',
