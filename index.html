@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.013", KEY = "pt-site-reloaded";
+    var BUILT = "3.014", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -734,6 +734,44 @@
     .ack-t td { height: auto; vertical-align: middle; } .ack-t td:nth-child(3) { width: 44%; } .ack-t td:nth-child(4) { width: 16%; white-space: nowrap; }
     .ack-t .signsvg { max-inline-size: 150px; max-block-size: 50px; } .ack-t thead { display: table-header-group; } .ack-t tr { break-inside: avoid; }
     .ack-note { font-size: 9pt; color: #444; } .ack-none { font-size: 10pt; margin: 8px 0 0; }
+    /* 3.014: End-of-Shift Production Report: a white "paper" preview in the app, and the printout (letter, portrait, black and white) */
+    .srpaper { background: #fff; color: #111; border-radius: 12px; padding: 12px; margin: 12px 0; box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+    .srdoc { color: #111; font: 10pt/1.35 Inter, Arial, sans-serif; text-align: left; }
+    .srdoc h1 { font-size: 15pt; margin: 0 0 2px; letter-spacing: 0; text-transform: none; color: #111; }
+    .srdoc h2 { font-size: 10.5pt; margin: 14px 0 5px; padding-bottom: 2px; border-bottom: 1.5px solid #111; text-transform: uppercase; letter-spacing: .08em; color: #111; break-after: avoid; page-break-after: avoid; }
+    .srdoc h3 { font-size: 10pt; margin: 10px 0 4px; color: #111; text-transform: none; letter-spacing: 0; break-after: avoid; page-break-after: avoid; }
+    .srdoc .srhead { display: flex; gap: 6px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-bottom: 2px solid #111; padding-bottom: 6px; }
+    .srdoc .srhead .wo-logo { height: 36px; width: auto; } .srdoc .srtitle { text-align: right; flex: 1 1 260px; }
+    .srdoc .srsub { color: #444; font-size: 8.5pt; font-weight: 400; }
+    .srdoc .srnote { border: 1.5px solid #111; padding: 4px 6px; margin: 8px 0; }
+    .srdoc .srtiles { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #111; border-left: 1px solid #111; }
+    .srdoc .srtile { padding: 5px 7px; border-right: 1px solid #111; border-bottom: 1px solid #111; }
+    .srdoc .srtile .v { font-size: 12.5pt; font-weight: 800; } .srdoc .srtile .l { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .07em; color: #444; }
+    .srdoc .srtw { overflow-x: auto; }
+    .srdoc .srt { width: 100%; border-collapse: collapse; margin: 0; }
+    .srdoc .srt th, .srdoc .srt td { border: 1px solid #111; padding: 3px 5px; text-align: left; vertical-align: top; font-size: 8.5pt; color: #111; background: none; }
+    .srdoc .srt th { background: #eee; font-size: 7pt; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+    .srdoc .srt .n { text-align: right; white-space: nowrap; }
+    .srdoc .srjobs { table-layout: fixed; min-width: 640px; } .srdoc .srjobs th.n { white-space: normal; } .srdoc .srjobs td { overflow-wrap: anywhere; padding: 3px 3px; } .srdoc .srjobs td.n { font-size: 8pt; overflow-wrap: normal; }
+    @media print { .srdoc .srjobs { min-width: 0; } }
+    .srdoc .srt thead { display: table-header-group; } .srdoc .srt tr { break-inside: avoid; page-break-inside: avoid; }
+    .srdoc .srflag { font-weight: 800; border: 1.5px solid #111; padding: 0 3px; white-space: nowrap; }
+    .srdoc .srnone { font-size: 9pt; color: #444; margin: 4px 0; }
+    .srdoc .srnotes { white-space: pre-wrap; border: 1px solid #111; padding: 6px; min-height: 36px; }
+    .srdoc .srsign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; break-inside: avoid; }
+    .srdoc .srl { border-bottom: 1px solid #111; height: 28px; font-size: 7.5pt; color: #444; padding-top: 14px; }
+    .srdoc .srmeth { font-size: 7.5pt; color: #444; margin-top: 10px; }
+    .srpg { width: 100%; border-collapse: collapse; } .srpg > tbody > tr > td, .srpg > tfoot > tr > td { padding: 0; border: 0; }
+    .srfoot { border-top: 1px solid #111; margin-top: 10px; padding-top: 3px; font: 8pt Arial, sans-serif; color: #333; }
+    @media screen and (max-width: 640px) { .srdoc .srtiles { grid-template-columns: repeat(2, 1fr); } .srdoc .srtitle { text-align: left; } }
+    @page srpage { size: letter portrait; margin: 12mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; color: #333; } }
+    @media print {
+      .srprint { page: srpage; }
+      .srpg > tfoot { display: table-footer-group; }   /* the report # and shop day at the foot of every page */
+      .srdoc .srtw { overflow: visible; }
+    }
+    #srList .srrow { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-top: 8px; border-radius: 12px; }
+    #srList .srrow .t { font-weight: 700; } #srList .srrow .s { color: var(--muted); font-size: 14px; margin-top: 2px; }
     @media print {
       body.wo-open #workOrder.pdfmode { padding: 0; }
       #workOrder .pdfpage { width: auto; max-width: 100%; max-height: 98vh; margin: 0 auto; border: 0; break-after: page; page-break-after: always; }
@@ -1408,6 +1446,7 @@
       <button data-t="supplies" data-g="reports">Low supplies<span class="cnt" data-c="supplies"></span></button>
       <button data-t="runlog" data-g="reports">Job history</button>
       <button data-t="issues" data-g="reports">Issues<span class="cnt" data-c="issues"></span></button>
+      <button data-t="shift" data-g="reports">Shift reports</button>
       <button data-t="daysoff" data-g="crew">Days off</button>
       <button data-t="signoffs" data-g="crew">SOP sign-offs</button>
     </div>
@@ -1534,6 +1573,37 @@
         <div class="cardhead"><h2>Issue reports</h2>
           <label class="check"><input type="checkbox" id="issShowAll"> Show handled</label></div>
         <div id="issList"></div>
+      </div>
+    </div>
+    <div id="m_shift" class="mpane hidden">
+      <!-- 3.014: End-of-Shift Production Report: build from the logs, add notes, save (numbered, never changes), print -->
+      <div class="card">
+        <h2>End of shift report</h2>
+        <p class="muted" style="margin-top:0">Fills itself in from what was logged on the shop day (5:00 AM to 4:59 AM). Add your notes, then Save to give it a report number. A saved report never changes.</p>
+        <div class="row2">
+          <div><label for="srDay">Shop day</label><input type="date" id="srDay"></div>
+          <div><label for="srPress">Press</label><select id="srPress"><option value="">All presses</option><option>MA1</option><option>MA2</option><option>MA3</option></select></div>
+        </div>
+        <button id="srBuild" type="button" class="primary wide">Build report</button>
+        <div id="srSaved" class="push green hidden" role="status"></div>
+        <div id="srOut"></div>
+        <div id="srSaveBox" class="hidden">
+          <label for="srNotes">Manager notes</label>
+          <textarea id="srNotes" rows="4" maxlength="2000" style="font-family:inherit;resize:vertical" placeholder="e.g. MA3 down 2 hours for a web break; Daily 4 plates arrive Monday"></textarea>
+          <button id="srSave" type="button" class="primary wide">Save report</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Saved shift reports</h2>
+        <div class="row2">
+          <div><label for="srFrom">From</label><input type="date" id="srFrom"></div>
+          <div><label for="srTo">To</label><input type="date" id="srTo"></div>
+        </div>
+        <div class="row2">
+          <div><label for="srFPress">Press</label><select id="srFPress"><option value="">Any</option><option>All</option><option>MA1</option><option>MA2</option><option>MA3</option></select></div>
+          <div><label for="srFind">Find</label><input id="srFind" type="search" autocomplete="off" placeholder="Report #, state, job, person, notes"></div>
+        </div>
+        <div id="srList"></div>
       </div>
     </div>
     <div id="m_supplies" class="mpane hidden">
@@ -2037,9 +2107,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.013';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.014';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.014', '11/29/2026', 'End-of-shift report (Manage → Reports → Shift reports): pick a shop day and press, and it fills itself in from what was logged: totals, each press, how many slips are left on every job (with past due and at risk flags), rolls, ink, handoffs, issues and maintenance. Add notes, Save to give it a report number, and Print it with sign-off lines. Saved reports never change and can be searched and reprinted.'],
     ['3.013', '11/29/2026', 'Manage → Crew → SOP sign-offs: Print on each SOP makes an acknowledgment sheet with everyone\'s app signature and date (Print all: one sheet per SOP and best practice guide).'],
     ['3.012', '11/29/2026', 'A count on your name (top right) and on Resources in its menu shows how many SOPs and best practice guides you still need to sign.'],
     ['3.011', '11/29/2026', 'Printed SOP sign-offs show the signatures in black.'],
@@ -2222,7 +2293,7 @@
    * after 1.5 s before any error shows. Saves are never repeated automatically (bottle and pallet taps have their own queue).
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
-  var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1,
+  var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, daysOffMine: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
@@ -4533,6 +4604,7 @@
     waste: function () { wReport(); },
     supplies: function () { srvCached('supplyRequests', [$('supShowAll').checked], supShow, mErr, 'supList'); },
     issues: function () { srvCached('issuesList', [$('issShowAll').checked], issShow, mErr, 'issList'); },
+    shift: function () { srList(function () { if (!SR.rep) srBuild(); }); },
     stock: function () { srvCached('invStock', [], minShow, mErr, 'minList'); },
     order: function () {   // out/low now + needed for queued jobs, on one screen
       $('needList').innerHTML = skel(2);
@@ -5365,6 +5437,162 @@
   $('soList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-soprint]'); if (b) soPrint(b.getAttribute('data-soprint'), b);
   });
+  /* =====================================================================
+     3.014 END-OF-SHIFT PRODUCTION REPORT (Manage → Reports → Shift reports)
+     ===================================================================== */
+  var SR = { rep: null, timer: null, seq: 0 };
+  function srN(n) { return n === null || n === undefined || n === '' ? '—' : fmt(n, 0); }
+  function srB(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US'); }
+  function srPct(p, d) { return p === null || p === undefined ? '—' : fmt(p * 100, d === undefined ? 1 : d) + '%'; }
+  function srS(t) { return '<span class="srsub">' + t + '</span>'; }
+  /** A table: head = [[label, numeric]], rows = arrays of cell HTML (already escaped). */
+  function srT(head, rows, cls) {   // head = [[label, numeric, width %]]
+    var cols = head.some(function (h) { return h[2]; }) ? '<colgroup>' + head.map(function (h) { return '<col' + (h[2] ? ' style="width:' + h[2] + '%"' : '') + '>'; }).join('') + '</colgroup>' : '';
+    return '<div class="srtw"><table class="srt' + (cls ? ' ' + cls : '') + '">' + cols + '<thead><tr>' + head.map(function (h) { return '<th scope="col"' + (h[1] ? ' class="n"' : '') + '>' + esc(h[0]) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows.map(function (r) {
+        return '<tr>' + r.map(function (c, i) { return '<td' + (head[i] && head[i][1] ? ' class="n"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  /** The report as HTML, in print order (sections 1–10). print: with the sign-off lines. */
+  function srHtml(r, print) {
+    var t = r.totals, h = '', pl = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
+    var who = r.id ? 'Report <b>' + esc(r.id) + '</b> · generated ' + esc(r.generatedAt) + ' by ' + esc(r.generatedBy) : 'Not saved yet · built ' + esc(r.asOf);
+    h += '<div class="srhead"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products"><div class="srtitle"><h1>' + esc(r.title || 'End of Shift Production Report') + '</h1>' +
+      '<div>Shop day <b>' + esc(r.dayLabel) + '</b> · ' + esc(r.from) + ' to ' + esc(r.to) + ' · <b>' + esc(r.press || 'All presses') + '</b></div>' +
+      '<div class="srsub">' + who + '</div></div></div>';
+    if (r.open) h += '<p class="srnote"><b>The shift was still running:</b> counts are as of ' + esc(r.asOf) + '.</p>';
+    function tile(v, l) { return '<div class="srtile"><div class="v">' + v + '</div><div class="l">' + esc(l) + '</div></div>'; }
+    h += '<h2>Shift totals</h2><div class="srtiles">' + tile(srN(t.slips), 'slips printed') + tile(srN(t.rolls), 'rolls run') +
+      tile(t.rolls ? srN(t.wasteFt) + ' ft · ' + srPct(t.wastePct) : '—', 'waste') + tile(srB(t.bottles), 'ink bottles opened') +
+      tile(srN(t.runsStarted) + (t.runsCancelled ? srS(' +' + t.runsCancelled + ' cancelled') : ''), 'ink runs started') +
+      tile(srN(t.runsClosed) + (t.runsOpen ? srS(' ' + t.runsOpen + ' still open') : ''), 'ink runs closed') +
+      tile(srN(t.issues), 'issues') + tile(srN(t.maint) + (t.carried ? srS(' +' + t.carried + ' carried over') : ''), 'maintenance requests') + '</div>';
+    // 3. by press
+    h += '<h2>By press</h2>';
+    r.presses.forEach(function (p) {
+      h += '<h3>' + esc(p.press) + ' ' + srS('· ' + srN(p.slips) + ' slips · ' + pl(p.rolls, 'roll') + ' · waste ' + (p.rolls ? srPct(p.wastePct) : '—') + ' · ' + srB(p.bottles) + ' bottles opened') + '</h3>';
+      if (!p.runs.length) { h += '<p class="srnone">No ink run on ' + esc(p.press) + ' this shift.</p>'; return; }
+      h += srT([['Job'], ['Ink run'], ['Status'], ['Operator · packers'], ['Slips this shift', 1]], p.runs.map(function (x) {
+        var crew = esc(x.operator || '—') + (x.packers ? ' · ' + esc(x.packers) : '') + x.handoffs.map(function (hd) {
+          return '<br>' + srS('Handoff ' + esc(hd.time) + ': ' + esc(hd.from || '?') + ' → ' + esc(hd.to) + (hd.packers ? ' · ' + esc(hd.packers) : ''));
+        }).join('');
+        if (x.queueOperator && x.queueOperator !== x.operator) crew += '<br>' + srS('On the queue: ' + esc(x.queueOperator) + (x.queuePackers ? ' · ' + esc(x.queuePackers) : ''));
+        return [esc(x.job) + ' ' + srS('· ' + esc(x.state)) + (x.po ? '<br>' + srS('PO ' + esc(x.po)) : ''),
+          esc(x.runId) + '<br>' + srS(esc(x.started) + (x.ended ? ' – ' + esc(x.ended) : '')), esc(x.status), crew, srN(x.slips)];
+      }));
+    });
+    // 4. job progress
+    h += '<h2>Job progress</h2><p class="srnone">Every job that ran this shift, plus every queued job' + (r.press ? ' on ' + esc(r.press) : '') + '.</p>';
+    h += r.jobs.length ? srT([['Job', 0, 12], ['Type', 0, 6], ['PO #', 0, 8], ['Due', 0, 9], ['Ordered', 1, 9.5], ['Before this shift', 1, 9.5], ['This shift', 1, 9.5], ['Total printed', 1, 9.5], ['Left to print', 1, 9.5], ['Done', 1, 5.5], ['Flag', 0, 12]],
+      r.jobs.map(function (j) {
+        return [esc(j.job) + ' ' + srS('· ' + esc(j.state)) + '<br>' + srS(esc([j.press, j.ran ? '' : 'queued', j.wo ? '' : 'no work order'].filter(Boolean).join(' · '))),
+          esc(j.type || '—'), (j.po ? esc(j.po) : '—') + (j.poOpen !== undefined && j.poOpen !== null ? '<br>' + srS('PO open ' + srN(j.poOpen)) : ''),
+          esc(j.due || '—'), j.ordered ? srN(j.ordered) : '—', srN(j.before), srN(j.during), srN(j.total),
+          j.noTarget ? 'Stock: no target' : j.ordered ? srN(j.left) : '—', j.ordered ? fmt(j.pct, 1) + '%' : '—',
+          j.flag ? '<span class="srflag">' + esc(j.flag.toUpperCase()) + '</span>' + (j.why ? '<br>' + srS(esc(j.why)) : '') : ''];
+      }), 'srjobs') : '<p class="srnone">No jobs ran and nothing is queued.</p>';
+    // 5. rolls
+    h += '<h2>Rolls run</h2>' + (r.rolls.length ? srT([['Time'], ['Press'], ['Roll #'], ['Operator'], ['Machine count', 1], ['Finished (ft)', 1], ['Waste (ft)', 1], ['Waste %', 1], ['Slips (pallets)', 1]],
+      r.rolls.map(function (x) {
+        return [esc(x.time), esc(x.press), esc(x.roll) + (x.run ? '' : '<br>' + srS('no ink run')), esc(x.operator), srN(x.machineCount), fmt(x.finished, 2), fmt(x.wasteFt, 2), srPct(x.wastePct, 2),
+          srN(x.slips) + (x.pallets ? '<br>' + srS(esc(x.pallets)) : '')];
+      })) : '<p class="srnone">No rolls saved this shift.</p>');
+    // 6. ink
+    h += '<h2>Ink used</h2>';
+    if (!r.ink.length) h += '<p class="srnone">No ink bottles logged this shift.</p>';
+    r.ink.forEach(function (g) {
+      h += '<h3>' + esc(g.press) + ' · ' + esc(g.job) + ' ' + srS('· ' + srB(g.bottles) + ' bottles') + '</h3>' +
+        srT([['Ink'], ['Side'], ['Station', 1], ['Event'], ['Bottles', 1]], g.rows.map(function (x) {
+          return [esc(x.ink), esc(x.side), esc(x.station || '—'), esc(x.event === 'Correction' ? 'Taken back' : x.event), srB(x.bottles)];
+        }));
+    });
+    h += '<p class="srmeth">Startup bottles, + Bottle and partial bottles, less take-backs. Runs cancelled or ended with nothing entered (Not tracked) are left out: their bottles went back to stock.</p>';
+    // 7. handoffs and changes
+    h += '<h2>Handoffs and changes</h2>' + (r.changes.length ? srT([['Time'], ['Press'], ['Job'], ['Change'], ['From → to'], ['By']], r.changes.map(function (c) {
+      var what = c.kind === 'Handoff' ? 'Handoff' : c.details === 'Press' ? 'Press' : c.details === 'Crew' ? 'Crew' : c.kind;
+      var ft = esc(c.from || '—') + ' → ' + esc(c.to || '—');
+      if ((c.packers || c.packersBefore) && c.packers !== c.packersBefore) ft += '<br>' + srS('Packers: ' + esc(c.packersBefore || 'none') + ' → ' + esc(c.packers || 'none'));
+      else if (c.packers && c.kind === 'Handoff') ft += '<br>' + srS('Packers: ' + esc(c.packers));
+      return [esc(c.time), esc(c.press), esc(c.job), esc(what), ft, esc(c.by)];
+    })) : '<p class="srnone">No handoffs or changes this shift.</p>');
+    // 8. issues and maintenance
+    h += '<h2>Issues and maintenance</h2>' + (r.issues.length ? srT([['Time'], ['Type'], ['Press'], ['Job'], ['What'], ['Status']], r.issues.map(function (x) {
+      return [esc(x.time), esc(x.kind) + (x.severity ? '<br>' + srS(esc(x.severity)) : ''), esc(x.press), esc(x.job), esc(x.text) + (x.by ? '<br>' + srS('from ' + esc(x.by)) : '') + (x.problem ? srS(' · ' + esc(x.problem)) : ''),
+        esc(x.status) + (x.carried ? '<br><b>Carried over</b>' : '')];
+    })) + '<p class="srmeth">Status as of when the report was made. Carried over: logged before this shift and still open.</p>' : '<p class="srnone">No issues or maintenance requests.</p>');
+    // 9. manager notes
+    if (r.id || print) h += '<h2>Manager notes</h2><div class="srnotes">' + (r.notes ? esc(r.notes) : '—') + '</div>';
+    // 10. sign-off (printout only)
+    if (print) {
+      var lines = function (who) { return '<div><b>' + who + '</b><div class="srl">Name</div><div class="srl">Signature</div><div class="srl">Date</div></div>'; };
+      h += '<h2>Sign-off</h2><div class="srsign">' + lines('Shift supervisor') + lines('Manager reviewed') + '</div>';
+    }
+    h += '<p class="srmeth">Slips: a closed ink run counts its counted total; a run still open counts its + Pallet taps or the slips on the rolls saved on it, whichever is higher. ' +
+      'Before / this shift: each run\'s count at the start and end of the shift. At risk: at the job\'s recent pace (slips a shift over its last 5 shifts with printing) it can\'t finish by the due date in the work days left; ' +
+      'a job not started with 5 or fewer work days left counts too.</p>';
+    return h;
+  }
+  /** The printout: the report inside a table whose footer (report #, shop day) repeats on every page; page numbers come from @page. */
+  function srPrintHtml(r) {
+    var foot = 'Report ' + (r.id || '(not saved)') + ' · Shop day ' + r.dayLabel + ' · ' + (r.press || 'All presses');
+    return '<div class="srprint"><table class="srpg"><tfoot><tr><td><div class="srfoot">' + esc(foot) + '</div></td></tr></tfoot><tbody><tr><td><div class="srdoc">' +
+      srHtml(r, true) + '</div></td></tr></tbody></table></div>';
+  }
+  function srShow(r) {
+    SR.rep = r;
+    $('srOut').innerHTML = '<div class="srpaper srdoc">' + srHtml(r, false) + '</div>';
+    show('srSaveBox', !r.id);
+    show('srSaved', !!r.id);
+    if (r.id) $('srSaved').innerHTML = 'Saved as <b>' + esc(r.id) + '</b>. ' +
+      '<button type="button" class="primary" id="srPrint">Print</button>';
+  }
+  function srBuild() {
+    var seq = ++SR.seq;
+    $('srBuild').disabled = true; setMsg('mMsg', 'Building the report…');
+    $('srOut').innerHTML = skel(4); show('srSaveBox', false); show('srSaved', false);
+    srv('shiftReport', [$('srDay').value, $('srPress').value], function (r) {
+      if (seq !== SR.seq) return;
+      $('srBuild').disabled = false; setMsg('mMsg', '');
+      srShow(r);
+    }, function (e) { $('srBuild').disabled = false; $('srOut').innerHTML = ''; mErr(e); });
+  }
+  $('srBuild').addEventListener('click', srBuild);
+  $('srSave').addEventListener('click', function () {
+    var b = this, notes = $('srNotes').value.trim();
+    b.disabled = true; setMsg('mMsg', 'Saving…');
+    srv('shiftReportSave', [$('srDay').value, $('srPress').value, notes], function (r) {
+      b.disabled = false; $('srNotes').value = '';
+      srShow(r); srList();
+      setMsg('mMsg', 'Saved as ' + r.id + '.', 'ok');
+    }, function (e) { b.disabled = false; mErr(e); });
+  });
+  $('srSaved').addEventListener('click', function (e) {
+    if (e.target.closest('#srPrint') && SR.rep) printOpen('Shift report ' + SR.rep.id, srPrintHtml(SR.rep));
+  });
+  /** Saved reports, newest first; done(list) after the first load (sets today's shop day in the date box). */
+  function srList(done) {
+    var f = { from: $('srFrom').value, to: $('srTo').value, press: $('srFPress').value, q: $('srFind').value.trim() };
+    srv('shiftReportList', [f], function (d) {
+      if (!$('srDay').value && d.today) { $('srDay').value = d.today; $('srDay').max = d.today; }
+      $('srList').innerHTML = d.reports.length ? d.reports.map(function (x) {
+        return '<button type="button" class="srrow" data-srid="' + esc(x.id) + '"><div class="t">' + esc(x.id) + ' · ' + esc(x.day) + ' · ' + esc(x.press === 'All' ? 'All presses' : x.press) + '</div>' +
+          '<div class="s">' + srN(x.slips) + ' slips · ' + x.rolls + ' roll' + (x.rolls === 1 ? '' : 's') + ' · waste ' + srPct(x.wastePct) + ' · ' + srB(x.bottles) + ' bottles · ' +
+          x.issues + ' issue' + (x.issues === 1 ? '' : 's') + ' · ' + x.maint + ' maintenance</div>' +
+          '<div class="s">Saved ' + esc(x.generated) + ' by ' + esc(x.by) + (x.notes ? ' · ' + esc(x.notes) : '') + '</div></button>';
+      }).join('') + (d.count > d.reports.length ? '<p class="muted">Showing the newest ' + d.reports.length + ' of ' + d.count + '. Narrow the dates to see older ones.</p>' : '')
+        : '<p class="muted">' + (f.from || f.to || f.press || f.q ? 'No saved report matches.' : 'No saved shift reports yet.') + '</p>';
+      if (done) done(d);
+    }, mErr);
+  }
+  ['srFrom', 'srTo', 'srFPress'].forEach(function (id) { $(id).addEventListener('change', function () { srList(); }); });
+  $('srFind').addEventListener('input', function () { clearTimeout(SR.timer); SR.timer = setTimeout(function () { srList(); }, 350); });
+  $('srList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-srid]'); if (!b) return;
+    var id = b.getAttribute('data-srid'); b.disabled = true; setMsg('mMsg', 'Opening ' + id + '…');
+    srv('shiftReportGet', [id], function (r) { b.disabled = false; setMsg('mMsg', ''); printOpen('Shift report ' + r.id, srPrintHtml(r)); },
+      function (err) { b.disabled = false; mErr(err); });
+  });
+
   function printOpen(title, html, waiting) {
     $('workOrder').className = 'wo';
     $('workOrder').innerHTML = '<div class="wo-bar"><span>' + esc(title) + '</span>' +
