@@ -2515,8 +2515,9 @@
       if (WD.dirty) {   // typed on this phone while the press's entries were loading: keep it
         if (!sentSince) wDraftSend();
       } else if (wHasEntries(d.fields)) {
+        var same = W_FIELDS.every(function (f) { return f === 'mode' || f === 'palletsDone' || String(d.fields[f] || '') === $('w_' + f).value; });
         wFill(d.fields); WD.sent = JSON.stringify(wFields());
-        wMsg('Entries restored for ' + press + (d.savedAt ? ' (typed ' + d.savedAt + (d.by ? ' by ' + d.by : '') + ')' : '') + '.');
+        if (!same) wMsg('Entries restored for ' + press + (d.savedAt ? ' (typed ' + d.savedAt + (d.by ? ' by ' + d.by : '') + ')' : '') + '.');   // 3.008: only when they weren't on screen already
       } else if (switched) {
         wFill({}); WD.sent = JSON.stringify(wFields());   // the other press keeps its own entries
       } else if (wHasEntries(wFields()) && mine) wDraftSend();
