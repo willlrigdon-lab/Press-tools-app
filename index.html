@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.005", KEY = "pt-site-reloaded";
+    var BUILT = "3.006", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -392,6 +392,7 @@
     .qcrew input { width: auto; flex: 1; min-width: 120px; font-size: 16px; padding: 8px; }
     .qcrew input.qpo { flex: 0 1 150px; min-width: 110px; }   /* 3.005: customer PO # on the work order */
     .ponotes { white-space: normal; font-size: 13px; }
+    .poremoved .t { opacity: .6; }
     .assign .next { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
     .assign .next b { font-size: 16px; }
     .qpress { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
@@ -1408,6 +1409,7 @@
         <p class="muted" style="margin:4px 0 0">Open PO lines from the Customer POs tab. <b>Queue</b> fills in the job, PO # and slips on Add to the queue.</p>
         <label for="poFind">Find</label>
         <input id="poFind" type="search" autocomplete="off" placeholder="PO #, item #, state or game">
+        <label class="check"><input type="checkbox" id="poShowRemoved"> Show removed</label>
         <div id="poList"></div>
       </div>
     </div>
@@ -1984,9 +1986,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.005';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.006';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.006', '11/29/2026', 'Manage → Jobs → Orders: Remove takes a PO line off the list (Undo right after). Show removed lists them again with Put back.'],
     ['3.005', '11/29/2026', 'Manage → Jobs → Orders: the customer POs from the supply plan, with what is open, queued and left. Queue on a PO line fills in Add to the queue (game, slips, PO #). Work orders now carry a customer PO #: on the queue, the press job card, the printed work order and Job history (find by PO).'],
     ['3.004', '11/28/2026', 'Tidy-up: the button styles now come from one place shared with Maintenance Tools, and a few unused pieces were removed. Nothing should look different.'],
     ['3.003', '11/28/2026', 'If the app closes or the phone locks halfway through a Roll change or Finish job, what you typed is still there when you open it again. Resources: Print and Share stay together.'],
@@ -4326,7 +4329,7 @@
   var M_LOAD = {
     board: function () { srvCached('pressBoard', [], pbShow, mErr, 'pbList'); M.boardAt = Date.now(); },
     queue: function () { srvCached('queueList', [$('qShowShipped').checked], qShow, mErr, 'qList'); },
-    orders: function () { srvCached('poList', [], poShow, mErr, 'poList'); },
+    orders: function () { srvCached('poList', [$('poShowRemoved').checked], poShow, mErr, 'poList'); },
     waste: function () { wReport(); },
     supplies: function () { srvCached('supplyRequests', [$('supShowAll').checked], supShow, mErr, 'supList'); },
     issues: function () { srvCached('issuesList', [$('issShowAll').checked], issShow, mErr, 'issList'); },
@@ -4628,19 +4631,40 @@
       }).join('; ');
       var check = l.how === 'family' ? '<div class="push yellow">' + icon('alert') + ' Matched by item family: the PO says ' + esc(l.item) +
         ', the Job library says ' + esc(l.jobItem) + '. Check it\'s the same game.</div>' : '';
-      var act = !l.jobKey ? '' : l.left > 0 ? '<button class="primary" data-poq="' + l.row + '">Queue</button>' : badge('green', 'All queued');
-      return '<div class="item qitem"><div><div class="t">' + head + '</div>' +
+      var act = l.removed ? '<button data-poback="' + l.row + '">Put back</button>'
+        : (!l.jobKey ? '' : l.left > 0 ? '<button class="primary" data-poq="' + l.row + '">Queue</button>' : badge('green', 'All queued')) +
+          '<button data-porm="' + l.row + '">Remove</button>';
+      return '<div class="item qitem' + (l.removed ? ' poremoved' : '') + '"><div><div class="t">' + head + '</div>' +
         '<div class="s">PO ' + esc(l.po) + ' · ' + esc(l.item) + (l.date ? ' · ' + esc(l.date) : '') + '</div>' +
         '<div class="s">' + amt + '</div>' +
         (wos ? '<div class="s">Work orders: ' + wos + '</div>' : '') +
         (l.notes ? '<div class="s ponotes">' + esc(l.notes).replace(/\n/g, '<br>') + '</div>' : '') +
-        (!l.jobKey ? '<div>' + badge('gray', 'No game for this item #') + '</div>' : '') + check + '</div>' +
+        (l.removed ? '<div>' + badge('gray', 'Removed') + '</div>' : !l.jobKey ? '<div>' + badge('gray', 'No game for this item #') + '</div>' : '') +
+        (l.removed ? '' : check) + '</div>' +
         '<div class="acts">' + act + '</div></div>';
     }).join('') + (missing ? '<p class="hint">No game: put the item # on the game in Job library, or fill State and Job on the Customer POs tab.</p>' : '');
   }
   $('poFind').addEventListener('input', function () { if (M.po) poShow(M.po); });
   $('poRefresh').addEventListener('click', function () { M_LOAD.orders(); });
+  $('poShowRemoved').addEventListener('change', function () { M_LOAD.orders(); });
+  /** 3.006: Remove a PO line (Closed = Yes on the Customer POs tab), Undo / Put back. */
+  function poRemove(l, undo) {
+    var name = (l.job || l.desc || l.item) + ' · PO ' + l.po;
+    Array.prototype.forEach.call(document.querySelectorAll('#poList button'), function (x) { x.disabled = true; });
+    srv('poRemove', [l.row, l.po, l.item, undo, $('poShowRemoved').checked], function (d) {
+      poShow(d);
+      if (undo) { setMsg('mMsg', name + ' is back on the list.', 'ok'); return; }
+      undoMsg('mMsg', name + ' removed.', function () { poRemove(l, true); });
+    }, function (err) { poShow(M.po); mErr(err); });
+  }
   $('poList').addEventListener('click', function (e) {
+    var rb = e.target.closest('button[data-porm], button[data-poback]');
+    if (rb && M.po) {
+      var rid = rb.getAttribute('data-porm') || rb.getAttribute('data-poback');
+      var rl = M.po.lines.filter(function (x) { return String(x.row) === rid; })[0];
+      if (rl) poRemove(rl, !!rb.getAttribute('data-poback'));
+      return;
+    }
     var b = e.target.closest('button[data-poq]'); if (!b || !M.po) return;
     var l = M.po.lines.filter(function (x) { return String(x.row) === b.getAttribute('data-poq'); })[0]; if (!l) return;
     M.prefill = { state: l.state, jobKey: l.jobKey, job: l.job, po: l.po, slips: Math.min(l.left, M.po.size || 500000) };
