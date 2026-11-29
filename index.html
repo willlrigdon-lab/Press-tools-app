@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.007", KEY = "pt-site-reloaded";
+    var BUILT = "3.008", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -307,6 +307,12 @@
     .push.yellow { background: #fff4c2; color: #6b4e00; }
     button.danger { border-color: var(--bad); color: var(--bad); }
     .chip.low { border-color: var(--warn); color: var(--warn); }
+    /* 3.008: packers as chips picked from a list (tap a chip to take that person off) */
+    .pkchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
+    .pkchips .pkchip { padding: 6px 10px; font-size: 14px; }
+    .pkchips .pkchip span { opacity: .7; margin-left: 2px; }
+    .pkchips .pknone { font-size: 14px; }
+    .qcrew .pkchips { margin: 0; }
     .countbar { position: sticky; bottom: 0; z-index: 4; background: var(--card); margin: 10px -16px -16px; padding: 12px 16px 16px;
       border-top: 1px solid var(--line); box-shadow: 0 -6px 14px rgba(0,0,0,.08); border-radius: 0 0 14px 14px; }
     .setup-head { margin-top: 14px; font-weight: 700; font-size: 16px; }
@@ -1437,8 +1443,9 @@
         <div class="seg" id="qPress"><button data-v="" class="on">None</button><button data-v="MA1">MA1</button><button data-v="MA2">MA2</button><button data-v="MA3">MA3</button></div>
         <div class="row2">
           <div><label for="qOp">Operator (optional)</label><select id="qOp"><option value="">No operator</option></select></div>
-          <div><label for="qPk">Packers (optional)</label><input id="qPk" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Names, comma between">
-            <select id="qPkAdd" class="hidden" aria-label="Add a packer to the new job" style="margin-top:6px"></select></div>
+          <div><label for="qPkAdd">Packers (optional)</label><input type="hidden" id="qPk">
+            <div class="pkchips" id="qPkChips"></div>
+            <select id="qPkAdd" aria-label="Add a packer to the new job"></select></div>
         </div>
         <p class="hint">Pick the press and crew now to save them with the job. They can still be changed on the job below.</p>
         <button id="qAdd" class="primary wide">Add to queue</button>
@@ -1802,9 +1809,10 @@
       <p id="handAttach" class="muted" style="margin-top:0"></p>
       <label for="handTo">Who's taking over?</label>
       <select id="handTo" required></select>
-      <label for="handPackers">Packers</label>
-      <input id="handPackers" autocomplete="off" maxlength="200" placeholder="Names, separated by commas">
-      <select id="handPkAdd" aria-label="Add a packer" style="margin-top:6px"></select>
+      <label for="handPkAdd">Packers</label>
+      <input type="hidden" id="handPackers">
+      <div class="pkchips" id="handPkChips"></div>
+      <select id="handPkAdd" aria-label="Add a packer"></select>
       <label for="handNote">Note for the next operator (optional)</label>
       <textarea id="handNote" rows="3" style="font-family:inherit;resize:vertical" maxlength="300" placeholder="e.g. 2 pallets done, R-123 on the press"></textarea>
       <div class="hint">The job carries on as it is. Pallets and bottles stay the same; the handoff goes on the work order's record (and the run's, if one is open).</div>
@@ -1986,9 +1994,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.007';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.008';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.008', '11/29/2026', 'Fixes from an app check. A phone with old roll entries can no longer bring back a roll that was already saved, and Save Roll asks first if the roll number is already in the log. Packers are picked from a list (tap a name to take it off) instead of typed. The press board shows "No ink run open" on a job during work hours (not samples), and its last work day is the last day with pallets. Orders: a PO matched by item family needs one tap to confirm the game before it can be queued. Packers aren\'t asked "Taking over?". Screens stay quick right after a save.'],
     ['3.007', '11/29/2026', 'Orders → Queue now shows the whole Add to the queue card, game included, instead of scrolling it under the buttons at the top.'],
     ['3.006', '11/29/2026', 'Manage → Jobs → Orders: Remove takes a PO line off the list (Undo right after). Show removed lists them again with Put back.'],
     ['3.005', '11/29/2026', 'Manage → Jobs → Orders: the customer POs from the supply plan, with what is open, queued and left. Queue on a PO line fills in Add to the queue (game, slips, PO #). Work orders now carry a customer PO #: on the queue, the press job card, the printed work order and Job history (find by PO).'],
@@ -2363,9 +2372,15 @@
   $('w_check').addEventListener('click', function (e) {
     if (e.target.closest('[data-wfix]')) {
       show('w_check', false);
-      var f = $(wMode() === 'hand' ? 'w_pallet1' : 'w_palletsDone'); f.focus(); f.scrollIntoView({ block: 'center' });
+      var f = $(WD.checkKind === 'dup' ? 'w_rollNumber' : wMode() === 'hand' ? 'w_pallet1' : 'w_palletsDone'); f.focus(); f.scrollIntoView({ block: 'center' });
     } else if (e.target.closest('[data-wforce]')) { show('w_check', false); wSave(true); }
   });
+  /** 3.008 (audit 2026-11-29): this roll number is already in the log. Usually old entries a phone brought back. */
+  function wDupHtml(c, again) {
+    return '<b>Roll ' + esc(c.rollNumber) + ' was already saved' + (c.press ? ' on ' + esc(c.press) : '') + (c.savedAt ? ' (' + esc(c.savedAt) + ')' : '') + '.</b> ' +
+      'If these are old entries, fix the roll number or use Clear for next roll. Only save it again if that same roll went back on the press.' +
+      '<div class="row2"><button type="button" data-wfix="1">Fix it</button><button type="button" class="primary" data-wforce="1">' + esc(again) + '</button></div>';
+  }
   function wSave(force, ctx) {   // ctx (2.072): the Roll change sheet {check: element, busy(on), after(res)}
     if (!S.press) { wMsg('Pick your press first (at the top).', 'err'); return; }
     var chk = ctx ? ctx.check : $('w_check');
@@ -2375,7 +2390,12 @@
       wBusy(false); if (ctx) ctx.busy(false);
       if (res.check) {
         var c = res.check, p = fmt(c.wastePct * 100, 1) + '%';
-        wMsg('');
+        wMsg(''); WD.checkKind = c.kind;
+        if (c.kind === 'dup') {   // 3.008: a roll number already in the log
+          chk.innerHTML = wDupHtml(c, 'Save it again');
+          show(chk.id, true); chk.scrollIntoView({ block: 'center' });
+          return;
+        }
         chk.innerHTML = '<b>This roll shows ' + p + ' waste' + (c.kind === 'high' && c.usual !== null ? ' (' + esc(S.press) + ' usually runs about ' + fmt(c.usual * 100, 1) + '%)' : '') + '.</b> ' +
           (c.kind === 'negative' ? 'Waste can\'t be below zero, so the slips are too high: an extra + Pallet tap, or a partial typed too big?'
             : 'Did you miss a + Pallet tap, or type a partial wrong?') +
@@ -2451,29 +2471,59 @@
   function wFields() { var o = {}; W_FIELDS.forEach(function (f) { o[f] = $('w_' + f).value; }); return o; }
   function wHasEntries(o) { return W_FIELDS.some(function (f) { return f !== 'mode' && f !== 'palletsDone' && String(o[f] || '').trim(); }); }
   function wFill(o) { W_FIELDS.forEach(function (f) { $('w_' + f).value = o[f] || ''; }); store('wasteDraft', JSON.stringify(o)); wShowMode(); }
+  /* 3.008 (audit 2026-11-29): each press's entries carry a rev that changes on every save. This phone remembers the rev
+     it last saw (wasteDraftBase); it only sends its own copy while that is still the press's rev, so a phone with old
+     entries can't bring back a roll that was saved or cleared on another phone. One send at a time, so the rev is current. */
+  function wBase() { try { return JSON.parse(store('wasteDraftBase') || 'null'); } catch (e) { return null; } }
+  function wSetRev(press, rev) { WD.rev = rev; store('wasteDraftBase', JSON.stringify({ press: press, rev: rev })); }
   function wDraftSend() {
     clearTimeout(WD.timer); WD.timer = null;
     if (!S.press || !A.token) return;
-    var o = wFields(), json = JSON.stringify(o);
+    if (WD.busy) { WD.again = true; return; }
+    var o = wFields(), json = JSON.stringify(o), press = S.press;
     if (json === WD.sent) return;
-    WD.sent = json;
-    srv('wasteDraftSave', [S.press, o], noop, function () { WD.sent = ''; });   // try again on the next change
+    WD.sent = json; WD.busy = true;
+    var args = [press, o]; if (WD.rev !== undefined && WD.revPress === press) args.push(WD.rev);
+    srv('wasteDraftSave', args, function (d) {
+      WD.busy = false;
+      if (press === S.press && d) {
+        wSetRev(press, d.rev || ''); WD.revPress = press; WD.seq = (WD.seq || 0) + 1;
+        if (d.conflict) {   // changed on another phone since this one last looked: take theirs
+          wFill(d.fields); WD.sent = JSON.stringify(wFields()); WD.again = false;
+          if (!$('w_rollNumber').value.trim()) wPrefillStart();
+          wShowMode(); wPrefillCount(); if (S.run) renderRolls();
+          wMsg(press + '\'s roll entries were changed on another phone' + (d.by ? ' by ' + d.by : '') + '. They\'re shown here now.', 'ok');
+        }
+      }
+      if (WD.again) { WD.again = false; wDraftSend(); }
+    }, function () { WD.busy = false; WD.sent = ''; if (WD.again) { WD.again = false; wDraftSend(); } });   // try again on the next change
   }
   /** After the press is known: bring back that press's entries, or send up what's on screen. */
   function wDraftLoad(switched) {
     if (!S.press) return;
-    var press = S.press;
+    var press = S.press, base = wBase(), seq0 = WD.seq || 0;
+    WD.revPress = ''; WD.dirty = false;   // until the press's rev is known, sends go without one
     srv('wasteDraft', [press], function (d) {
       if (press !== S.press) return;
       WD.lastEnd = d.lastEnd || null;
       WD.rollPallets = d.rollPallets || 0; WD.palletSize = d.palletSize || 100000;
       show('w_startHint', false); show('w_spHint', false);
-      if (wHasEntries(d.fields)) {
+      var rev = d.rev || '', sentSince = (WD.seq || 0) !== seq0 || WD.busy;
+      var mine = base && (base.rev === 'free' || (base.press === press && base.rev === rev));   // this phone's copy is the newest
+      if (!sentSince) wSetRev(press, rev);   // (a save answered since then has the newer rev)
+      WD.revPress = press;
+      if (WD.dirty) {   // typed on this phone while the press's entries were loading: keep it
+        if (!sentSince) wDraftSend();
+      } else if (wHasEntries(d.fields)) {
         wFill(d.fields); WD.sent = JSON.stringify(wFields());
         wMsg('Entries restored for ' + press + (d.savedAt ? ' (typed ' + d.savedAt + (d.by ? ' by ' + d.by : '') + ')' : '') + '.');
       } else if (switched) {
         wFill({}); WD.sent = JSON.stringify(wFields());   // the other press keeps its own entries
-      } else if (wHasEntries(wFields())) wDraftSend();
+      } else if (wHasEntries(wFields()) && mine) wDraftSend();
+      else if (wHasEntries(wFields())) {   // old entries on this phone: that roll was saved or cleared since
+        wFill({}); WD.sent = JSON.stringify(wFields());
+        wMsg('Old roll entries on this phone were cleared: ' + press + '\'s roll was saved or cleared on another phone.');
+      }
       if (!$('w_rollNumber').value.trim()) wPrefillStart();   // a new roll starts where the last one ended
       wShowMode(); wPrefillCount();
       if (S.run) renderRolls();
@@ -2488,6 +2538,8 @@
     $('w_' + f).addEventListener('input', function () {
       if (f === 'rollNumber' && S.run) renderRolls();   // the run screen shows the roll on the press
       store('wasteDraft', JSON.stringify(wFields()));
+      WD.dirty = true;
+      if (!S.press) store('wasteDraftBase', JSON.stringify({ press: '', rev: 'free' }));   // 3.008: typed before a press was picked
       clearTimeout(WD.timer); WD.timer = setTimeout(wDraftSend, 1500);
     });
     $('w_' + f).addEventListener('change', wDraftSend);
@@ -2845,7 +2897,8 @@
   }
   function renderTakeOver() {
     var h = S.press ? jobHolder() : null;
-    var ask = !!(h && h.op && h.op.toLowerCase() !== String(A.name || '').toLowerCase() && store('pt_notnow') !== h.key + '|' + h.op);
+    var ask = !!(h && h.op && h.op.toLowerCase() !== String(A.name || '').toLowerCase() && store('pt_notnow') !== h.key + '|' + h.op &&
+      A.role !== 'Packer');   // 3.008: packers can't take over a press job, so they aren't asked
     show('takeOver', ask);
     $('takeOver').innerHTML = ask ? '<span>' + esc(S.press) + '\'s job (' + esc(h.job) + ') is under <b>' + esc(h.op) + '</b>. Taking over?</span>' +
       '<span class="acts"><button type="button" class="primary" id="takeBtn">Take over</button><button type="button" id="notNowBtn">Not now</button></span>' : '';
@@ -2873,17 +2926,19 @@
     if (A.name && A.name !== h.op && people.indexOf(A.name) === -1) people.unshift(A.name);   // a manager can take it too
     $('handTo').innerHTML = opt('', 'Pick who is taking over', true) + people.map(function (n) { return opt(n, n === A.name && A.name !== h.op ? n + ' (me)' : n, false); }).join('');
     $('handTo').removeAttribute('aria-invalid');
-    $('handPackers').value = h.packers;
-    $('handPkAdd').innerHTML = opt('', '+ packer', true) + crew.packers.map(function (n) { return opt(n, n, false); }).join('');
-    show('handPkAdd', crew.packers.length > 0);
+    $('handPackers').value = h.packers; S.handCrew = crew; handPkDraw();
     $('handNote').value = ''; setMsg('handMsg', '');
     sheetOpen('handSheet'); $('handTo').focus();
   }
-  $('handPkAdd').addEventListener('change', function () {
-    var who = this.value; if (!who) return;
-    var names = $('handPackers').value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-    if (names.indexOf(who) === -1) names.push(who);
-    $('handPackers').value = names.join(', '); this.value = '';
+  function handPkDraw() {
+    var c = S.handCrew || { packers: [], operators: [] };
+    $('handPkChips').innerHTML = pkChipsHtml($('handPackers').value, 'data-handrm="1"');
+    $('handPkAdd').innerHTML = pkOptsHtml($('handPackers').value, c.packers, c.operators);
+  }
+  $('handPkAdd').addEventListener('change', function () { if (this.value) { $('handPackers').value = pkAdd($('handPackers').value, this.value); handPkDraw(); } });
+  $('handPkChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-who]'); if (!b) return;
+    $('handPackers').value = pkRemove($('handPackers').value, b.getAttribute('data-who')); handPkDraw(); $('handPkAdd').focus();
   });
   $('handCancel').addEventListener('click', function () { sheetClose('handSheet'); });
   $('handSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('handSheet'); });
@@ -2993,7 +3048,10 @@
   $('rcForm').addEventListener('submit', function (e) { e.preventDefault(); rcSave(false); });
   $('rcCheck').addEventListener('click', function (e) {
     if (e.target.closest('[data-wforce]')) rcSave(true);
-    else if (e.target.closest('[data-wfix]')) { show('rcCheck', false); $('rcPallets').focus(); }
+    else if (e.target.closest('[data-wfix]')) {
+      show('rcCheck', false);
+      if (WD.checkKind === 'dup') { sheetClose('rcSheet'); opTab('waste'); $('w_rollNumber').focus(); } else $('rcPallets').focus();
+    }
   });
   $('rcCancel').addEventListener('click', function () { sheetClose('rcSheet'); });
   $('rcFull').addEventListener('click', function () { sheetClose('rcSheet'); opTab('waste'); $('w_endCounter').focus(); });
@@ -3401,7 +3459,12 @@
       setBusy(false);
       if (res.check) {
         var c = res.check, p = fmt(c.wastePct * 100, 1) + '%';
-        msg('');
+        msg(''); WD.checkKind = c.kind;
+        if (c.kind === 'dup') {   // 3.008: the roll "coming off" was already saved: likely old entries
+          $('fjCheck').innerHTML = wDupHtml(c, 'Finish anyway');
+          show('fjCheck', true); $('fjCheck').scrollIntoView({ block: 'center' });
+          return;
+        }
         $('fjCheck').innerHTML = '<b>The roll coming off shows ' + p + ' waste' + (c.kind === 'high' && c.usual !== null ? ' (' + esc(S.press) + ' usually runs about ' + fmt(c.usual * 100, 1) + '%)' : '') + '.</b> ' +
           (c.kind === 'negative' ? 'Waste can\'t be below zero, so the slips are too high: an extra + Pallet tap, or a count typed too big?' : 'Did you miss a + Pallet tap, or type the count or counter wrong?') +
           '<div class="row2"><button type="button" data-wfix="1">Fix it</button><button type="button" class="primary" data-wforce="1">Finish anyway</button></div>';
@@ -3423,7 +3486,11 @@
   }
   $('fjCheck').addEventListener('click', function (e) {
     if (e.target.closest('[data-wforce]')) fjSave(true);
-    else if (e.target.closest('[data-wfix]')) { show('fjCheck', false); $('cuPallet').focus(); }
+    else if (e.target.closest('[data-wfix]')) {
+      show('fjCheck', false);
+      if (WD.checkKind === 'dup') { S.fjRoll = 'stay'; fjRollShow(); msg('Set to: the roll stays on. Fix its entries on the roll form after the job is finished.', 'ok'); }
+      else $('cuPallet').focus();
+    }
   });
   $('cuPallet').addEventListener('input', cuTotal);
   $('cuWhy').addEventListener('click', function (e) {
@@ -3699,7 +3766,7 @@
       S.press = A.press; S.pressOpen = false; store('inkPress', A.press);
     }
     A.token = sess.token || A.token; A.name = sess.name; A.level = sess.level;
-    A.roles = sess.roles || []; A.idleMinutes = sess.idleMinutes || 180;
+    A.roles = sess.roles || []; A.idleMinutes = sess.idleMinutes || 180; A.role = sess.role || 'Operator';
     store('pt_token', A.token);
     $('whoName').textContent = A.name;
     $('navBtns').innerHTML = A.roles.map(function (r) {
@@ -4512,18 +4579,39 @@
   }
   segPick('qType', function (v) { Q_TYPE = v; qTypeShow(); });
   segPick('qPress', function (v) { Q_PRESS = v; });
+  /* 3.008 (the user, 2026-11-29): packers are picked from a list (Users: packers first, then operators), never typed,
+     so a name can't be misspelled. Each picked name is a chip; tapping it takes it off. The value stays "A, B". */
+  function pkList(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function pkAdd(v, who) { var n = pkList(v); if (who && n.indexOf(who) === -1) n.push(who); return n.join(', '); }
+  function pkRemove(v, who) { return pkList(v).filter(function (n) { return n !== who; }).join(', '); }
+  function pkChipsHtml(v, attrs) {
+    var n = pkList(v);
+    return n.length ? n.map(function (x) {
+      return '<button type="button" class="chip pkchip" ' + attrs + ' data-who="' + esc(x) + '" aria-label="Take ' + esc(x) + ' off">' + esc(x) + ' <span aria-hidden="true">×</span></button>';
+    }).join('') : '<span class="muted pknone">No packers</span>';
+  }
+  function pkOptsHtml(v, packers, operators) {
+    var have = pkList(v), p = (packers || []).filter(function (n) { return have.indexOf(n) === -1; });
+    var o = (operators || []).filter(function (n) { return have.indexOf(n) === -1 && p.indexOf(n) === -1 && (packers || []).indexOf(n) === -1; });
+    return opt('', '+ packer', true) + (p.length ? '<optgroup label="Packers">' + p.map(function (n) { return opt(n, n, false); }).join('') + '</optgroup>' : '') +
+      (o.length ? '<optgroup label="Operators">' + o.map(function (n) { return opt(n, n, false); }).join('') + '</optgroup>' : '');
+  }
   /** Crew pickers on the "Add to the queue" card, filled from the queue list (operators and packers on the Users tab). */
   function qAddCrew(d) {
     var keep = $('qOp').value;
     $('qOp').innerHTML = opt('', 'No operator', !keep) + (d.operators || []).map(function (n) { return opt(n, n, n === keep); }).join('');
-    $('qPkAdd').innerHTML = opt('', '+ packer', true) + (d.packers || []).map(function (n) { return opt(n, n, false); }).join('');
-    show('qPkAdd', (d.packers || []).length > 0);
+    M.crew = { packers: d.packers || [], operators: d.operators || [] };
+    qPkDraw();
   }
-  $('qPkAdd').addEventListener('change', function () {
-    var who = this.value; if (!who) return;
-    var names = $('qPk').value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-    if (names.indexOf(who) === -1) names.push(who);
-    $('qPk').value = names.join(', '); this.value = '';
+  function qPkDraw() {
+    var c = M.crew || { packers: [], operators: [] };
+    $('qPkChips').innerHTML = pkChipsHtml($('qPk').value, 'data-qpkrm="1"');
+    $('qPkAdd').innerHTML = pkOptsHtml($('qPk').value, c.packers, c.operators);
+  }
+  $('qPkAdd').addEventListener('change', function () { if (this.value) { $('qPk').value = pkAdd($('qPk').value, this.value); qPkDraw(); } });
+  $('qPkChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-who]'); if (!b) return;
+    $('qPk').value = pkRemove($('qPk').value, b.getAttribute('data-who')); qPkDraw(); $('qPkAdd').focus();
   });
   /** Short description of a queue line or assignment: slips/stock and date. */
   function qLine(q) {
@@ -4570,9 +4658,9 @@
       var crew = shipped ? '' : '<div class="qpress qcrew"><select data-crewop="' + esc(q.id) + '" aria-label="Operator for ' + esc(q.job || q.note) + '">' +
         opt('', 'No operator', !q.operator) + (d.operators || []).concat(q.operator && (d.operators || []).indexOf(q.operator) === -1 ? [q.operator] : [])
           .map(function (n) { return opt(n, n, n === q.operator); }).join('') + '</select>' +
-        '<input data-crewpk="' + esc(q.id) + '" value="' + esc(q.packers) + '" maxlength="200" placeholder="Packers" aria-label="Packers for ' + esc(q.job || q.note) + '">' +
-        ((d.packers || []).length ? '<select data-crewadd="' + esc(q.id) + '" aria-label="Add a packer to ' + esc(q.job || q.note) + '">' + opt('', '+ packer', true) +
-          d.packers.map(function (n) { return opt(n, n, false); }).join('') + '</select>' : '') +
+        '<input type="hidden" data-crewpk="' + esc(q.id) + '" value="' + esc(q.packers) + '">' +
+        '<span class="pkchips" aria-label="Packers for ' + esc(q.job || q.note) + '">' + pkChipsHtml(q.packers, 'data-crewrm="' + esc(q.id) + '"') + '</span>' +
+        '<select data-crewadd="' + esc(q.id) + '" aria-label="Add a packer to ' + esc(q.job || q.note) + '">' + pkOptsHtml(q.packers, d.packers, d.operators) + '</select>' +
         '<input data-qpo="' + esc(q.id) + '" class="qpo" value="' + esc(q.po) + '" maxlength="40" placeholder="PO #" autocomplete="off" spellcheck="false" aria-label="Customer PO # for ' + esc(q.job || q.note) + '"></div>';
       var title = q.job ? esc(q.job) + ' <span class="muted">· ' + esc(q.state) + '</span>' : esc(q.note);
       var typeBadge = q.type === 'Stock' ? badge('gray', 'For stock') + ' ' : q.type === 'Note' ? badge('gray', 'Note') + ' ' : '';
@@ -4633,10 +4721,13 @@
       var wos = l.orders.map(function (o) {
         return esc(fmt(o.slips, 0)) + ' ' + esc(o.status === 'Queued' ? 'queued' : o.status.toLowerCase()) + (o.press ? ' on ' + esc(o.press) : '') + (o.due ? ' · due ' + esc(o.due) : '');
       }).join('; ');
-      var check = l.how === 'family' ? '<div class="push yellow">' + icon('alert') + ' Matched by item family: the PO says ' + esc(l.item) +
-        ', the Job library says ' + esc(l.jobItem) + '. Check it\'s the same game.</div>' : '';
+      // 3.008 (audit: one item family can hold two different games): a family match is a guess until someone confirms it
+      var fam = l.how === 'family' && !l.removed;
+      var check = fam ? '<div class="push yellow">' + icon('alert') + ' Matched by item family: the PO says ' + esc(l.item) +
+        ', the Job library says ' + esc(l.jobItem) + ' (' + esc(l.job) + ' · ' + esc(l.state) + '). Confirm it\'s the same game before queuing it.</div>' : '';
       var act = l.removed ? '<button data-poback="' + l.row + '">Put back</button>'
-        : (!l.jobKey ? '' : l.left > 0 ? '<button class="primary" data-poq="' + l.row + '">Queue</button>' : badge('green', 'All queued')) +
+        : (!l.jobKey ? '' : fam ? '<button class="primary" data-poconfirm="' + l.row + '">It\'s ' + esc(l.job) + '</button>'
+          : l.left > 0 ? '<button class="primary" data-poq="' + l.row + '">Queue</button>' : badge('green', 'All queued')) +
           '<button data-porm="' + l.row + '">Remove</button>';
       return '<div class="item qitem' + (l.removed ? ' poremoved' : '') + '"><div><div class="t">' + head + '</div>' +
         '<div class="s">PO ' + esc(l.po) + ' · ' + esc(l.item) + (l.date ? ' · ' + esc(l.date) : '') + '</div>' +
@@ -4662,6 +4753,15 @@
     }, function (err) { poShow(M.po); mErr(err); });
   }
   $('poList').addEventListener('click', function (e) {
+    var cb = e.target.closest('button[data-poconfirm]');
+    if (cb && M.po) {   // 3.008: the family match is the right game: write State / Job on the PO line
+      var cl = M.po.lines.filter(function (x) { return String(x.row) === cb.getAttribute('data-poconfirm'); })[0]; if (!cl) return;
+      Array.prototype.forEach.call(document.querySelectorAll('#poList button'), function (x) { x.disabled = true; });
+      srv('poConfirm', [cl.row, cl.po, cl.item, cl.state, cl.job, $('poShowRemoved').checked], function (d) {
+        poShow(d); setMsg('mMsg', 'PO ' + cl.po + ' is ' + cl.job + ' · ' + cl.state + '. It can be queued now.', 'ok');
+      }, function (err) { poShow(M.po); mErr(err); });
+      return;
+    }
     var rb = e.target.closest('button[data-porm], button[data-poback]');
     if (rb && M.po) {
       var rid = rb.getAttribute('data-porm') || rb.getAttribute('data-poback');
@@ -4685,7 +4785,7 @@
     var po = $('qPo').value.trim();
     srv('queueAdd', [$('qJob').value, Q_TYPE === 'Note' ? '' : $('qSlips').value, $('qDue').value, Q_TYPE, $('qNote').value, press, op, pk, po], function (d) {
       $('qAdd').disabled = false; $('qSlips').value = ''; $('qDue').value = ''; $('qNote').value = ''; $('qPo').value = ''; M.qKeep = '';
-      $('qOp').value = ''; $('qPk').value = ''; Q_PRESS = '';
+      $('qOp').value = ''; $('qPk').value = ''; qPkDraw(); Q_PRESS = '';
       Array.prototype.forEach.call($('qPress').children, function (x) { x.classList.toggle('on', x.getAttribute('data-v') === ''); });
       qShow(d);
       var off = qOffText(op, pk, d.off);
@@ -4731,12 +4831,10 @@
     var sel = e.target.getAttribute('data-qsel');
     if (sel) { if (e.target.checked) M.sel[sel] = true; else delete M.sel[sel]; qSelBar(); return; }
     var add = e.target.getAttribute('data-crewadd');
-    if (add) {   // "+ packer": add the picked packer to the typed list, then save like a typed change
+    if (add) {   // "+ packer": add the picked packer, then save
       var box = document.querySelector('#qList input[data-crewpk="' + add + '"]'), who = e.target.value;
       if (!who) return;
-      var names = box.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-      if (names.indexOf(who) === -1) names.push(who);
-      box.value = names.join(', ');
+      box.value = pkAdd(box.value, who);
     }
     var pid = e.target.getAttribute('data-qpo');
     if (pid) {   // 3.005: customer PO # on the work order
@@ -4746,19 +4844,8 @@
         function (err) { qLock(false); mErr(err); });
       return;
     }
-    var cid = add || e.target.getAttribute('data-crewop') || e.target.getAttribute('data-crewpk');
-    if (cid) {   // operator picked or packers typed: save both for that job
-      var op = document.querySelector('#qList select[data-crewop="' + cid + '"]').value;
-      var pk = document.querySelector('#qList input[data-crewpk="' + cid + '"]').value.trim(), cname = qName(cid);
-      qLock(true); setMsg('mMsg', 'Saving crew for ' + cname + '…');
-      srv('queueCrew', [cid, op, pk], function (d) {
-        qShow(d);
-        var offNow = qOffText(op, pk, d.off);
-        setMsg('mMsg', cname + ': ' + (op ? 'operator ' + op : 'no operator') + (pk ? ', packers ' + pk : '') + '.' +
-          (offNow ? ' Heads up: ' + offNow + '.' : ''), offNow ? 'err' : 'ok');
-      }, function (err) { qLock(false); mErr(err); });
-      return;
-    }
+    var cid = add || e.target.getAttribute('data-crewop');
+    if (cid) { qCrewSave(cid); return; }   // operator or a packer picked: save both for that job
     var id = e.target.getAttribute('data-assign'); if (!id) return;
     var press = e.target.value, name = qName(id);
     qLock(true); setMsg('mMsg', 'Saving: ' + name + (press ? ' → ' + press : ' off the press') + '…');
@@ -4766,7 +4853,25 @@
       qShow(d); setMsg('mMsg', press ? name + ' assigned to ' + press + '.' : name + ' taken off the press.', 'ok');
     }, function (err) { qLock(false); mErr(err); });
   });
+  /** Save the operator and packers shown on a queue job. */
+  function qCrewSave(cid) {
+    var op = document.querySelector('#qList select[data-crewop="' + cid + '"]').value;
+    var pk = document.querySelector('#qList input[data-crewpk="' + cid + '"]').value.trim(), cname = qName(cid);
+    qLock(true); setMsg('mMsg', 'Saving crew for ' + cname + '…');
+    srv('queueCrew', [cid, op, pk], function (d) {
+      qShow(d);
+      var offNow = qOffText(op, pk, d.off);
+      setMsg('mMsg', cname + ': ' + (op ? 'operator ' + op : 'no operator') + (pk ? ', packers ' + pk : ', no packers') + '.' +
+        (offNow ? ' Heads up: ' + offNow + '.' : ''), offNow ? 'err' : 'ok');
+    }, function (err) { qLock(false); mErr(err); });
+  }
   $('qList').addEventListener('click', function (e) {
+    var rm = e.target.closest('button[data-crewrm]');
+    if (rm) {   // 3.008: tapping a packer's chip takes them off the job
+      var rid = rm.getAttribute('data-crewrm'), rbox = document.querySelector('#qList input[data-crewpk="' + rid + '"]');
+      rbox.value = pkRemove(rbox.value, rm.getAttribute('data-who')); qCrewSave(rid);
+      return;
+    }
     var b = e.target.closest('button'); if (!b) return;
     if (b.getAttribute('data-move')) {
       qLock(true); setMsg('mMsg', 'Moving ' + qName(b.getAttribute('data-move')) + '…');
@@ -4891,6 +4996,7 @@
         if (j.perHour) h += '<div class="pbpace">Pace today: <b>' + fmt(j.perHour, 0) + '</b> slips an hour' +
           (j.finish ? ' · finishes about <b>' + esc(j.finish) + '</b>' + (j.late ? ' ' + badge('red', 'After the due date') : '') : '') + '</div>';
         else if (!j.reached && j.ordered) h += '<div class="muted pbpace">Pace shows after 2 pallets today.</div>';
+        if (j.noRun) h += '<div class="push yellow pbnorun">' + icon('alert') + ' <b>No ink run open.</b> Start one on the press so ink and pallets count.</div>';   // 3.008
         h += '<div class="pbcrew">' + (j.operator ? 'Operator: <b>' + esc(j.operator) + '</b>' : '<span class="muted">No operator yet</span>') +
           (j.packers ? ' · Packers: <b>' + esc(j.packers) + '</b>' : '') + '</div>';
       }
