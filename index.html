@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.009", KEY = "pt-site-reloaded";
+    var BUILT = "3.010", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -313,6 +313,14 @@
     .pkchips .pkchip span { opacity: .7; margin-left: 2px; }
     .pkchips .pknone { font-size: 14px; }
     .qcrew .pkchips { margin: 0; }
+    /* 3.010: SOP signatures (Resources badges, the sign box, Manage → Crew → SOP sign-offs) */
+    .res .signed { margin-top: 4px; }
+    .signpad { display: block; inline-size: 100%; aspect-ratio: 3 / 1; border: 2px dashed var(--line); border-radius: 12px; background: var(--field);
+      color: var(--text); touch-action: none; -webkit-user-select: none; user-select: none; cursor: crosshair; margin: 6px 0; }
+    .signsvg { display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 3 / 1; color: var(--text); }
+    .sodoc { border-top: 1px solid var(--line); padding: 10px 0; }
+    .sodoc .t { font-weight: 700; }
+    .sodoc .s { margin-top: 4px; }
     .countbar { position: sticky; bottom: 0; z-index: 4; background: var(--card); margin: 10px -16px -16px; padding: 12px 16px 16px;
       border-top: 1px solid var(--line); box-shadow: 0 -6px 14px rgba(0,0,0,.08); border-radius: 0 0 14px 14px; }
     .setup-head { margin-top: 14px; font-weight: 700; font-size: 16px; }
@@ -1395,6 +1403,7 @@
       <button data-t="runlog" data-g="reports">Job history</button>
       <button data-t="issues" data-g="reports">Issues<span class="cnt" data-c="issues"></span></button>
       <button data-t="daysoff" data-g="crew">Days off</button>
+      <button data-t="signoffs" data-g="crew">SOP sign-offs</button>
     </div>
     </div>
 
@@ -1674,6 +1683,15 @@
         </div>
       </div>
     </div>
+    <div id="m_signoffs" class="mpane hidden">
+      <!-- 3.010: who has signed each SOP and best practice guide in the app -->
+      <div class="card">
+        <div class="cardhead"><h2>SOP sign-offs</h2><button id="soPrint" type="button" class="chip">Print</button></div>
+        <p class="muted" style="margin-top:0">Who has signed each SOP and best practice guide in Resources. A new version added to Resources is signed again. The training forms stay on paper.</p>
+        <div id="soList"></div>
+      </div>
+    </div>
+
     <div id="m_daysoff" class="mpane hidden">
       <div class="card">
         <div class="cardhead">
@@ -1799,6 +1817,25 @@
       <p id="tgText"></p>
       <p class="muted">Finish the pallet on the press, then End Run.</p>
       <button id="tgOk" type="button" class="primary wide">OK</button>
+    </div>
+  </div>
+
+  <!-- ===================== SIGN AN SOP (3.010) ===================== -->
+  <div id="signSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="signTitle">
+    <div class="sheet-card">
+      <h2 id="signTitle">Sign</h2>
+      <p id="signDoc" class="muted" style="margin-top:0"></p>
+      <a id="signOpen" class="btn wide" target="_blank" rel="noopener" href="#">Open it to read</a>
+      <p>I have read and understand <b id="signName"></b>.</p>
+      <label for="signPad">Sign with your finger</label>
+      <canvas id="signPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
+      <div class="hint" id="signWho"></div>
+      <div class="row2">
+        <button id="signClear" type="button" class="wide">Clear</button>
+        <button id="signSave" type="button" class="primary wide" disabled>Sign</button>
+      </div>
+      <button id="signCancel" type="button" class="wide" style="margin-top:8px">Close</button>
+      <div id="signMsg" class="msg" aria-live="polite"></div>
     </div>
   </div>
 
@@ -1994,9 +2031,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.009';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.010';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.010', '11/29/2026', 'Sign SOPs in the app: every SOP and best practice guide in Resources shows Signed or Not signed for you. Tap Sign, read it, and sign with your finger. Managers see who has and hasn\'t signed under Manage → Crew → SOP sign-offs, and can print it with the signatures. The paper forms stay on paper.'],
     ['3.009', '11/29/2026', 'New roles: Operations and Quality (Admin → People). Their level doesn\'t change, but like packers they aren\'t asked "Taking over?", can\'t be handed a press job and aren\'t on the queue\'s operator or packer lists.'],
     ['3.008', '11/29/2026', 'Fixes from an app check. A phone with old roll entries can no longer bring back a roll that was already saved, and Save Roll asks first if the roll number is already in the log. Packers are picked from a list (tap a name to take it off) instead of typed. The press board shows "No ink run open" on a job during work hours (not samples), and its last work day is the last day with pallets. Orders: a PO matched by item family needs one tap to confirm the game before it can be queued. Packers aren\'t asked "Taking over?". Screens stay quick right after a save.'],
     ['3.007', '11/29/2026', 'Orders → Queue now shows the whole Add to the queue card, game included, instead of scrolling it under the buttons at the top.'],
@@ -2175,7 +2213,7 @@
    * after 1.5 s before any error shows. Saves are never repeated automatically (bottle and pallet taps have their own queue).
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
-  var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1,
+  var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, daysOffMine: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
@@ -2235,10 +2273,13 @@
   var APP_LINKS = [
     { id: 'app-pt', title: 'Press Tools', note: 'Jobs, ink, waste and ordering', link: 'https://willlrigdon-lab.github.io/Press-tools-app/' },
     { id: 'app-mt', title: 'Maintenance Tools', note: 'Problems, parts and machine drawings', link: 'https://willlrigdon-lab.github.io/Press-tools-app/maintenance/' }];
-  function resRow(x, printable) {
+  function resRow(x, printable, sign) {
+    // sign (3.010, SOPs and best practice guides): '' = not signed yet, else the date this person signed it
+    var badgeHtml = sign === undefined || sign === null ? '' : '<br><span class="signed">' + (sign ? badge('green', 'Signed ' + sign) : badge('yellow', 'Not signed')) + '</span>';
     var a = '<a class="res" target="_blank" rel="noopener" href="' + esc(x.link) + '"><span class="ic">' + icon(resIsVideo(x.link) ? 'play' : 'doc') + '</span>' +
-      '<span><span class="t">' + esc(x.title) + '</span>' + (x.note ? '<br><span class="s">' + esc(x.note) + '</span>' : '') + '</span></a>';
+      '<span><span class="t">' + esc(x.title) + '</span>' + (x.note ? '<br><span class="s">' + esc(x.note) + '</span>' : '') + badgeHtml + '</span></a>';
     return '<div class="resrow">' + a + '<span class="resbtns">' +
+      (sign === '' ? '<button class="resprint primary" data-sign="' + esc(x.id) + '">Sign</button>' : '') +
       (printable ? '<button class="resprint" data-print="' + esc(x.id) + '" data-title="' + esc(x.title) + '">' + icon('print') + ' Print</button>' : '') +
       '<button class="resshare" data-share="' + esc(x.link) + '" data-title="' + esc(x.title) + '" aria-label="Share ' + esc(x.title) + '">Share</button></span></div>';
   }
@@ -2267,13 +2308,15 @@
         if (dir && !dirDone && x.section !== 'App Guides') { html += '<h2 class="ressec">Company Info</h2>' + dir; dirDone = true; sec = 'Company Info'; }
         if (x.section !== sec) { sec = x.section; html += '<h2 class="ressec">' + esc(sec) + '</h2>'; }
       }
-      html += resRow(x, canPrint(x));
+      var signs = (d.signSections || []).indexOf(x.section) !== -1;
+      html += resRow(x, canPrint(x), signs ? (d.signed || {})[x.id] || '' : null);
     });
     if (dir && !dirDone) html += '<h2 class="ressec">Company Info</h2>' + dir;
     $('resList').innerHTML = html;
   }
   $('resSearch').addEventListener('input', resShow);
   $('resList').addEventListener('click', function (e) {
+    var sg = e.target.closest('button[data-sign]'); if (sg) { signOpen(sg.getAttribute('data-sign')); return; }
     var b = e.target.closest('button[data-print]'); if (b) printDoc(b.getAttribute('data-print'), b.getAttribute('data-title'));
     var sh = e.target.closest('button[data-share]'); if (sh) resShare(sh);
   });
@@ -2281,6 +2324,83 @@
     var b = e.target.closest('button[data-v]'); if (b) { opTab(b.getAttribute('data-v')); window.scrollTo(0, 0); }
   });
   opTab(store('opTab') === 'waste' ? 'waste' : 'ink');   // 3.001: Resources opens only from the name menu
+
+  /* 3.010: sign an SOP or best practice guide with a finger. The strokes are kept as SVG path data in a 600 × 200 box,
+     so they print sharp in black; one stroke per touch, points at least 3 units apart. */
+  var SIG = { strokes: [], cur: null, W: 600, H: 200, id: '' };
+  function signOpen(id) {
+    var x = ((RES.list || {}).resources || []).filter(function (r) { return r.id === id; })[0]; if (!x) return;
+    SIG.id = id; SIG.strokes = []; SIG.cur = null;
+    $('signTitle').textContent = 'Sign: ' + x.title;
+    $('signDoc').textContent = x.section === 'SOPs' ? 'SOP' : 'Best practice guide';
+    $('signName').textContent = x.title;
+    $('signOpen').href = x.link;
+    $('signWho').textContent = A.name + ' · ' + new Date().toLocaleDateString('en-US');
+    $('signSave').disabled = true; setMsg('signMsg', '');
+    sheetOpen('signSheet'); sigSize();
+  }
+  function sigSize() {
+    var c = $('signPad'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); sigDraw();
+  }
+  function sigPoint(e) {
+    var r = $('signPad').getBoundingClientRect();
+    return [Math.max(0, Math.min(SIG.W, Math.round((e.clientX - r.left) / r.width * SIG.W))), Math.max(0, Math.min(SIG.H, Math.round((e.clientY - r.top) / r.height * SIG.H)))];
+  }
+  function sigDraw() {
+    var c = $('signPad'), x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+    x.scale(c.width / SIG.W, c.height / SIG.H);
+    x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = getComputedStyle(c).color;
+    SIG.strokes.forEach(function (st) {
+      x.beginPath(); x.moveTo(st[0][0], st[0][1]);
+      if (st.length === 1) x.lineTo(st[0][0] + 1, st[0][1]);
+      st.slice(1).forEach(function (p) { x.lineTo(p[0], p[1]); });
+      x.stroke();
+    });
+  }
+  function sigPath() {
+    var pts = 0, d = SIG.strokes.map(function (st) {
+      pts += st.length;
+      return 'M' + st[0][0] + ' ' + st[0][1] + (st.length === 1 ? 'L' + Math.min(SIG.W, st[0][0] + 1) + ' ' + st[0][1] : st.slice(1).map(function (p) { return 'L' + p[0] + ' ' + p[1]; }).join(''));
+    }).join('');
+    return pts >= 4 ? d : '';
+  }
+  (function () {
+    var pad = $('signPad');
+    pad.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault(); pad.setPointerCapture(e.pointerId);
+      SIG.cur = [sigPoint(e)]; SIG.strokes.push(SIG.cur); sigDraw();
+    });
+    pad.addEventListener('pointermove', function (e) {
+      if (!SIG.cur || !pad.hasPointerCapture(e.pointerId)) return;
+      var p = sigPoint(e), l = SIG.cur[SIG.cur.length - 1];
+      if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 3) return;
+      SIG.cur.push(p); sigDraw();
+    });
+    function end() { SIG.cur = null; $('signSave').disabled = !sigPath(); }
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end);
+    window.addEventListener('resize', function () { if (!$('signSheet').classList.contains('hidden')) sigSize(); });
+  })();
+  $('signClear').addEventListener('click', function () { SIG.strokes = []; SIG.cur = null; sigDraw(); $('signSave').disabled = true; });
+  $('signCancel').addEventListener('click', function () { sheetClose('signSheet'); });
+  $('signSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('signSheet'); });
+  $('signSave').addEventListener('click', function () {
+    var path = sigPath(), b = this;
+    if (!path) { setMsg('signMsg', 'Sign in the box first.', 'err'); return; }
+    b.disabled = true; setMsg('signMsg', 'Saving…');
+    srv('sopSign', [SIG.id, path], function (d) {
+      RES.list = d; resShow(); sheetClose('signSheet');
+      var x = d.resources.filter(function (r) { return r.id === SIG.id; })[0];
+      msg('Signed' + (x ? ': ' + x.title : '') + '.', 'ok');
+    }, function (err) { b.disabled = false; setMsg('signMsg', errText(err), 'err'); });
+  });
+  /** A drawn signature as a picture (black when printed); blank = signed without a drawing (the author's, see the note). */
+  function sigSvg(path) {
+    return path ? '<svg class="signsvg" viewBox="0 0 600 200" role="img" aria-label="Signature"><path d="' + esc(path) + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
+  }
 
   /* =====================================================================
      WASTE ROLL CALCULATOR
@@ -3694,7 +3814,7 @@
   function sheetSwipe(id) {
     var card = $(id).querySelector('.sheet-card'), y0 = null, dy = 0;
     card.addEventListener('touchstart', function (e) {
-      if (card.scrollTop > 0 || e.touches.length !== 1 || /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)) { y0 = null; return; }
+      if (card.scrollTop > 0 || e.touches.length !== 1 || /^(TEXTAREA|INPUT|SELECT|CANVAS)$/.test(e.target.tagName)) { y0 = null; return; }
       y0 = e.touches[0].clientY; dy = 0; card.classList.add('dragging');
     }, { passive: true });
     card.addEventListener('touchmove', function (e) {
@@ -3788,7 +3908,7 @@
     A.token = null; A.name = ''; A.level = 0; A.roles = []; A.press = '';
     store('pt_token', '');
     PIN.value = ''; drawPin();
-    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet'].forEach(sheetClose);
+    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet'].forEach(sheetClose);
     cacheClear();
     go('login');
     setMsg('loginMsg', why || '', why ? 'err' : '');
@@ -4413,6 +4533,7 @@
     resources: function () { srvCached('resourcesList', [], rsShow, mErr, 'rsList'); },
     jobs: function () { jlLoad(); },
     daysoff: function () { calLoad(); },
+    signoffs: function () { srvCached('sopSignoffs', [false], soShow, mErr, 'soList'); },
     runlog: function () { rlLoad(); }
   };
   /* Jobs (Queue, Edit jobs, States) · Ink (Ordering, Stock & minimums) · Reports (Waste, Low supplies) */
@@ -5179,6 +5300,30 @@
     if (e.target.id === 'woClose') { woCloseNow(); backDone(); }
   });
   /** Full-screen white preview with its own Print / Close bar (phones only print from a direct tap). Print stays off until ready. */
+  /* 3.010 Manage → Crew → SOP sign-offs: each SOP / guide with who signed it (and when) and who hasn't */
+  function soShow(d) {
+    if (!d.docs.length) { $('soList').innerHTML = '<p class="muted">No SOPs or best practice guides in Resources yet.</p>'; return; }
+    $('soList').innerHTML = d.docs.map(function (x) {
+      var n = x.signed.length + x.notSigned.length;
+      return '<div class="sodoc"><div class="t">' + esc(x.title) + ' <span class="muted">· ' + esc(x.section === 'SOPs' ? 'SOP' : 'Best practice') + '</span> ' +
+        (x.notSigned.length ? badge('yellow', x.signed.length + ' of ' + n + ' signed') : badge('green', 'All signed')) + '</div>' +
+        (x.signed.length ? '<div class="s"><b>Signed:</b> ' + x.signed.map(function (s) { return esc(s.name) + ' <span class="muted">' + esc(s.at) + '</span>'; }).join(', ') + '</div>' : '') +
+        (x.notSigned.length ? '<div class="s"><b>Not signed:</b> ' + x.notSigned.map(esc).join(', ') + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  $('soPrint').addEventListener('click', function () {
+    var b = this; b.disabled = true; setMsg('mMsg', 'Getting the signatures…');
+    srv('sopSignoffs', [true], function (d) {
+      b.disabled = false; setMsg('mMsg', '');
+      var html = '<h1 class="wo-job">SOP and best practice sign-offs</h1><div class="wo-sm">Printed ' + esc(new Date().toLocaleString('en-US')) + '</div>' +
+        d.docs.map(function (x) {
+          return '<h2>' + esc(x.title) + ' <span class="muted">· ' + esc(x.section) + '</span></h2><table class="wo-t"><tr><th>Name</th><th>Signed</th><th>Signature</th></tr>' +
+            x.signed.map(function (s) { return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.at) + '</td><td>' + (s.path ? sigSvg(s.path) : esc(s.note || 'Signed in the app')) + '</td></tr>'; }).join('') +
+            x.notSigned.map(function (n) { return '<tr><td>' + esc(n) + '</td><td>Not signed</td><td></td></tr>'; }).join('') + '</table>';
+        }).join('');
+      printOpen('SOP sign-offs', html);
+    }, function (err) { b.disabled = false; mErr(err); });
+  });
   function printOpen(title, html, waiting) {
     $('workOrder').className = 'wo';
     $('workOrder').innerHTML = '<div class="wo-bar"><span>' + esc(title) + '</span>' +
