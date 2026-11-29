@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.008", KEY = "pt-site-reloaded";
+    var BUILT = "3.009", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1730,7 +1730,7 @@
           <div><label for="uLevel">Level</label>
             <select id="uLevel"><option value="1">1 · Operator + Ink Inventory</option><option value="2">2 · + Management</option><option value="3">3 · + Admin</option></select></div>
           <div><label for="uRole">Role</label>
-            <select id="uRole"><option value="Operator">Operator</option><option value="Packer">Packer</option></select></div>
+            <select id="uRole"><option value="Operator">Operator</option><option value="Packer">Packer</option><option value="Operations">Operations</option><option value="Quality">Quality</option></select></div>
         </div>
         <label class="check" style="margin-top:12px"><input type="checkbox" id="uActive" checked> Can log in</label>
         <div class="row2">
@@ -1994,9 +1994,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.008';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.009';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.009', '11/29/2026', 'New roles: Operations and Quality (Admin → People). Their level doesn\'t change, but like packers they aren\'t asked "Taking over?", can\'t be handed a press job and aren\'t on the queue\'s operator or packer lists.'],
     ['3.008', '11/29/2026', 'Fixes from an app check. A phone with old roll entries can no longer bring back a roll that was already saved, and Save Roll asks first if the roll number is already in the log. Packers are picked from a list (tap a name to take it off) instead of typed. The press board shows "No ink run open" on a job during work hours (not samples), and its last work day is the last day with pallets. Orders: a PO matched by item family needs one tap to confirm the game before it can be queued. Packers aren\'t asked "Taking over?". Screens stay quick right after a save.'],
     ['3.007', '11/29/2026', 'Orders → Queue now shows the whole Add to the queue card, game included, instead of scrolling it under the buttons at the top.'],
     ['3.006', '11/29/2026', 'Manage → Jobs → Orders: Remove takes a PO line off the list (Undo right after). Show removed lists them again with Put back.'],
@@ -2899,7 +2900,7 @@
   function renderTakeOver() {
     var h = S.press ? jobHolder() : null;
     var ask = !!(h && h.op && h.op.toLowerCase() !== String(A.name || '').toLowerCase() && store('pt_notnow') !== h.key + '|' + h.op &&
-      A.role !== 'Packer');   // 3.008: packers can't take over a press job, so they aren't asked
+      A.role === 'Operator');   // 3.008/3.009: only operators take over a press job (not packers, Operations or Quality)
     show('takeOver', ask);
     $('takeOver').innerHTML = ask ? '<span>' + esc(S.press) + '\'s job (' + esc(h.job) + ') is under <b>' + esc(h.op) + '</b>. Taking over?</span>' +
       '<span class="acts"><button type="button" class="primary" id="takeBtn">Take over</button><button type="button" id="notNowBtn">Not now</button></span>' : '';
@@ -2924,7 +2925,7 @@
     var crew = S.crew || { operators: [], packers: [] };
     $('handAttach').textContent = h.what + ' on ' + S.press + ' · operator now: ' + (h.op || 'nobody');
     var people = crew.operators.filter(function (n) { return n !== h.op; });
-    if (A.name && A.name !== h.op && people.indexOf(A.name) === -1) people.unshift(A.name);   // a manager can take it too
+    if (A.name && A.name !== h.op && people.indexOf(A.name) === -1 && A.role === 'Operator') people.unshift(A.name);   // a manager can take it too (an operator)
     $('handTo').innerHTML = opt('', 'Pick who is taking over', true) + people.map(function (n) { return opt(n, n === A.name && A.name !== h.op ? n + ' (me)' : n, false); }).join('');
     $('handTo').removeAttribute('aria-invalid');
     $('handPackers').value = h.packers; S.handCrew = crew; handPkDraw();
@@ -5942,7 +5943,7 @@
   function userForm(u) {
     show('userForm', true);
     $('uRow').value = u ? u.row : ''; $('uName').value = u ? u.name : ''; $('uPin').value = u ? u.pin : '';
-    $('uLevel').value = u ? u.level : 1; $('uActive').checked = u ? u.active : true; $('uRole').value = u && u.role === 'Packer' ? 'Packer' : 'Operator';
+    $('uLevel').value = u ? u.level : 1; $('uActive').checked = u ? u.active : true; $('uRole').value = u && /^(Packer|Operations|Quality)$/.test(u.role) ? u.role : 'Operator';
     $('uName').focus();
   }
   $('userNew').addEventListener('click', function () { userForm(null); });
