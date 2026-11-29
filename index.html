@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.015", KEY = "pt-site-reloaded";
+    var BUILT = "3.016", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2109,9 +2109,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.015';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.016';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.016', '11/29/2026', 'Shift report: "at risk" now uses a real press rate (Settings, 450,000 slips a day) and counts the jobs ahead in each press\'s line, instead of the logged pace. Holidays can be added in Settings so they don\'t count as work days.'],
     ['3.015', '11/29/2026', 'End of your shift: on the run screen, "Slips on the pallet now" counts the pallet that isn\'t full yet so those slips count for your shift; when the pallet is finished, tap + Pallet as usual and it isn\'t counted twice. The shift report also lists jobs marked done that shift, even with no ink run or rolls.'],
     ['3.014', '11/29/2026', 'End-of-shift report (Manage → Reports → Shift reports): pick a shop day and press, and it fills itself in from what was logged: totals, each press, how many slips are left on every job (with past due and at risk flags), rolls, ink, handoffs, issues and maintenance. Add notes, Save to give it a report number, and Print it with sign-off lines. Saved reports never change and can be searched and reprinted.'],
     ['3.013', '11/29/2026', 'Manage → Crew → SOP sign-offs: Print on each SOP makes an acknowledgment sheet with everyone\'s app signature and date (Print all: one sheet per SOP and best practice guide).'],
@@ -5536,8 +5537,8 @@
       h += '<h2>Sign-off</h2><div class="srsign">' + lines('Shift supervisor') + lines('Manager reviewed') + '</div>';
     }
     h += '<p class="srmeth">Slips: a closed ink run counts its counted total; a run still open counts its + Pallet taps or the slips on the rolls saved on it, whichever is higher. ' +
-      'Before / this shift: each run\'s count at the start and end of the shift. At risk: at the job\'s recent pace (slips a shift over its last 5 shifts with printing) it can\'t finish by the due date in the work days left; ' +
-      'a job not started with 5 or fewer work days left counts too.</p>';
+      'Before / this shift: each run\'s count at the start and end of the shift. At risk: the slips left on the job, plus the jobs ahead of it on its press, ' +
+      'need more work days at the press rate in Settings (' + srN(r.rate || 450000) + ' a day) than are left before the due date (shop closed days don\'t count).</p>';
     return h;
   }
   /** The printout: the report inside a table whose footer (report #, shop day) repeats on every page; page numbers come from @page. */
