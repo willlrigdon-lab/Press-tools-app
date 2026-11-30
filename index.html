@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.017", KEY = "pt-site-reloaded";
+    var BUILT = "3.018", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2133,9 +2133,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.017';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.018';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.018', '11/30/2026', 'Count: scanning a jug of an ink that no active game uses switches the list to All inks, so its count box shows.'],
     ['3.017', '11/30/2026', 'Scanning with the camera: Scan next to the roll number reads the roll label. On the run screen, Scan a jug adds a bottle of that ink and keeps the jug\'s lot. Scan on Receive and Count finds the ink. Scan under Mixed in house? reads the pail\'s batch number. Where the camera can\'t open, Take a photo works.'],
     ['3.016', '11/29/2026', 'Shift report: "at risk" now uses a real press rate (Settings, 450,000 slips a day) and counts the jobs ahead in each press\'s line, instead of the logged pace. Holidays can be added in Settings so they don\'t count as work days.'],
     ['3.015', '11/29/2026', 'End of your shift: on the run screen, "Slips on the pallet now" counts the pallet that isn\'t full yet so those slips count for your shift; when the pallet is finished, tap + Pallet as usual and it isn\'t counted twice. The shift report also lists jobs marked done that shift, even with no ink run or rolls.'],
@@ -3543,7 +3544,13 @@
   $('invScan').addEventListener('click', function () {
     jugFind(function (r) {
       $('invFind').value = r.inks.length === 1 ? r.inks[0].ink : r.item;
-      invRender();
+      // 3.018 (the user: "make the scan switch"): an ink no active game uses is only on All inks, so switch to it
+      var names = r.inks.map(function (x) { return x.ink.toLowerCase(); });
+      var shown = INV.inks.some(function (x) { return x.activeState && names.indexOf(x.ink.toLowerCase()) !== -1; });
+      if (INV.scope !== 'all' && !shown) {
+        $('invScope').querySelector('button[data-v="all"]').click();   // sets the scope and redraws
+        setMsg('invMsg', 'Switched to All inks: ' + r.inks.map(function (x) { return x.ink; }).join(' / ') + ' isn\'t used by an active game.', 'ok');
+      } else invRender();
       var first = document.querySelector('#invList .item');
       if (!first) return;
       first.classList.add('found');
