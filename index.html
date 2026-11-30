@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.019", KEY = "pt-site-reloaded";
+    var BUILT = "3.020", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -285,6 +285,9 @@
     .scanlive video { display: block; width: 100%; height: 100%; object-fit: cover; }
     .scanaim { position: absolute; inset: 22% 10%; border: 3px solid rgba(255,255,255,.85); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.25); }
     .scanbtn.inline { margin: 8px 0 0; }
+    .linklist { display: grid; gap: 8px; margin-top: 6px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+    .linklist .linkrow { width: 100%; margin: 0; text-align: left; padding: 12px 14px; font-weight: 600; }
+    .linklist .linkrow .s { display: block; font-weight: 400; font-size: 14px; color: var(--muted); margin-top: 2px; }
     .item.found { outline: 3px solid var(--accent, #2b6cb0); outline-offset: 2px; border-radius: 8px; }
     @media print {
       body.printing-order * { visibility: hidden; }
@@ -2034,6 +2037,17 @@
       </div>
     </div>
   </div>
+  <!-- 3.020: a scanned jug no ink has yet: pick the ink it is (saves its Item #) -->
+  <div id="linkSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="linkTitle">
+    <div class="sheet-card">
+      <h2 id="linkTitle">Which ink is this jug?</h2>
+      <p id="linkInfo" class="muted" style="margin-top:0"></p>
+      <input id="linkFind" type="search" autocomplete="off" placeholder="Find the ink: number or name" aria-label="Find the ink">
+      <div id="linkMsg" class="msg" role="status" aria-live="polite"></div>
+      <div id="linkList" class="linklist"></div>
+      <button id="linkCancel" type="button" class="wide">Cancel</button>
+    </div>
+  </div>
 
   <!-- ===================== NAME MENU (top bar) ===================== -->
   <div id="meSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="meTitle">
@@ -2134,9 +2148,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.019';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.020';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.020', '11/30/2026', 'Scanning a jug whose item # isn\'t in the app yet now asks which ink it is (the run\'s inks first, or find one). Pick it and the app remembers that jug\'s number for next time, then adds the bottle, picks the ink on Receive or jumps to it on Count.'],
     ['3.019', '11/30/2026', 'Roll on the press: "full pallets so far" counts only + Pallet taps since this roll went on the press. A roll that was never saved no longer adds its pallets to the next one. A Full pallets number you typed yourself stays as typed after a reload.'],
     ['3.018', '11/30/2026', 'Count: scanning a jug of an ink that no active game uses switches the list to All inks, so its count box shows.'],
     ['3.017', '11/30/2026', 'Scanning with the camera: Scan next to the roll number reads the roll label. On the run screen, Scan a jug adds a bottle of that ink and keeps the jug\'s lot. Scan on Receive and Count finds the ink. Scan under Mixed in house? reads the pail\'s batch number. Where the camera can\'t open, Take a photo works.'],
@@ -3498,8 +3513,70 @@
   function jugLookup(text) {
     return new Promise(function (ok, bad) { srv('inkScan', [text], ok, function (e) { bad(new Error(errText(e))); }); });
   }
-  function jugNoInk(r) {
-    return 'No ink in the app has item # ' + r.num + ' (from this jug). Add its Item # in Manage → Ink → Stock & minimums, then scan again.';
+  /*
+   * 3.020 (the user, 2026-11-30: "when I scan an ink that doesn't have the stored item number, it would be better if I could
+   * choose which ink on the list it links to"): no ink has the jug's number, so the scanner closes and "Which ink is this
+   * jug?" lists the inks (first: names in `first`, e.g. the run's inks; a find box). Picking one saves the jug's number as
+   * its Item # (inkLinkItem_; replacing a different Item # needs level 2 and asks first), then then(r) carries on as if the
+   * scan had matched. then returns true or a message, shown in msgId.
+   */
+  var LINK = { r: null, then: null, msgId: '', first: [] };
+  function jugLink(r, then, msgId, first) {
+    LINK.r = r; LINK.then = then; LINK.msgId = msgId; LINK.first = (first || []).map(function (x) { return String(x).toLowerCase(); });
+    $('linkInfo').textContent = 'No ink in the app has this jug\'s item # (' + 'BAW-' + r.num + (r.lot ? ', lot ' + r.lot : '') + ') yet. ' +
+      'Pick the ink it is and the app will know it next time.';
+    $('linkFind').value = ''; setMsg('linkMsg', '');
+    linkRender();
+    setTimeout(function () { sheetOpen('linkSheet'); }, 0);   // after the scanner has closed (one Back step each)
+  }
+  function linkRender() {
+    var r = LINK.r, list = (r && r.choices) || [];
+    var first = list.filter(function (x) { return LINK.first.indexOf(x.ink.toLowerCase()) !== -1; });
+    var rest = list.filter(function (x) { return LINK.first.indexOf(x.ink.toLowerCase()) === -1; });
+    list = invFindFilter(first.concat(rest), $('linkFind').value);
+    $('linkList').innerHTML = list.length ? list.map(function (x) {
+      return '<button type="button" class="linkrow" data-ink="' + esc(x.ink) + '" data-item="' + esc(x.item || '') + '"><b>' + esc(x.ink) + '</b>' +
+        (x.color ? ' <span class="muted">· ' + esc(x.color) + '</span>' : '') +
+        (LINK.first.indexOf(x.ink.toLowerCase()) !== -1 ? ' ' + badge('blue', 'On this run') : '') +
+        '<span class="s">' + (x.item ? 'Item # ' + esc(x.item) : 'No item # yet') + '</span></button>';
+    }).join('') : '<p class="muted">No ink matches "' + esc($('linkFind').value.trim()) + '".</p>';
+  }
+  $('linkFind').addEventListener('input', linkRender);
+  $('linkCancel').addEventListener('click', function () { sheetClose('linkSheet'); });
+  $('linkList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-ink]'); if (!b || !LINK.r) return;
+    var ink = b.getAttribute('data-ink'), had = b.getAttribute('data-item'), want = 'BAW-' + LINK.r.num, replace = false;
+    if (had && had.replace(/\D/g, '').replace(/^0+/, '') !== LINK.r.num) {
+      if (A.level < 2) { setMsg('linkMsg', ink + ' already has item # ' + had + '. A manager can change it in Manage → Ink → Stock & minimums.', 'err'); return; }
+      if (!confirm(ink + ' has item # ' + had + '. Change it to ' + want + '?')) return;
+      replace = true;
+    }
+    setMsg('linkMsg', 'Saving…');
+    srv('inkLinkItem', [ink, LINK.r.code, replace], function (res) {
+      if (res && res.replace) { setMsg('linkMsg', ink + ' already has item # ' + res.replace + '. Refresh and try again.', 'err'); return; }
+      sheetClose('linkSheet');
+      (INV.inks || []).forEach(function (x) { if (x.ink.toLowerCase() === ink.toLowerCase()) x.item = want; });
+      var out = LINK.then(res);
+      if (typeof out === 'string') setMsg(LINK.msgId, out, 'err');
+      else setMsg(LINK.msgId, 'Linked: ' + ink + ' is item # ' + want + ' now.', 'ok');
+    }, function (er) { setMsg('linkMsg', errText(er), 'err'); });
+  });
+  /** Run screen: the jug's ink gets +1 Bottle with its lot (asks first). True, or a message. */
+  function runJug(r) {
+    if (!S.run) return true;
+    var names = r.inks.map(function (x) { return x.ink.toLowerCase(); });
+    var on = S.run.inks.filter(function (k) { return names.indexOf(String(k.ink).toLowerCase()) !== -1; });
+    if (!on.length) return 'That jug is ' + r.inks.map(function (x) { return x.ink; }).join(' / ') + ' (' + r.item + '), which isn\'t on this run.';
+    var lot = r.lot ? ' · lot ' + r.lot : '';
+    var k = null;
+    for (var i = 0; i < on.length && !k; i++) {
+      if (confirm('Add 1 bottle of ' + on[i].ink + (on.length > 1 || on[i].side === 'Back' ? ' (' + on[i].side + ')' : '') + lot + '?')) k = on[i];
+    }
+    if (!k) return true;
+    addBottle(k, 1); renderRun();
+    queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: 1, lot: r.lot || '',
+      label: k.ink + ' +1' + (r.lot ? ' (lot ' + r.lot + ')' : '') });
+    return true;
   }
   $('jugScan').addEventListener('click', function () {
     if (!S.run) return;
@@ -3507,20 +3584,8 @@
       done: function (text) {
         return jugLookup(text).then(function (r) {
           if (!S.run) return true;
-          if (!r.inks.length) return jugNoInk(r);
-          var names = r.inks.map(function (x) { return x.ink.toLowerCase(); });
-          var on = S.run.inks.filter(function (k) { return names.indexOf(String(k.ink).toLowerCase()) !== -1; });
-          if (!on.length) return 'That jug is ' + r.inks.map(function (x) { return x.ink; }).join(' / ') + ' (' + r.item + '), which isn\'t on this run.';
-          var lot = r.lot ? ' · lot ' + r.lot : '';
-          var k = null;
-          for (var i = 0; i < on.length && !k; i++) {
-            if (confirm('Add 1 bottle of ' + on[i].ink + (on.length > 1 || on[i].side === 'Back' ? ' (' + on[i].side + ')' : '') + lot + '?')) k = on[i];
-          }
-          if (!k) return true;
-          addBottle(k, 1); renderRun();
-          queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: 1, lot: r.lot || '',
-            label: k.ink + ' +1' + (r.lot ? ' (lot ' + r.lot + ')' : '') });
-          return true;
+          if (!r.inks.length) { jugLink(r, runJug, 'msg', S.run.inks.map(function (k) { return k.ink; })); return true; }
+          return runJug(r);
         });
       } });
   });
@@ -3529,7 +3594,7 @@
     scanOpen({ title: 'Scan an ink jug', hint: 'Hold the QR code on the Wikoff label inside the box.',
       done: function (text) {
         return jugLookup(text).then(function (r) {
-          if (!r.inks.length) return jugNoInk(r);
+          if (!r.inks.length) { jugLink(r, function (r2) { done(r2); return true; }, 'invMsg', []); return true; }
           done(r); return true;
         });
       } });
