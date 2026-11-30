@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.018", KEY = "pt-site-reloaded";
+    var BUILT = "3.019", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1288,6 +1288,7 @@
           <div id="w_spHint" class="hint wfill hidden"></div>
           <label for="w_palletsDone">Full pallets finished this roll</label>
           <input id="w_palletsDone" inputmode="numeric" autocomplete="off" aria-describedby="w_pdHint">
+          <input type="hidden" id="w_palletsAuto">
           <div id="w_pdHint" class="hint">Counted from the + Pallet taps on this press. Fix it if a tap was missed.</div>
           <label for="w_endPartial">Slips on the pallet now</label>
           <input id="w_endPartial" inputmode="numeric" autocomplete="off" aria-describedby="w_epHint">
@@ -2133,9 +2134,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.018';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.019';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.019', '11/30/2026', 'Roll on the press: "full pallets so far" counts only + Pallet taps since this roll went on the press. A roll that was never saved no longer adds its pallets to the next one. A Full pallets number you typed yourself stays as typed after a reload.'],
     ['3.018', '11/30/2026', 'Count: scanning a jug of an ink that no active game uses switches the list to All inks, so its count box shows.'],
     ['3.017', '11/30/2026', 'Scanning with the camera: Scan next to the roll number reads the roll label. On the run screen, Scan a jug adds a bottle of that ink and keeps the jug\'s lot. Scan on Receive and Count finds the ink. Scan under Mixed in house? reads the pail\'s batch number. Where the camera can\'t open, Take a photo works.'],
     ['3.016', '11/29/2026', 'Shift report: "at risk" now uses a real press rate (Settings, 450,000 slips a day) and counts the jobs ahead in each press\'s line, instead of the logged pace. Holidays can be added in Settings so they don\'t count as work days.'],
@@ -2517,7 +2519,7 @@
   /* =====================================================================
      WASTE ROLL CALCULATOR
      ===================================================================== */
-  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial'];
+  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto'];
 
   function wRead() {
     var o = {};
@@ -2683,26 +2685,27 @@
       $('w_startPartial').value = fmt(e.endPartial, 0);
       $('w_spHint').textContent = 'From ' + (e.roll || 'the last roll') + ' (slips on the pallet when it came off)'; show('w_spHint', true);
     }
-    if (!$('w_palletsDone').value.trim() || $('w_palletsDone').value === String(WD.autoPallets)) $('w_palletsDone').value = WD.rollPallets || 0;
-    WD.autoPallets = $('w_palletsDone').value;
+    // 3.019: the app's count unless Full pallets was typed by hand ("hand" is kept with the press's entries, so a reload knows)
+    if (!$('w_palletsDone').value.trim() || $('w_palletsAuto').value !== 'hand') { $('w_palletsDone').value = WD.rollPallets || 0; $('w_palletsAuto').value = ''; }
     wTotal();
   }
   /** A + Pallet tap on this press counts for the roll too (unless the operator typed a different number). */
   function wPalletTap(press, q) {
     if (press !== S.press || wMode() === 'hand') return;
     WD.rollPallets = Math.max(0, (WD.rollPallets || 0) + q);
-    if ($('w_palletsDone').value === String(WD.autoPallets) || !$('w_palletsDone').value.trim()) {
-      $('w_palletsDone').value = WD.rollPallets; WD.autoPallets = String(WD.rollPallets);
+    if ($('w_palletsAuto').value !== 'hand' || !$('w_palletsDone').value.trim()) {
+      $('w_palletsDone').value = WD.rollPallets; $('w_palletsAuto').value = '';
       store('wasteDraft', JSON.stringify(wFields())); clearTimeout(WD.timer); WD.timer = setTimeout(wDraftSend, 1500);
     }
     wTotal();
   }
   $('w_startPartial').addEventListener('input', function () { show('w_spHint', false); });
+  $('w_palletsDone').addEventListener('input', function () { $('w_palletsAuto').value = 'hand'; });   // 3.019: typed: taps no longer change it
   ['w_startPartial', 'w_palletsDone', 'w_endPartial'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
   $('w_toHand').addEventListener('click', function () { $('w_mode').value = 'hand'; wShowMode(); wDraftSend(); $('w_pallet1').focus(); });
   $('w_toCount').addEventListener('click', function () { $('w_mode').value = ''; wShowMode(); wPrefillCount(); wDraftSend(); $('w_endPartial').focus(); });
   function wFields() { var o = {}; W_FIELDS.forEach(function (f) { o[f] = $('w_' + f).value; }); return o; }
-  function wHasEntries(o) { return W_FIELDS.some(function (f) { return f !== 'mode' && f !== 'palletsDone' && String(o[f] || '').trim(); }); }
+  function wHasEntries(o) { return W_FIELDS.some(function (f) { return f !== 'mode' && f !== 'palletsDone' && f !== 'palletsAuto' && String(o[f] || '').trim(); }); }
   function wFill(o) { W_FIELDS.forEach(function (f) { $('w_' + f).value = o[f] || ''; }); store('wasteDraft', JSON.stringify(o)); wShowMode(); }
   /* 3.008 (audit 2026-11-29): each press's entries carry a rev that changes on every save. This phone remembers the rev
      it last saw (wasteDraftBase); it only sends its own copy while that is still the press's rev, so a phone with old
@@ -2748,7 +2751,7 @@
       if (WD.dirty) {   // typed on this phone while the press's entries were loading: keep it
         if (!sentSince) wDraftSend();
       } else if (wHasEntries(d.fields)) {
-        var same = W_FIELDS.every(function (f) { return f === 'mode' || f === 'palletsDone' || String(d.fields[f] || '') === $('w_' + f).value; });
+        var same = W_FIELDS.every(function (f) { return f === 'mode' || f === 'palletsDone' || f === 'palletsAuto' || String(d.fields[f] || '') === $('w_' + f).value; });
         wFill(d.fields); WD.sent = JSON.stringify(wFields());
         if (!same) wMsg('Entries restored for ' + press + (d.savedAt ? ' (typed ' + d.savedAt + (d.by ? ' by ' + d.by : '') + ')' : '') + '.');   // 3.008: only when they weren't on screen already
       } else if (switched) {
