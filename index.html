@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.016", KEY = "pt-site-reloaded";
+    var BUILT = "3.017", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -277,6 +277,14 @@
     .findbar { position: sticky; top: 68px; z-index: 5; background: var(--card, #fff); padding: 6px 0; display: flex; gap: 8px; align-items: center; }
     .findbar input { flex: 1; margin: 0; }
     .findbar button { margin: 0; flex: none; }
+    /* 3.017 scanning */
+    .scanrow { display: flex; gap: 8px; align-items: stretch; }
+    .scanrow > input { flex: 1; min-width: 0; }
+    .scanrow > .scanbtn { flex: none; margin: 0; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
+    .scanlive { position: relative; margin: 6px 0 0; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+    .scanlive video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .scanaim { position: absolute; inset: 22% 10%; border: 3px solid rgba(255,255,255,.85); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.25); }
+    .scanbtn.inline { margin: 8px 0 0; }
     .item.found { outline: 3px solid var(--accent, #2b6cb0); outline-offset: 2px; border-radius: 8px; }
     @media print {
       body.printing-order * { visibility: hidden; }
@@ -1139,7 +1147,7 @@
         </div>
 
         <div class="card">
-          <h2>Ink bottles</h2>
+          <div class="cardhead"><h2>Ink bottles</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
           <div id="runInks"></div>
         </div>
         <div class="card" id="runRollsCard">
@@ -1255,7 +1263,7 @@
       <div class="card">
         <div id="w_link" class="push wlink hidden"></div>
         <label for="w_rollNumber" style="margin-top:0">Roll Number</label>
-        <input id="w_rollNumber" autocomplete="off" autocapitalize="characters">
+        <div class="scanrow"><input id="w_rollNumber" autocomplete="off" autocapitalize="characters"><button type="button" class="scanbtn" data-scan="roll" data-for="w_rollNumber" aria-label="Scan the roll label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div>
 
         <label for="w_packageLength">Package Length</label>
         <input id="w_packageLength" inputmode="decimal">
@@ -1366,7 +1374,7 @@
     <div class="card" id="recvCard" data-tab="receive">
       <h2>Receive ink</h2>
       <label for="recvFind">Ink</label>
-      <input id="recvFind" type="search" autocomplete="off" placeholder="Type the ink number or name to find it" aria-label="Find the ink to receive">
+      <div class="scanrow"><input id="recvFind" type="search" autocomplete="off" placeholder="Type the ink number or name to find it" aria-label="Find the ink to receive"><button type="button" id="recvScan" class="scanbtn" aria-label="Scan an ink jug"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div>
       <select id="recvInk" aria-label="Ink"></select>
       <div class="row2">
         <div><label for="recvQty">Bottles</label><input id="recvQty" inputmode="decimal" placeholder="e.g. 6"></div>
@@ -1408,6 +1416,7 @@
       <div class="findbar" id="invFindBar">
         <input id="invFind" type="text" autocomplete="off" enterkeyhint="go" placeholder="Find ink: type the number or name" aria-label="Find ink">
         <button id="invFindClear" class="hidden" type="button">Clear</button>
+        <button id="invScan" type="button" class="scanbtn" aria-label="Scan an ink jug"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button>
       </div>
       <div id="invList"></div>
       <div id="countBar" class="countbar hidden">
@@ -1976,7 +1985,7 @@
       <textarea id="rcNote" rows="2" maxlength="300" style="font-family:inherit;resize:vertical" placeholder="e.g. Web break at 9:40"></textarea>
       <div class="rcnext">
         <label for="rcNextRoll">Next roll number</label>
-        <input id="rcNextRoll" autocomplete="off" autocapitalize="characters" aria-describedby="rcNextHint">
+        <div class="scanrow"><input id="rcNextRoll" autocomplete="off" autocapitalize="characters" aria-describedby="rcNextHint"><button type="button" class="scanbtn" data-scan="roll" data-for="rcNextRoll" aria-label="Scan the roll label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div>
         <label for="rcNextLen">Next roll's package length</label>
         <input id="rcNextLen" inputmode="decimal" autocomplete="off">
         <div id="rcNextHint" class="hint">Leave these blank for the last roll of the job.</div>
@@ -1994,7 +2003,7 @@
     <form id="rsForm" class="sheet-card" aria-labelledby="rsTitle" novalidate>
       <h2 id="rsTitle">Roll on the press</h2>
       <label for="rsRoll">Roll number</label>
-      <input id="rsRoll" autocomplete="off" autocapitalize="characters">
+      <div class="scanrow"><input id="rsRoll" autocomplete="off" autocapitalize="characters"><button type="button" class="scanbtn" data-scan="roll" data-for="rsRoll" aria-label="Scan the roll label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div>
       <label for="rsLen">Package length</label>
       <input id="rsLen" inputmode="decimal" autocomplete="off">
       <label for="rsStart">Starting counter</label>
@@ -2008,6 +2017,21 @@
       </div>
       <button type="button" id="rsFull" class="link">Open the full roll form</button>
     </form>
+  </div>
+
+  <!-- 3.017 scanning: one camera sheet for roll labels, Wikoff jugs and mixed-ink batch labels -->
+  <div id="scanSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <div class="sheet-card">
+      <h2 id="scanTitle">Scan</h2>
+      <p id="scanHint" class="muted" style="margin-top:0"></p>
+      <div id="scanLive" class="scanlive hidden"><video id="scanVideo" playsinline muted autoplay></video><div class="scanaim" aria-hidden="true"></div></div>
+      <div id="scanMsg" class="msg" role="status" aria-live="polite"></div>
+      <input id="scanPhoto" type="file" accept="image/*" capture="environment" class="hidden" aria-hidden="true" tabindex="-1">
+      <div class="row2">
+        <button id="scanClose" type="button" class="wide">Type it instead</button>
+        <button id="scanPhotoBtn" type="button" class="wide">Take a photo</button>
+      </div>
+    </div>
   </div>
 
   <!-- ===================== NAME MENU (top bar) ===================== -->
@@ -2109,9 +2133,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.016';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.017';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.017', '11/30/2026', 'Scanning with the camera: Scan next to the roll number reads the roll label. On the run screen, Scan a jug adds a bottle of that ink and keeps the jug\'s lot. Scan on Receive and Count finds the ink. Scan under Mixed in house? reads the pail\'s batch number. Where the camera can\'t open, Take a photo works.'],
     ['3.016', '11/29/2026', 'Shift report: "at risk" now uses a real press rate (Settings, 450,000 slips a day) and counts the jobs ahead in each press\'s line, instead of the logged pace. Holidays can be added in Settings so they don\'t count as work days.'],
     ['3.015', '11/29/2026', 'End of your shift: on the run screen, "Slips on the pallet now" counts the pallet that isn\'t full yet so those slips count for your shift; when the pallet is finished, tap + Pallet as usual and it isn\'t counted twice. The shift report also lists jobs marked done that shift, even with no ink run or rolls.'],
     ['3.014', '11/29/2026', 'End-of-shift report (Manage → Reports → Shift reports): pick a shop day and press, and it fills itself in from what was logged: totals, each press, how many slips are left on every job (with past due and at risk flags), rolls, ink, handoffs, issues and maintenance. Add notes, Save to give it a report number, and Print it with sign-off lines. Saved reports never change and can be searched and reprinted.'],
@@ -2250,6 +2275,7 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   /* Line icons (2.036): one drawing style everywhere, instead of emoji that look different on every phone */
   var ICONS = {
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/>',
     doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>',
     print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
@@ -2297,7 +2323,7 @@
    * after 1.5 s before any error shows. Saves are never repeated automatically (bottle and pallet taps have their own queue).
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
-  var READS = { me: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
+  var READS = { me: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, daysOffMine: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
@@ -3295,7 +3321,8 @@
         ' <button class="link mixrm" data-lrm="' + esc(x.id) + '" aria-label="Remove lot ' + esc(x.lot) + '">✕</button></span>';
     }).join('');
     if (S.mixOpen === k.key) {
-      h += '<div class="mixform"><input id="mixLot" maxlength="40" autocomplete="off" placeholder="Lot # from the bucket" aria-label="Lot number for ' + esc(k.ink) + '">' +
+      h += '<div class="mixform"><div class="scanrow"><input id="mixLot" maxlength="40" autocomplete="off" placeholder="Lot # from the bucket" aria-label="Lot number for ' + esc(k.ink) + '">' +
+        '<button type="button" class="scanbtn" data-scan="batch" data-for="mixLot" aria-label="Scan the batch label">' + icon('scan') + ' Scan</button></div>' +
         '<input id="mixNote" maxlength="300" autocomplete="off" placeholder="Note (optional)" aria-label="Note for the mixed ' + esc(k.ink) + '">' +
         '<div class="row2"><button data-mixcancel="1">Cancel</button><button class="primary" data-mixsave="' + esc(k.key) + '">Save lot</button></div></div>';
     } else if (more) {
@@ -3460,6 +3487,70 @@
     queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: q,
       label: k.ink + (q > 0 ? ' +' : ' −') + bottles(Math.abs(q)) });
   });
+  /*
+   * 3.017 scanning an ink jug (Wikoff QR code): the server finds the ink by its Item # (inkScan_). One lookup for the
+   * run screen, Receive and Count. Resolves to {inks, lot, size, num, item}, or to a message to show while scanning.
+   */
+  function jugLookup(text) {
+    return new Promise(function (ok, bad) { srv('inkScan', [text], ok, function (e) { bad(new Error(errText(e))); }); });
+  }
+  function jugNoInk(r) {
+    return 'No ink in the app has item # ' + r.num + ' (from this jug). Add its Item # in Manage → Ink → Stock & minimums, then scan again.';
+  }
+  $('jugScan').addEventListener('click', function () {
+    if (!S.run) return;
+    scanOpen({ title: 'Scan an ink jug', hint: 'Hold the QR code on the Wikoff label inside the box. It adds 1 bottle of that ink to this run.',
+      done: function (text) {
+        return jugLookup(text).then(function (r) {
+          if (!S.run) return true;
+          if (!r.inks.length) return jugNoInk(r);
+          var names = r.inks.map(function (x) { return x.ink.toLowerCase(); });
+          var on = S.run.inks.filter(function (k) { return names.indexOf(String(k.ink).toLowerCase()) !== -1; });
+          if (!on.length) return 'That jug is ' + r.inks.map(function (x) { return x.ink; }).join(' / ') + ' (' + r.item + '), which isn\'t on this run.';
+          var lot = r.lot ? ' · lot ' + r.lot : '';
+          var k = null;
+          for (var i = 0; i < on.length && !k; i++) {
+            if (confirm('Add 1 bottle of ' + on[i].ink + (on.length > 1 || on[i].side === 'Back' ? ' (' + on[i].side + ')' : '') + lot + '?')) k = on[i];
+          }
+          if (!k) return true;
+          addBottle(k, 1); renderRun();
+          queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: 1, lot: r.lot || '',
+            label: k.ink + ' +1' + (r.lot ? ' (lot ' + r.lot + ')' : '') });
+          return true;
+        });
+      } });
+  });
+  /** Receive and Count: scanning a jug finds its ink (two inks with one Item # show both). */
+  function jugFind(done) {
+    scanOpen({ title: 'Scan an ink jug', hint: 'Hold the QR code on the Wikoff label inside the box.',
+      done: function (text) {
+        return jugLookup(text).then(function (r) {
+          if (!r.inks.length) return jugNoInk(r);
+          done(r); return true;
+        });
+      } });
+  }
+  $('recvScan').addEventListener('click', function () {
+    jugFind(function (r) {
+      var one = r.inks.length === 1;
+      $('recvFind').value = one ? r.inks[0].ink : r.item;
+      recvFill(r.inks[0].ink); $('recvInk').value = r.inks[0].ink; recvLb();
+      if (r.lot && !$('recvNote').value.trim()) $('recvNote').value = 'Lot ' + r.lot;
+      setMsg('invMsg', one ? '' : 'More than one ink has ' + r.item + ': ' + r.inks.map(function (x) { return x.ink; }).join(', ') + '. Check the right one is picked.', one ? '' : 'err');
+      $('recvQty').focus();
+    });
+  });
+  $('invScan').addEventListener('click', function () {
+    jugFind(function (r) {
+      $('invFind').value = r.inks.length === 1 ? r.inks[0].ink : r.item;
+      invRender();
+      var first = document.querySelector('#invList .item');
+      if (!first) return;
+      first.classList.add('found');
+      var box = first.querySelector('input[data-full]');
+      if (box) { box.focus(); box.select(); } else first.scrollIntoView({ block: 'center' });
+    });
+  });
   /** Count a bottle tap on screen: adds go on k.adds, a take-back removes the last one. */
   function addBottle(k, q) {
     k.adds = k.adds || [];
@@ -3504,7 +3595,7 @@
     var runId = Q.items[0].runId, batch = [];
     for (var i = 0; i < Q.items.length && Q.items[i].runId === runId && batch.length < 50; i++) batch.push(Q.items[i]);
     var t = batch[batch.length - 1];
-    var taps = batch.map(function (x) { return { fn: x.fn, side: x.side, ink: x.ink, qty: x.qty, tapId: x.tapId }; });
+    var taps = batch.map(function (x) { return { fn: x.fn, side: x.side, ink: x.ink, qty: x.qty, tapId: x.tapId, lot: x.lot || '' }; });
     google.script.run.withSuccessHandler(function (res) {
       Q.sending = false; Q.failed = false;
       var sent = {}; batch.forEach(function (x) { sent[x.tapId] = true; });
@@ -3893,6 +3984,141 @@
     if (BACK.close) { var f = BACK.close; BACK.close = null; f(); }
   });
   function sheetOpen(id) { show(id, true); backPush(function () { show(id, false); }); }
+
+  /*
+   * 3.017 scanning (the user, 2026-11-30: "build all three, rolls first"). The camera reads a paper roll's label
+   * (Code 39 roll number), a Wikoff jug's QR code (item number, lot, size) or a mixed-ink pail's batch label.
+   * The browser's own BarcodeDetector (Android Chrome / Samsung Internet, Chromebooks) or, where there isn't one
+   * (iPhones, most computers), the free barcode-detector library from jsDelivr, loaded only then. Take a photo works
+   * where the live camera can't open (e.g. inside the Apps Script page). The camera stops whenever the sheet closes.
+   * scanOpen({title, hint, done(text, format)}): done returns (or resolves to) true when the code was used (the sheet
+   * closes), or a message to show while it keeps scanning.
+   */
+  var SCAN_LIB = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/iife/ponyfill.js';
+  var SCAN_FORMATS = ['code_39', 'code_128', 'qr_code', 'data_matrix', 'ean_13', 'upc_a', 'itf', 'codabar'];
+  var SCAN = { det: null, loading: null, stream: null, timer: 0, done: null, busy: false, last: '', lastAt: 0, prevBack: null };
+  function scanDetector() {
+    if (SCAN.det) return Promise.resolve(SCAN.det);
+    if (SCAN.loading) return SCAN.loading;
+    var B = window.BarcodeDetector;
+    var native = B && B.getSupportedFormats ? B.getSupportedFormats().catch(function () { return []; }) : Promise.resolve([]);
+    SCAN.loading = native.then(function (have) {
+      if (['code_39', 'qr_code'].every(function (f) { return have.indexOf(f) !== -1; }))
+        return new B({ formats: SCAN_FORMATS.filter(function (f) { return have.indexOf(f) !== -1; }) });
+      return new Promise(function (ok, bad) {
+        if (window.BarcodeDetectionAPI) return ok();
+        var sc = document.createElement('script'); sc.src = SCAN_LIB; sc.async = true; sc.crossOrigin = 'anonymous';
+        sc.onload = function () { ok(); };
+        sc.onerror = function () { bad(new Error('The scanner could not load. Check the wifi, or type it in.')); };
+        document.head.appendChild(sc);
+      }).then(function () { return new window.BarcodeDetectionAPI.BarcodeDetector({ formats: SCAN_FORMATS }); });
+    }).then(function (d) { SCAN.det = d; return d; }, function (e) { SCAN.loading = null; throw e; });
+    return SCAN.loading;
+  }
+  function scanIsOpen() { return !$('scanSheet').classList.contains('hidden'); }
+  function scanMsg(text, kind) { setMsg('scanMsg', text, kind); }
+  function scanStop() {
+    clearTimeout(SCAN.timer);
+    if (SCAN.stream) SCAN.stream.getTracks().forEach(function (t) { t.stop(); });
+    SCAN.stream = null;
+    try { $('scanVideo').srcObject = null; } catch (e) {}
+    show('scanLive', false);
+  }
+  function scanOpen(opts) {
+    SCAN.done = opts.done; SCAN.busy = false; SCAN.last = '';
+    $('scanTitle').textContent = opts.title || 'Scan';
+    $('scanHint').textContent = opts.hint || 'Hold the label inside the box.';
+    scanMsg('Opening the camera…');
+    var prev = BACK.close;   // a sheet under this one (Roll on the press…) keeps its Back button
+    show('scanSheet', true);
+    backPush(function () { scanStop(); show('scanSheet', false); BACK.close = prev; });
+    SCAN.prevBack = prev;
+    scanDetector().then(function () {
+      if (!scanIsOpen()) return null;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    }).then(function (stream) {
+      if (!stream) return;
+      if (!scanIsOpen()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      SCAN.stream = stream;
+      var v = $('scanVideo'); v.srcObject = stream; show('scanLive', true); scanMsg('');
+      return Promise.resolve(v.play()).then(scanLoop);
+    }).catch(function (e) {
+      if (!scanIsOpen()) return;
+      scanStop();
+      scanMsg(e && /could not load/.test(e.message) ? e.message : 'The camera didn\'t open here. Tap Take a photo, or type it in.', 'err');
+    });
+  }
+  function scanClose() {
+    var prev = SCAN.prevBack;
+    scanStop();
+    if (!scanIsOpen()) return;
+    show('scanSheet', false); backDone(); BACK.close = prev;
+  }
+  function scanLoop() {
+    if (!SCAN.stream) return;
+    if (!scanIsOpen() || document.hidden) { scanStop(); return; }   // closed by Back, Esc or leaving the app
+    var v = $('scanVideo');
+    var go = v.readyState >= 2 && !SCAN.busy ? SCAN.det.detect(v).then(function (codes) { return scanUse(codes, false); }, function () {}) : Promise.resolve();
+    go.then(function () { if (SCAN.stream) SCAN.timer = setTimeout(scanLoop, 150); });
+  }
+  /** A code was read: hand it to the screen that asked. Promise of true when it was used. */
+  function scanUse(codes, photo) {
+    var c = (codes || []).filter(function (x) { return x && String(x.rawValue || '').trim(); })[0];
+    if (!c) return Promise.resolve(false);
+    var text = String(c.rawValue).trim();
+    if (!photo && text === SCAN.last && Date.now() - SCAN.lastAt < 2500) return Promise.resolve(false);   // same code still in view
+    SCAN.last = text; SCAN.lastAt = Date.now(); SCAN.busy = true;
+    return Promise.resolve(SCAN.done(text, c.format)).then(function (r) {
+      SCAN.busy = false;
+      if (r === true) {
+        try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+        scanClose(); return true;
+      }
+      if (r) scanMsg(r, 'err');
+      return false;
+    }, function (e) { SCAN.busy = false; scanMsg(errText(e), 'err'); return false; });
+  }
+  $('scanClose').addEventListener('click', scanClose);
+  $('scanPhotoBtn').addEventListener('click', function () { $('scanPhoto').click(); });
+  $('scanPhoto').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    scanMsg('Reading the photo…');
+    scanDetector().then(function (d) {
+      return (window.createImageBitmap ? createImageBitmap(f) : Promise.reject(new Error('This phone can\'t read photos here. Type it in.')))
+        .then(function (b) { return d.detect(b); });
+    }).then(function (codes) { return scanUse(codes, true); }).then(function (used) {
+      if (!used && scanIsOpen() && /Reading the photo/.test($('scanMsg').textContent)) scanMsg('No code found in that photo. Try again closer, in good light.', 'err');
+    }).catch(function (e) { scanMsg(errText(e), 'err'); });
+    this.value = '';
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) scanStop(); });
+  /** A Scan button next to a box: data-scan says what it reads, data-for which box it fills. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-scan]');
+    if (!b) return;
+    var kind = b.getAttribute('data-scan'), forId = b.getAttribute('data-for');
+    if (!$(forId)) return;
+    scanOpen({
+      title: kind === 'roll' ? 'Scan the roll label' : 'Scan the batch label',
+      hint: kind === 'roll' ? 'Hold the barcode on the roll\'s label inside the box.' : 'Hold the barcode on the pail\'s label inside the box.',
+      done: function (text) {
+        var v = text.replace(/\s+/g, ' ').trim();
+        if (kind === 'roll') v = v.toUpperCase();
+        if (/^https?:|:.*--/i.test(v)) return 'That looks like an ink jug code, not a ' + (kind === 'roll' ? 'roll' : 'batch') + ' label.';
+        if (v.length > 40) return 'That code is too long to be a ' + (kind === 'roll' ? 'roll number' : 'batch number') + '.';
+        var box = $(forId);   // looked up now: the run screen may have been redrawn while scanning
+        if (!box) return true;
+        box.value = v;
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+        try { box.focus(); } catch (er) {}
+        setMsg('scanMsg', '');
+        return true;
+      }
+    });
+  });
   document.addEventListener('keydown', function (e) {   // Esc closes an open pop-up on a computer, like Back on a phone
     if (e.key === 'Escape' && BACK.close) { var f = BACK.close; backDone(); f(); }
   });
@@ -5512,7 +5738,7 @@
     r.ink.forEach(function (g) {
       h += '<h3>' + esc(g.press) + ' · ' + esc(g.job) + ' ' + srS('· ' + srB(g.bottles) + ' bottles') + '</h3>' +
         srT([['Ink'], ['Side'], ['Station', 1], ['Event'], ['Bottles', 1]], g.rows.map(function (x) {
-          return [esc(x.ink), esc(x.side), esc(x.station || '—'), esc(x.event === 'Correction' ? 'Taken back' : x.event), srB(x.bottles)];
+          return [esc(x.ink), esc(x.side), esc(x.station || '—'), esc(x.event === 'Correction' ? 'Taken back' : x.event) + (x.lots && x.lots.length ? '<br>' + srS('Lot ' + esc(x.lots.join(', '))) : ''), srB(x.bottles)];
         }));
     });
     h += '<p class="srmeth">Startup bottles, + Bottle and partial bottles, less take-backs. Runs cancelled or ended with nothing entered (Not tracked) are left out: their bottles went back to stock.</p>';
