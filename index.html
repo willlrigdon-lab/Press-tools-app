@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.020", KEY = "pt-site-reloaded";
+    var BUILT = "3.021", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2148,9 +2148,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.020';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.021';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.021', '12/1/2026', 'Scan a jug on the run screen also reads a mixed pail\'s batch label: pick which ink was mixed and it\'s logged as mixed in house with that lot, like typing it under Mixed in house?.'],
     ['3.020', '11/30/2026', 'Scanning a jug whose item # isn\'t in the app yet now asks which ink it is (the run\'s inks first, or find one). Pick it and the app remembers that jug\'s number for next time, then adds the bottle, picks the ink on Receive or jumps to it on Count.'],
     ['3.019', '11/30/2026', 'Roll on the press: "full pallets so far" counts only + Pallet taps since this roll went on the press. A roll that was never saved no longer adds its pallets to the next one. A Full pallets number you typed yourself stays as typed after a reload.'],
     ['3.018', '11/30/2026', 'Count: scanning a jug of an ink that no active game uses switches the list to All inks, so its count box shows.'],
@@ -3520,8 +3521,24 @@
    * its Item # (inkLinkItem_; replacing a different Item # needs level 2 and asks first), then then(r) carries on as if the
    * scan had matched. then returns true or a message, shown in msgId.
    */
-  var LINK = { r: null, then: null, msgId: '', first: [] };
+  var LINK = { r: null, then: null, msgId: '', first: [], mode: 'link', lot: '' };
+  /** 3.021: a Wikoff jug's QR code ("…004941:lot--size") or a bare item # (BAW-4941, 4941); anything else is a batch label. */
+  function jugIsItemCode(t) { return /:/.test(t) || /^(?:[A-Za-z]{2,4}-)?\d{3,}$/.test(t); }
+  /*
+   * 3.021 (the user, 2026-12-01: "when it would be appropriate to mark it as mixed because it was mixed"): Scan a jug on a
+   * mixed-ink pail's batch label (e.g. A0001062) asks which of the run's inks was mixed and logs it as mixed in house with
+   * that lot, the same as typing it under the ink's "Mixed in house?" (Run Log "Mixed ink"; no bottle is added).
+   */
+  function jugMixPick(lot) {
+    LINK.mode = 'mix'; LINK.lot = lot; LINK.r = null;
+    $('linkTitle').textContent = 'Which ink was mixed?';
+    $('linkInfo').textContent = 'Batch ' + lot + ' isn\'t a Wikoff jug, so it\'s a pail mixed in house. Tap the ink it is and it\'s logged as mixed with this lot.';
+    $('linkFind').value = ''; show('linkFind', false); setMsg('linkMsg', '');
+    linkRender();
+    setTimeout(function () { sheetOpen('linkSheet'); }, 0);
+  }
   function jugLink(r, then, msgId, first) {
+    LINK.mode = 'link'; $('linkTitle').textContent = 'Which ink is this jug?'; show('linkFind', true);
     LINK.r = r; LINK.then = then; LINK.msgId = msgId; LINK.first = (first || []).map(function (x) { return String(x).toLowerCase(); });
     $('linkInfo').textContent = 'No ink in the app has this jug\'s item # (' + 'BAW-' + r.num + (r.lot ? ', lot ' + r.lot : '') + ') yet. ' +
       'Pick the ink it is and the app will know it next time.';
@@ -3530,6 +3547,13 @@
     setTimeout(function () { sheetOpen('linkSheet'); }, 0);   // after the scanner has closed (one Back step each)
   }
   function linkRender() {
+    if (LINK.mode === 'mix') {
+      $('linkList').innerHTML = S.run ? S.run.inks.map(function (k) {
+        return '<button type="button" class="linkrow" data-mixkey="' + esc(k.key) + '"><b>' + esc(k.ink) + '</b>' + (k.color ? ' <span class="muted">· ' + esc(k.color) + '</span>' : '') +
+          '<span class="s">' + esc(k.side) + (k.station ? ' · Station ' + esc(k.station) : '') + '</span></button>';
+      }).join('') : '<p class="muted">No ink run is open.</p>';
+      return;
+    }
     var r = LINK.r, list = (r && r.choices) || [];
     var first = list.filter(function (x) { return LINK.first.indexOf(x.ink.toLowerCase()) !== -1; });
     var rest = list.filter(function (x) { return LINK.first.indexOf(x.ink.toLowerCase()) === -1; });
@@ -3544,6 +3568,16 @@
   $('linkFind').addEventListener('input', linkRender);
   $('linkCancel').addEventListener('click', function () { sheetClose('linkSheet'); });
   $('linkList').addEventListener('click', function (e) {
+    var mb = e.target.closest('button[data-mixkey]');
+    if (mb && LINK.mode === 'mix' && S.run) {   // 3.021: log the scanned pail as mixed in house
+      var mk = S.run.inks.filter(function (x) { return x.key === mb.getAttribute('data-mixkey'); })[0], runId = S.run.runId, lot = LINK.lot;
+      if (!mk) return;
+      mb.disabled = true; setMsg('linkMsg', 'Saving…');
+      srv('runLogAdd', [runId, 'Mixed ink', mk.side, mk.ink, lot, ''], function (list) {
+        sheetClose('linkSheet'); logSaved(runId, list, mk.ink + ': mixed in house, lot ' + lot + ' saved.');
+      }, function (er) { mb.disabled = false; setMsg('linkMsg', errText(er), 'err'); });
+      return;
+    }
     var b = e.target.closest('button[data-ink]'); if (!b || !LINK.r) return;
     var ink = b.getAttribute('data-ink'), had = b.getAttribute('data-item'), want = 'BAW-' + LINK.r.num, replace = false;
     if (had && had.replace(/\D/g, '').replace(/^0+/, '') !== LINK.r.num) {
@@ -3580,8 +3614,12 @@
   }
   $('jugScan').addEventListener('click', function () {
     if (!S.run) return;
-    scanOpen({ title: 'Scan an ink jug', hint: 'Hold the QR code on the Wikoff label inside the box. It adds 1 bottle of that ink to this run.',
+    scanOpen({ title: 'Scan an ink jug or pail', hint: 'Hold the QR code on the Wikoff label inside the box: it adds 1 bottle of that ink. A mixed pail\'s batch label logs it as mixed in house.',
       done: function (text) {
+        if (!jugIsItemCode(text)) {   // 3.021: a mixed pail's batch label
+          if (text.length > 40 || /\s{2,}|^https?:/i.test(text)) return 'That code doesn\'t look like a jug or a batch label.';
+          jugMixPick(text); return true;
+        }
         return jugLookup(text).then(function (r) {
           if (!S.run) return true;
           if (!r.inks.length) { jugLink(r, runJug, 'msg', S.run.inks.map(function (k) { return k.ink; })); return true; }
