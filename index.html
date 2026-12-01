@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.021", KEY = "pt-site-reloaded";
+    var BUILT = "3.022", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2148,9 +2148,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.021';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.022';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.022', '12/1/2026', 'Shift reports: each shop day\'s whole-shop report now saves itself about 30 minutes after the day ends (5:30 AM), marked "Automatic (end of day)". Days with nothing logged are skipped. A manager can still save a copy with notes any time.'],
     ['3.021', '12/1/2026', 'Scan a jug on the run screen also reads a mixed pail\'s batch label: pick which ink was mixed and it\'s logged as mixed in house with that lot, like typing it under Mixed in house?.'],
     ['3.020', '11/30/2026', 'Scanning a jug whose item # isn\'t in the app yet now asks which ink it is (the run\'s inks first, or find one). Pick it and the app remembers that jug\'s number for next time, then adds the bottle, picks the ink on Receive or jumps to it on Count.'],
     ['3.019', '11/30/2026', 'Roll on the press: "full pallets so far" counts only + Pallet taps since this roll went on the press. A roll that was never saved no longer adds its pallets to the next one. A Full pallets number you typed yourself stays as typed after a reload.'],
