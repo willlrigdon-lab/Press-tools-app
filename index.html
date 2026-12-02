@@ -14,7 +14,7 @@
   // for the next 2 minutes everything does; a save that got no answer shows the usual "no connection" message.
   (function () {
     var API = "https://script.google.com/macros/s/AKfycbwMgwtxB1V7RS2l8aKheG8IsMR0C5MsdENcJ2QVPPWMdT9ahNBUmjbcdYWwFKU_UtEyBQ/exec", FAST = "https://press-tools-fast-362558829173.us-central1.run.app/exec";
-    var GAS_ONLY = {"backupInstall":1,"appHealth":1,"weeklyReportStatus":1,"weeklyReportNow":1,"archivePurge":1}, fastOff = 0;
+    var GAS_ONLY = {"backupInstall":1,"appHealth":1,"weeklyReportStatus":1,"weeklyReportNow":1,"archivePurge":1,"timeOffRequest":1,"timeOffDecide":1}, fastOff = 0;
     window.APP_SERVER_INFO = function () { return { fast: FAST, usingFast: !!FAST && Date.now() >= fastOff }; };
     function runner(ok, fail) {
       return new Proxy({}, { get: function (_, name) {
@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.023", KEY = "pt-site-reloaded";
+    var BUILT = "3.024", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -328,7 +328,16 @@
     .res .signed { margin-top: 4px; }
     .signpad { display: block; inline-size: 100%; aspect-ratio: 3 / 1; border: 2px dashed var(--line); border-radius: 12px; background: var(--field);
       color: var(--text); touch-action: none; -webkit-user-select: none; user-select: none; cursor: crosshair; margin: 6px 0; }
-    .signsvg { display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 3 / 1; }   /* takes the text color around it: black on the printout */
+    .signsvg { display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 3 / 1; }
+    /* 3.024 time off */
+    .sigfile { display: block; block-size: 72px; max-inline-size: 100%; background: #fff; border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
+    fieldset.toreasons { border: 0; padding: 0; margin: 12px 0 0; min-inline-size: 0; }
+    fieldset.toreasons legend { padding: 0; margin: 12px 0 5px; }
+    .toreason-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    .toreason-grid label { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; margin: 0; text-transform: none; letter-spacing: 0; font-size: 15px; }
+    .toreason-grid input { inline-size: 20px; block-size: 20px; margin: 0; flex: none; }
+    .toreason-grid label:has(input:checked) { border-color: var(--accent, #5fa8d8); box-shadow: 0 0 0 1px var(--accent, #5fa8d8) inset; }
+    .toflags { margin: 4px 0 0; font-size: 13px; color: var(--warn, #e0a030); }   /* takes the text color around it: black on the printout */
     .wo .signsvg { color: #000; }
     .sodoc { border-top: 1px solid var(--line); padding: 10px 0; }
     .sodoc .t { font-weight: 700; }
@@ -507,7 +516,7 @@
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
     h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
     h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
-    label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+    label, fieldset.toreasons legend { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
     .check, .ordchk { text-transform: none; letter-spacing: 0; color: var(--text); font-size: 15px; }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
     .card { border-radius: 20px; padding: 18px; background: var(--card); border: 1px solid var(--line);
@@ -596,6 +605,7 @@
     .dname { display: block; font-size: 10.5px; line-height: 1.35; padding: 1px 4px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
     .dmore { font-size: 10.5px; color: var(--muted); padding-left: 3px; }
     .t-off { background: rgba(148,163,184,.24); } .t-pto { background: rgba(95,168,216,.34); } .t-sick { background: rgba(251,146,60,.30); }
+    .t-pend { background: transparent; outline: 1.5px dashed var(--muted, #94a3b8); outline-offset: -1.5px; }
     .callegend { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
     .callegend .dname { display: inline-block; font-size: 12px; padding: 2px 8px; }
     #calPrev, #calNext { padding: 8px 14px; }
@@ -1445,7 +1455,7 @@
       <button data-g="jobs" class="on">Jobs</button>
       <button data-g="ink">Ink<span class="cnt" data-c="order"></span></button>
       <button data-g="reports">Reports<span class="cnt" data-c="reports"></span></button>
-      <button data-g="crew">Crew</button>
+      <button data-g="crew">Crew<span class="cnt" data-c="timeoff"></span></button>
     </div>
     <div class="tabs" id="mTabs">
       <button data-t="board" data-g="jobs" class="on">Press board</button>
@@ -1462,7 +1472,8 @@
       <button data-t="runlog" data-g="reports">Job history</button>
       <button data-t="issues" data-g="reports">Issues<span class="cnt" data-c="issues"></span></button>
       <button data-t="shift" data-g="reports">Shift reports</button>
-      <button data-t="daysoff" data-g="crew">Days off</button>
+      <button data-t="timeoff" data-g="crew">Time off<span class="cnt" data-c="timeoff"></span></button>
+      <button data-t="daysoff" data-g="crew">Calendar</button>
       <button data-t="signoffs" data-g="crew">SOP sign-offs</button>
     </div>
     </div>
@@ -1783,6 +1794,36 @@
       </div>
     </div>
 
+    <div id="m_timeoff" class="mpane hidden">
+      <div class="card">
+        <h2>Waiting for a decision</h2>
+        <div id="toPend"></div>
+      </div>
+      <div class="card">
+        <h2 id="toRepTitle">Time off report</h2>
+        <search>
+          <form id="toRepForm" aria-labelledby="toRepTitle" novalidate>
+            <div class="row2">
+              <div><label for="toRName">Person</label><select id="toRName" name="name"><option value="">Everyone</option></select></div>
+              <div><label for="toRStatus">Status</label><select id="toRStatus" name="status"><option value="">All but cancelled</option><option>Approved</option><option>Pending</option><option>Denied</option><option>Cancelled</option></select></div>
+            </div>
+            <div class="row2">
+              <div><label for="toRFrom">From</label><input type="date" id="toRFrom" name="from"></div>
+              <div><label for="toRTo">To</label><input type="date" id="toRTo" name="to"></div>
+            </div>
+            <div class="row2">
+              <div><label for="toRReason">Reason</label><select id="toRReason" name="reason"><option value="">Any</option></select></div>
+              <div><label for="toRFind">Find</label><input type="search" id="toRFind" name="find" autocomplete="off" placeholder="Name, note…"></div>
+            </div>
+            <div class="row2">
+              <button type="submit" class="primary wide">Show</button>
+              <button type="button" id="toRPrint" class="wide">Print</button>
+            </div>
+          </form>
+        </search>
+        <div id="toRepOut"></div>
+      </div>
+    </div>
     <div id="m_daysoff" class="mpane hidden">
       <div class="card">
         <div class="cardhead">
@@ -1790,7 +1831,7 @@
           <h2 id="calTitle" style="flex:1;text-align:center"></h2>
           <button id="calNext" class="chip" aria-label="Next month">›</button>
         </div>
-        <div class="callegend"><span class="dname t-off">Day off</span><span class="dname t-pto">PTO</span><span class="dname t-sick">Sick day</span></div>
+        <div class="callegend"><span class="dname t-pto">Time off</span><span class="dname t-sick">Sick / medical</span><span class="dname t-pend">Asked, not decided</span></div>
         <div class="cal" id="calGrid"></div>
       </div>
       <div class="card" id="calDayCard">
@@ -1806,22 +1847,47 @@
 
   <!-- ===================== DAYS OFF (everyone) ===================== -->
   <section id="daysOffView" class="view hidden">
-    <div class="card">
-      <h2>Mark days off</h2>
-      <div class="row2">
-        <div><label for="doFrom">From</label><input type="date" id="doFrom"></div>
-        <div><label for="doTo">To (optional)</label><input type="date" id="doTo"></div>
+    <!-- 3.024: HR's Employee Time-Off Request Form (SRP-FRM-HRS-0009) in the app; replaces marking days off yourself -->
+    <form id="toForm" class="card" aria-labelledby="toTitle" novalidate>
+      <h2 id="toTitle">Request time off</h2>
+      <p class="hint" style="margin-top:0">Please ask at least <b>10 days ahead</b> when you can. Your supervisors get the form by email and approve or deny it here.</p>
+      <div id="toForWrap" class="hidden">
+        <label for="toFor">Who is it for?</label>
+        <select id="toFor" name="for"></select>
+        <p class="hint">Filing for someone else (like a call-in)? No signature needed.</p>
       </div>
-      <p class="hint">Leave "To" blank for one day.</p>
-      <label>Type</label>
-      <div class="seg" id="doType"><button data-v="Day off" class="on">Day off</button><button data-v="PTO">PTO</button><button data-v="Sick day">Sick day</button></div>
-      <label for="doNotes">Notes (optional)</label>
-      <input id="doNotes" maxlength="300" autocomplete="off" placeholder="Optional. No reason needed.">
-      <button id="doAdd" class="primary wide">Add</button>
-    </div>
+      <label>How long</label>
+      <div class="seg" id="toKind" role="group" aria-label="How long"><button type="button" data-v="full" class="on" aria-pressed="true">Full days</button><button type="button" data-v="part" aria-pressed="false">Part of a day</button></div>
+      <div id="toFullBox" class="row2">
+        <div><label for="toFrom">First day off</label><input type="date" id="toFrom" name="from"></div>
+        <div><label for="toTo">Last day off (optional)</label><input type="date" id="toTo" name="to"></div>
+      </div>
+      <div id="toPartBox" class="hidden">
+        <label for="toDay">Day</label><input type="date" id="toDay" name="day">
+        <div class="row2">
+          <div><label for="toStart">Off from</label><input type="time" id="toStart" name="start" step="900"></div>
+          <div><label for="toEnd">Back / off until</label><input type="time" id="toEnd" name="end" step="900"></div>
+        </div>
+        <p class="hint">Leaving at 12? Off from 12:00 PM until the end of your shift.</p>
+      </div>
+      <fieldset class="toreasons">
+        <legend>Reason for request</legend>
+        <div id="toReasons" class="toreason-grid"></div>
+        <div id="toOtherBox" class="hidden"><label for="toOther">Other reason</label><input id="toOther" name="other" maxlength="100" autocomplete="off"></div>
+      </fieldset>
+      <label for="toNotes">Notes (optional)</label>
+      <textarea id="toNotes" name="notes" rows="2" maxlength="500"></textarea>
+      <div id="toSignBox">
+        <p style="margin:12px 0 4px">I understand that this request is subject to approval by my employer.</p>
+        <label for="toPad">Sign with your finger</label>
+        <canvas id="toPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
+        <button type="button" id="toClear" class="wide">Clear signature</button>
+      </div>
+      <button type="submit" id="toSend" class="primary wide" style="margin-top:12px">Send request</button>
+    </form>
     <div class="card">
-      <h2>My days off</h2>
-      <div id="doMine"></div>
+      <h2>My requests</h2>
+      <div id="toMine"></div>
     </div>
   </section>
 
@@ -1928,6 +1994,27 @@
       <button id="signCancel" type="button" class="wide" style="margin-top:8px">Close</button>
       <div id="signMsg" class="msg" aria-live="polite"></div>
     </div>
+  </div>
+
+  <!-- 3.024: approve / deny a time-off request, signed -->
+  <div id="toDecSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="toDecTitle">
+    <form id="toDecForm" class="sheet-card" novalidate>
+      <h2 id="toDecTitle">Approve</h2>
+      <p id="toDecWhat" class="muted" style="margin-top:0"></p>
+      <label for="toDecNote">Note (optional)</label>
+      <input id="toDecNote" maxlength="300" autocomplete="off">
+      <div id="toDecOnFile" class="hidden"><label>Your signature on file</label><img id="toDecSigImg" class="sigfile" alt="Your signature"></div>
+      <div id="toDecSignBox" class="hidden">
+        <label for="toDecPad">Sign with your finger. It's kept on file for next time.</label>
+        <canvas id="toDecPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
+        <button type="button" id="toDecClear" class="wide">Clear signature</button>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <button type="button" id="toDecCancel" class="wide">Close</button>
+        <button type="submit" id="toDecOk" class="primary wide">Approve</button>
+      </div>
+      <div id="toDecMsg" class="msg" aria-live="polite"></div>
+    </form>
   </div>
 
   <!-- ===================== HAND OFF A RUN (2.040) ===================== -->
@@ -2148,9 +2235,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.023';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.024';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.024', '12/2/2026', 'Time off requests: the Time off button (was Days off) now opens the company\'s Time-Off Request Form. Pick the reason, full days or part of a day (like leaving at 12), and sign with your finger. John and Glenn get the filled-in form by email right away and approve or deny it in Manage → Crew → Time off; approved time off shows on the crew calendar. Manage also has a time off report by person, dates and reason, with totals.'],
     ['3.023', '12/1/2026', 'Press board: "finishes about" now counts only shop hours (5 AM to 3:30 PM, Monday to Thursday, from Settings) and skips shop-closed days, so a job that runs past 3:30 shows the next work morning instead of 10 PM. The pace also leaves out time after the shift ends.'],
     ['3.022', '12/1/2026', 'Shift reports: each shop day\'s whole-shop report now saves itself about 30 minutes after the day ends (5:30 AM), marked "Automatic (end of day)". Days with nothing logged are skipped. A manager can still save a copy with notes any time.'],
     ['3.021', '12/1/2026', 'Scan a jug on the run screen also reads a mixed pail\'s batch label: pick which ink was mixed and it\'s logged as mixed in house with that lot, like typing it under Mixed in house?.'],
@@ -2346,7 +2434,7 @@
    */
   var READS = { me: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
-    supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, daysOffMine: 1, daysOffMonth: 1,
+    supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, timeOffMine: 1, timeOffPending: 1, timeOffReport: 1, timeOffForm: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
   window.APP_READS = READS;   // the GitHub page's call shim reads this (tools/build-site.js)
   var TRANSIENT = /^Busy right now|^No connection to the server|server error occurred|wait a bit and try again/i;
@@ -4265,7 +4353,7 @@
      ===================================================================== */
   var V = { current: 'login' };
   var VIEWS = { login: 'loginView', operator: 'operatorView', inventory: 'inventoryView', management: 'manageView', admin: 'adminView', daysoff: 'daysOffView' };
-  var TITLES = { operator: 'Operator', inventory: 'Inventory', management: 'Management', admin: 'Admin', daysoff: 'Days off' };
+  var TITLES = { operator: 'Operator', inventory: 'Inventory', management: 'Management', admin: 'Admin', daysoff: 'Time off' };
   /* Bottom bar icons (2.032): simple line drawings above each label */
   var NAV_ICON = {
     operator: '<circle cx="9" cy="10" r="6"/><circle cx="9" cy="10" r="2"/><path d="M9 16h12"/>',
@@ -4277,7 +4365,7 @@
   function navIcon(k) {
     return NAV_ICON[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + NAV_ICON[k] + '</svg>' : '';
   }
-  var NAV_LABEL = { operator: 'Operator', inventory: 'Inventory', management: 'Manage', admin: 'Admin', daysoff: 'Days off' };
+  var NAV_LABEL = { operator: 'Operator', inventory: 'Inventory', management: 'Manage', admin: 'Admin', daysoff: 'Time off' };
 
   function deviceId() {
     var d = store('pt_device');
@@ -4306,7 +4394,7 @@
     if (view === 'inventory') invLoad();
     if (view === 'management') mOpen(M.tab);
     if (view === 'admin') aLoad();
-    if (view === 'daysoff') doLoad();
+    if (view === 'daysoff') toLoad();
     wakeSync();
   }
 
@@ -4336,7 +4424,7 @@
     A.token = null; A.name = ''; A.level = 0; A.roles = []; A.press = '';
     store('pt_token', '');
     PIN.value = ''; drawPin();
-    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet'].forEach(sheetClose);
+    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet', 'toDecSheet'].forEach(sheetClose);
     cacheClear();
     go('login');
     setMsg('loginMsg', why || '', why ? 'err' : '');
@@ -4378,8 +4466,8 @@
   $('resBack').addEventListener('click', function () { opTab('ink'); window.scrollTo(0, 0); });
 
   /* ----- Suggest an improvement (2.033): everyone; admins sort them in Admin → Suggestions ----- */
-  var SUG_AREAS = ['Ink run', 'Waste roll', 'Job assignment', 'Ink Inventory', 'Management', 'Reports', 'Days off', 'Resources', 'Admin', 'Something else'];
-  var SUG_FROM = { operator: 'Ink run', inventory: 'Ink Inventory', management: 'Management', admin: 'Admin', daysoff: 'Days off' };
+  var SUG_AREAS = ['Ink run', 'Waste roll', 'Job assignment', 'Ink Inventory', 'Management', 'Reports', 'Time off', 'Resources', 'Admin', 'Something else'];
+  var SUG_FROM = { operator: 'Ink run', inventory: 'Ink Inventory', management: 'Management', admin: 'Admin', daysoff: 'Time off' };
   var SUG_KIND = { New: 'blue', Planned: 'yellow', Done: 'green', 'Not doing': 'gray' };
   function sugMineShow(list) {
     $('sugMine').innerHTML = list.length ? list.map(function (x) {
@@ -4962,6 +5050,7 @@
     resources: function () { srvCached('resourcesList', [], rsShow, mErr, 'rsList'); },
     jobs: function () { jlLoad(); },
     daysoff: function () { calLoad(); },
+    timeoff: function () { toPendLoad(); toRepLoad(); },
     signoffs: function () { srvCached('sopSignoffs', [false], soShow, mErr, 'soList'); },
     runlog: function () { rlLoad(); }
   };
@@ -4990,7 +5079,7 @@
     if (!force && Date.now() - (M.countsAt || 0) < 60000) return;
     M.countsAt = Date.now();
     srv('manageCounts', [], function (c) {
-      ['order', 'supplies', 'issues', 'queue'].forEach(function (k) { M.counts[k] = c[k] || 0; });
+      ['order', 'supplies', 'issues', 'queue', 'timeoff'].forEach(function (k) { M.counts[k] = c[k] || 0; });
       mCountsDraw();
     }, function () { M.countsAt = 0; });
   }
@@ -6558,8 +6647,9 @@
   /* =====================================================================
      DAYS OFF: everyone marks their own; management sees the month calendar
      ===================================================================== */
-  var DO_CLASS = { 'Day off': 't-off', 'PTO': 't-pto', 'Sick day': 't-sick' };
-  var DO_BADGE = { 'Day off': 'gray', 'PTO': 'blue', 'Sick day': 'yellow' };
+  var DO_CLASS = { 'Day off': 't-off', 'PTO': 't-pto', 'Sick day': 't-sick', 'Sick Leave': 't-sick', 'Medical Leave': 't-sick' };
+  function doClass(e) { return e.pending ? 't-pend' : DO_CLASS[e.type] || 't-pto'; }
+  var DO_BADGE = { 'Day off': 'gray', 'PTO': 'blue', 'Sick day': 'yellow', 'Sick Leave': 'yellow', 'Medical Leave': 'yellow' };
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function isoParts(iso) { return { y: +iso.slice(0, 4), m: +iso.slice(5, 7), d: +iso.slice(8, 10) }; }
@@ -6569,36 +6659,235 @@
   function dayNice(iso) { var p = isoParts(iso); return DOW[isoDow(iso)] + ' ' + p.m + '/' + p.d; }
   function dayRange(e) { return dayNice(e.from) + (e.to !== e.from ? ' – ' + dayNice(e.to) + ' (' + e.days + ' days)' : ''); }
 
-  function doLoad() { srv('daysOffMine', [], doShow, function (e) { setMsg('doMsg', errText(e), 'err'); }); }
-  function doShow(d) {
-    $('doMine').innerHTML = d.mine.length ? d.mine.map(function (e) {
-      var past = e.to < d.today;
-      return '<div class="item"><div><div class="t">' + esc(dayRange(e)) + ' ' + badge(DO_BADGE[e.type] || 'gray', e.type) + (past ? ' ' + badge('gray', 'Past') : '') + '</div>' +
-        (e.notes ? '<div class="s">' + esc(e.notes) + '</div>' : '') + '</div>' +
-        '<div class="acts"><button class="danger" data-dorm="' + esc(e.id) + '">Remove</button></div></div>';
-    }).join('') : '<p class="muted">Nothing marked. Add a day above.</p>';
+  /* ===== 3.024 Time-off requests: HR's form SRP-FRM-HRS-0009 ===== */
+  /** '13:30' → '1:30 PM'. */
+  function clock12(t) { if (!t) return ''; var h = +t.slice(0, 2); return ((h + 11) % 12 + 1) + ':' + t.slice(3) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  /**
+   * A finger signature pad on a canvas (same feel as the SOP one): strokes in a 600 × 200 box; png() gives a black,
+   * see-through picture for the emailed and printed form.
+   */
+  function padMake(canvas, onChange) {
+    var P = { strokes: [], cur: null, W: 600, H: 200 };
+    function pt(e) {
+      var r = canvas.getBoundingClientRect();
+      return [Math.max(0, Math.min(P.W, Math.round((e.clientX - r.left) / r.width * P.W))), Math.max(0, Math.min(P.H, Math.round((e.clientY - r.top) / r.height * P.H)))];
+    }
+    function paint(ctx, w, h, color, width) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); ctx.scale(w / P.W, h / P.H);
+      ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color;
+      P.strokes.forEach(function (st) {
+        ctx.beginPath(); ctx.moveTo(st[0][0], st[0][1]);
+        if (st.length === 1) ctx.lineTo(st[0][0] + 1, st[0][1]);
+        st.slice(1).forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+        ctx.stroke();
+      });
+    }
+    function draw() { paint(canvas.getContext('2d'), canvas.width, canvas.height, getComputedStyle(canvas).color, 3); }
+    P.size = function () {
+      var r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      if (!r.width) return;
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); draw();
+    };
+    P.has = function () { var n = 0; P.strokes.forEach(function (s) { n += s.length; }); return n >= 4; };
+    P.clear = function () { P.strokes = []; P.cur = null; draw(); if (onChange) onChange(false); };
+    P.png = function () { var c = document.createElement('canvas'); c.width = 450; c.height = 150; paint(c.getContext('2d'), 450, 150, '#000', 4); return c.toDataURL('image/png'); };
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      P.cur = [pt(e)]; P.strokes.push(P.cur); draw();
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!P.cur || !canvas.hasPointerCapture(e.pointerId)) return;
+      var p = pt(e), l = P.cur[P.cur.length - 1];
+      if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 3) return;
+      P.cur.push(p); draw();
+    });
+    function end() { P.cur = null; if (onChange) onChange(P.has()); }
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
+    window.addEventListener('resize', function () { if (canvas.offsetParent) P.size(); });
+    return P;
   }
-  $('doType').addEventListener('click', function (e) {
+  var TOR = { d: null, kind: 'full', pad: null, dec: null, decPad: null, pend: null, rep: null };
+  TOR.pad = padMake($('toPad'));
+  TOR.decPad = padMake($('toDecPad'));
+  var TO_STATUS = { Pending: 'yellow', Approved: 'green', Denied: 'red', Cancelled: 'gray' };
+  function toFlags(x, withOverlap) {
+    var f = [];
+    if (x.shortNotice) f.push('Short notice: asked ' + x.notice + (x.notice === 1 ? ' day' : ' days') + ' ahead');
+    if (x.hr) f.push(x.hr);
+    if (x.filedBy) f.push('Filed by ' + x.filedBy);
+    if (withOverlap && x.overlap && x.overlap.length) f.push('Also off or asking: ' + x.overlap.join(', '));
+    return f.length ? '<p class="toflags">' + f.map(esc).join(' · ') + '</p>' : '';
+  }
+  function toReasonText(x) { return x.reason === 'Other' && x.other ? 'Other: ' + x.other : x.reason; }
+  function toLoad() { srv('timeOffMine', [], toShow, function (e) { setMsg('doMsg', errText(e), 'err'); }); }
+  function toShow(d) {
+    TOR.d = d;
+    if (!$('toReasons').children.length) {
+      $('toReasons').innerHTML = d.reasons.map(function (r, i) {
+        return '<label><input type="radio" name="reason" value="' + esc(r) + '"' + (i ? '' : ' required') + '>' + esc(r) + '</label>';
+      }).join('');
+    }
+    if (d.people && d.people.length) {
+      var keep = $('toFor').value;
+      $('toFor').innerHTML = '<option value="">Me (' + esc(A.name) + ')</option>' + d.people.filter(function (n) { return n !== A.name; })
+        .map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+      $('toFor').value = keep;
+      show('toForWrap', true);
+    }
+    if (!$('toEnd').value && d.workEnd) $('toEnd').value = d.workEnd;
+    toSignSync();
+    $('toMine').innerHTML = d.mine.length ? d.mine.map(function (x) {
+      var canCancel = x.status === 'Pending' || (x.status === 'Approved' && !x.past);
+      return '<div class="item"><div><div class="t">' + esc(x.when) + ' ' + badge(TO_STATUS[x.status] || 'gray', x.status === 'Pending' ? 'Waiting' : x.status) + '</div>' +
+        '<div class="s">' + esc(toReasonText(x)) + (x.notes ? ' · ' + esc(x.notes) : '') + '</div>' +
+        (x.decidedBy ? '<div class="s">' + esc(x.status + ' by ' + x.decidedBy + ' ' + x.decided) + (x.note ? ': ' + esc(x.note) : '') + '</div>' : '') + toFlags(x) + '</div>' +
+        '<div class="acts"><button type="button" data-toprint="' + esc(x.id) + '">Form</button>' +
+        (canCancel ? '<button type="button" class="danger" data-tocancel="' + esc(x.id) + '">Cancel</button>' : '') + '</div></div>';
+    }).join('') : '<p class="muted">No requests yet.</p>';
+    requestAnimationFrame(TOR.pad.size);
+  }
+  function toSignSync() { show('toSignBox', !$('toFor').value); if (!$('toFor').value) requestAnimationFrame(TOR.pad.size); }
+  $('toFor').addEventListener('change', toSignSync);
+  $('toKind').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (!b) return;
-    Array.prototype.forEach.call($('doType').children, function (x) { x.classList.toggle('on', x === b); });
+    TOR.kind = b.getAttribute('data-v');
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    show('toFullBox', TOR.kind === 'full'); show('toPartBox', TOR.kind === 'part');
   });
-  $('doAdd').addEventListener('click', function () {
-    var type = document.querySelector('#doType button.on').getAttribute('data-v');
-    var from = $('doFrom').value, to = $('doTo').value;
-    if (!from) { setMsg('doMsg', 'Pick the first day off.', 'err'); return; }
-    $('doAdd').disabled = true; setMsg('doMsg', 'Saving…');
-    srv('dayOffAdd', [from, to, type, $('doNotes').value], function (d) {
-      $('doAdd').disabled = false; $('doFrom').value = ''; $('doTo').value = ''; $('doNotes').value = '';
-      Array.prototype.forEach.call($('doType').children, function (x) { x.classList.toggle('on', x.getAttribute('data-v') === 'Day off'); });
-      doShow(d); setMsg('doMsg', type + ' saved: ' + dayNice(from) + (to && to !== from ? ' – ' + dayNice(to) : '') + '.', 'ok');
-    }, function (e) { $('doAdd').disabled = false; setMsg('doMsg', errText(e), 'err'); });
+  $('toReasons').addEventListener('change', function () {
+    var r = document.querySelector('#toReasons input:checked');
+    show('toOtherBox', !!r && r.value === 'Other');
   });
-  $('doMine').addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-dorm]'); if (!b) return;
-    if (!confirm('Remove this day off?')) return;
+  $('toClear').addEventListener('click', function () { TOR.pad.clear(); });
+  $('toForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var part = TOR.kind === 'part', r = document.querySelector('#toReasons input:checked'), who = $('toFor').value;
+    var req = { 'for': who, part: part, from: part ? $('toDay').value : $('toFrom').value, to: part ? '' : $('toTo').value,
+      start: part ? $('toStart').value : '', end: part ? $('toEnd').value : '', reason: r ? r.value : '', other: $('toOther').value, notes: $('toNotes').value };
+    var bad = !req.from ? [part ? 'toDay' : 'toFrom', part ? 'Pick the day.' : 'Pick the first day off.']
+      : part && !req.start ? ['toStart', 'Pick the time you\'ll be off from.']
+      : part && !req.end ? ['toEnd', 'Pick the time you\'ll be off until.']
+      : !r ? [document.querySelector('#toReasons input'), 'Pick the reason for the request.']
+      : r.value === 'Other' && !req.other.trim() ? ['toOther', 'Type the reason under Other.']
+      : !who && !TOR.pad.has() ? ['toPad', 'Sign in the box first.'] : null;
+    if (bad) { setMsg('doMsg', bad[1], 'err'); var el = typeof bad[0] === 'string' ? $(bad[0]) : bad[0]; if (el && el.focus) el.focus(); return; }
+    if (!who) req.sig = TOR.pad.png();
+    $('toSend').disabled = true; setMsg('doMsg', 'Sending…');
+    srv('timeOffRequest', [req], function (d) {
+      $('toSend').disabled = false;
+      ['toFrom', 'toTo', 'toDay', 'toStart', 'toOther', 'toNotes'].forEach(function (id) { $(id).value = ''; });
+      Array.prototype.forEach.call(document.querySelectorAll('#toReasons input'), function (x) { x.checked = false; });
+      show('toOtherBox', false); $('toFor').value = ''; TOR.pad.clear();
+      toShow(d); setMsg('doMsg', d.message, 'ok'); cacheClear();
+    }, function (err) { $('toSend').disabled = false; setMsg('doMsg', errText(err), 'err'); });
+  });
+  function toPrint(id, b) {
+    if (b) b.disabled = true;
+    srv('timeOffForm', [id], function (f) { if (b) b.disabled = false; printOpen(f.title, f.html); },
+      function (err) { if (b) b.disabled = false; msg(errText(err), 'err'); });
+  }
+  $('toMine').addEventListener('click', function (e) {
+    var p = e.target.closest('button[data-toprint]'); if (p) { toPrint(p.getAttribute('data-toprint'), p); return; }
+    var b = e.target.closest('button[data-tocancel]'); if (!b) return;
+    if (!confirm('Cancel this request?')) return;
     b.disabled = true;
-    srv('dayOffRemove', [b.getAttribute('data-dorm')], function (d) { doShow(d); setMsg('doMsg', 'Removed.', 'ok'); },
+    srv('timeOffCancel', [b.getAttribute('data-tocancel')], function (d) { toShow(d); setMsg('doMsg', 'Cancelled.', 'ok'); },
       function (err) { b.disabled = false; setMsg('doMsg', errText(err), 'err'); });
+  });
+
+  /* Manage → Crew → Time off: waiting for a decision (approvers decide, signed), and the report */
+  function toPendLoad() {
+    srvCached('timeOffPending', [], toPendShow, mErr, 'toPend');
+  }
+  function toPendShow(d) {
+    TOR.pend = d; mCount('timeoff', d.pending.length);
+    var who = d.approvers.map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' or ');
+    $('toPend').innerHTML = (d.approver ? '' : '<p class="hint" style="margin-top:0">' + esc(who) + ' approve or deny requests.</p>') +
+      (d.pending.length ? d.pending.map(function (x) {
+        var mine = x.name === A.name;
+        return '<div class="item"><div><div class="t">' + esc(x.name) + ' · ' + esc(toReasonText(x)) + '</div>' +
+          '<div class="s">' + esc(x.when) + '</div>' + (x.notes ? '<div class="s">' + esc(x.notes) + '</div>' : '') +
+          '<div class="s">Asked ' + esc(x.requested) + '</div>' + toFlags(x, true) + '</div>' +
+          '<div class="acts"><button type="button" data-toprint="' + esc(x.id) + '">Form</button>' +
+          (d.approver && !mine ? '<button type="button" class="danger" data-todec="Denied" data-id="' + esc(x.id) + '">Deny</button>' +
+            '<button type="button" class="primary" data-todec="Approved" data-id="' + esc(x.id) + '">Approve</button>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">Nothing waiting.</p>');
+  }
+  $('toPend').addEventListener('click', function (e) {
+    var p = e.target.closest('button[data-toprint]'); if (p) { toPrint(p.getAttribute('data-toprint'), p); return; }
+    var b = e.target.closest('button[data-todec]'); if (!b) return;
+    var x = TOR.pend.pending.filter(function (q) { return q.id === b.getAttribute('data-id'); })[0]; if (!x) return;
+    TOR.dec = { id: x.id, decision: b.getAttribute('data-todec') };
+    var ok = TOR.dec.decision === 'Approved';
+    $('toDecTitle').textContent = (ok ? 'Approve: ' : 'Deny: ') + x.name;
+    $('toDecWhat').textContent = toReasonText(x) + ' · ' + x.when;
+    $('toDecOk').textContent = ok ? 'Approve' : 'Deny';
+    $('toDecOk').className = (ok ? 'primary' : 'danger') + ' wide';
+    $('toDecNote').value = ''; setMsg('toDecMsg', '');
+    var onFile = TOR.pend.mySig;
+    show('toDecOnFile', !!onFile); show('toDecSignBox', !onFile);
+    if (onFile) $('toDecSigImg').src = onFile;
+    TOR.decPad.clear();
+    sheetOpen('toDecSheet');
+    if (!onFile) requestAnimationFrame(TOR.decPad.size);
+  });
+  $('toDecClear').addEventListener('click', function () { TOR.decPad.clear(); });
+  $('toDecCancel').addEventListener('click', function () { sheetClose('toDecSheet'); });
+  $('toDecSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('toDecSheet'); });
+  $('toDecForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var onFile = TOR.pend && TOR.pend.mySig;
+    if (!onFile && !TOR.decPad.has()) { setMsg('toDecMsg', 'Sign in the box first.', 'err'); return; }
+    var b = $('toDecOk'); b.disabled = true; setMsg('toDecMsg', 'Saving…');
+    srv('timeOffDecide', [TOR.dec.id, TOR.dec.decision, $('toDecNote').value, onFile ? '' : TOR.decPad.png()], function (d) {
+      b.disabled = false; sheetClose('toDecSheet'); cacheClear(); toPendShow(d); setMsg('mMsg', d.message, 'ok'); toRepLoad();
+    }, function (err) { b.disabled = false; setMsg('toDecMsg', errText(err), 'err'); });
+  });
+  function toRepArgs() {
+    return { name: $('toRName').value, status: $('toRStatus').value, from: $('toRFrom').value, to: $('toRTo').value, reason: $('toRReason').value, find: $('toRFind').value };
+  }
+  function toRepLoad() {
+    if (!$('toRFrom').value) { var y = new Date().getFullYear(); $('toRFrom').value = y + '-01-01'; $('toRTo').value = y + '-12-31'; }
+    $('toRepOut').innerHTML = skel(2);
+    srv('timeOffReport', [toRepArgs()], toRepShow, mErr);
+  }
+  function toRepTable(d, forPrint) {
+    var n = function (v) { return Math.round(v * 100) / 100; };
+    return '<table class="rep"><tr><th>Person</th><th class="n">Days off</th><th class="n">Part-day hours</th><th class="n">Waiting</th><th class="n">Denied</th></tr>' +
+      d.people.map(function (p) {
+        return '<tr><td>' + esc(p.name) + '</td><td class="n">' + n(p.days) + '</td><td class="n">' + n(p.hours) + '</td><td class="n">' + p.pending + '</td><td class="n">' + p.denied + '</td></tr>';
+      }).join('') +
+      '<tr><th>Everyone</th><th class="n">' + n(d.total.days) + '</th><th class="n">' + n(d.total.hours) + '</th><th class="n">' + d.total.pending + '</th><th class="n">' + d.total.denied + '</th></tr></table>' +
+      (forPrint ? '' : '<p class="hint">Days off = approved work days in the dates picked (Settings: Work days, Shop closed).</p>');
+  }
+  function toRepShow(d) {
+    TOR.rep = d;
+    if ($('toRName').options.length <= 1) {
+      $('toRName').insertAdjacentHTML('beforeend', d.names.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''));
+      $('toRReason').insertAdjacentHTML('beforeend', d.reasons.concat(['Day off', 'PTO', 'Sick day']).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''));
+    }
+    $('toRepOut').innerHTML = (d.list.length ? toRepTable(d) : '') +
+      (d.list.length ? d.list.map(function (x) {
+        return '<div class="item"><div><div class="t">' + esc(x.name) + ' · ' + esc(toReasonText(x)) + ' ' + badge(TO_STATUS[x.status] || 'gray', x.status) +
+          (x.source === 'marked' ? ' ' + badge('gray', 'Marked before requests') : '') + '</div>' +
+          '<div class="s">' + esc(x.when) + (x.notes ? ' · ' + esc(x.notes) : '') + '</div>' +
+          (x.decidedBy ? '<div class="s">' + esc(x.status + ' by ' + x.decidedBy + ' ' + x.decided) + (x.note ? ': ' + esc(x.note) : '') + '</div>' : '') + '</div>' +
+          '<div class="acts">' + (x.source === 'request' ? '<button type="button" data-toprint="' + esc(x.id) + '">Form</button>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">Nothing matches.</p>');
+  }
+  $('toRepForm').addEventListener('submit', function (e) { e.preventDefault(); toRepLoad(); });
+  $('toRepOut').addEventListener('click', function (e) { var p = e.target.closest('button[data-toprint]'); if (p) toPrint(p.getAttribute('data-toprint'), p); });
+  $('toRPrint').addEventListener('click', function () {
+    var d = TOR.rep; if (!d) return;
+    var a = toRepArgs(), us = function (iso) { return iso ? Number(iso.slice(5, 7)) + '/' + Number(iso.slice(8)) + '/' + iso.slice(0, 4) : ''; };
+    var f = [a.name || 'Everyone', a.status || 'All but cancelled', a.reason || 'Any reason', us(d.from) + ' – ' + us(d.to)].concat(a.find ? ['"' + a.find + '"'] : []).join(' · ');
+    printOpen('Time off report', '<div class="wo-page"><div class="wo-head"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products"><div><h1 style="margin:0">Time Off Report</h1>' +
+      '<div>' + esc(f) + '</div><div>Printed ' + esc(new Date().toLocaleDateString('en-US')) + '</div></div></div>' + toRepTable(d, true) +
+      '<table class="rep"><tr><th>Person</th><th>Reason</th><th>When</th><th>Status</th><th>Decided</th></tr>' + d.list.map(function (x) {
+        return '<tr><td>' + esc(x.name) + '</td><td>' + esc(toReasonText(x)) + '</td><td>' + esc(x.when) + '</td><td>' + esc(x.status) + '</td><td>' +
+          esc(x.decidedBy ? x.decidedBy + ' ' + x.decided : '') + '</td></tr>';
+      }).join('') + '</table></div>');
   });
 
   /* Manage → Crew → Days off: month calendar of everyone's days off */
@@ -6618,19 +6907,20 @@
     for (var i = 0; i < isoDow(d.first); i++) cells.push('<div class="dcell blank"></div>');
     for (var iso = d.first; iso <= d.last; iso = isoAdd(iso, 1)) {
       var on = calOn(iso);
-      var names = on.slice(0, 2).map(function (e) { return '<span class="dname ' + (DO_CLASS[e.type] || 't-off') + '">' + esc(e.name.split(' ')[0]) + '</span>'; }).join('');
+      var names = on.slice(0, 2).map(function (e) { return '<span class="dname ' + doClass(e) + '">' + esc(e.name.split(' ')[0]) + '</span>'; }).join('');
       cells.push('<button class="dcell' + (iso === d.today ? ' today' : '') + (iso === CAL.day ? ' sel' : '') + '" data-day="' + iso + '"' +
         ' aria-label="' + esc(dayNice(iso) + ': ' + (on.length ? on.map(function (e) { return e.name; }).join(', ') : 'nobody off')) + '">' +
         '<span class="dn">' + isoParts(iso).d + '</span>' + names + (on.length > 2 ? '<span class="dmore">+' + (on.length - 2) + '</span>' : '') + '</button>');
     }
     $('calGrid').innerHTML = cells.join('');
     calDay();
-    $('calList').innerHTML = d.entries.length ? d.entries.map(calRow).join('') : '<p class="muted">Nobody has marked days off this month.</p>';
+    $('calList').innerHTML = d.entries.length ? d.entries.map(calRow).join('') : '<p class="muted">Nobody is off this month.</p>';
   }
   function calRow(e) {
-    return '<div class="item"><div><div class="t">' + esc(e.name) + ' <span class="muted">· ' + esc(e.role || '—') + '</span> ' + badge(DO_BADGE[e.type] || 'gray', e.type) + '</div>' +
-      '<div class="s">' + esc(dayRange(e)) + (e.notes ? ' · ' + esc(e.notes) : '') + '</div></div>' +
-      '<div class="acts"><button class="danger" data-calrm="' + esc(e.id) + '">Remove</button></div></div>';
+    return '<div class="item"><div><div class="t">' + esc(e.name) + ' <span class="muted">· ' + esc(e.role || '—') + '</span> ' + badge(DO_BADGE[e.type] || 'blue', e.type) +
+      (e.pending ? ' ' + badge('gray', 'Asked, not decided') : '') + '</div>' +
+      '<div class="s">' + esc(dayRange(e)) + (e.part ? ' · ' + esc(clock12(e.start) + ' – ' + clock12(e.end)) : '') + (e.notes ? ' · ' + esc(e.notes) : '') + '</div></div>' +
+      '<div class="acts">' + (e.pending ? '' : '<button class="danger" data-calrm="' + esc(e.id) + '">Remove</button>') + '</div></div>';
   }
   function calDay() {
     if (!CAL.day) { $('calDayTitle').textContent = 'Tap a day'; $('calDay').innerHTML = '<p class="muted">Tap a day to see who\'s off.</p>'; return; }
@@ -6649,7 +6939,7 @@
   $('calNext').addEventListener('click', function () { calShift(1); });
   $('m_daysoff').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-calrm]'); if (!b) return;
-    if (!confirm('Remove this day off from the calendar?')) return;
+    if (!confirm('Remove this time off from the calendar? If it came from a request, the request is cancelled too.')) return;
     b.disabled = true;
     srv('dayOffRemove', [b.getAttribute('data-calrm'), CAL.ym], function (d) { calShow(d.month); setMsg('mMsg', 'Removed.', 'ok'); },
       function (err) { b.disabled = false; mErr(err); });
