@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.025", KEY = "pt-site-reloaded";
+    var BUILT = "3.026", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1879,9 +1879,15 @@
       <textarea id="toNotes" name="notes" rows="2" maxlength="500"></textarea>
       <div id="toSignBox">
         <p style="margin:12px 0 4px">I understand that this request is subject to approval by my employer.</p>
-        <label for="toPad">Sign with your finger</label>
-        <canvas id="toPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
-        <button type="button" id="toClear" class="wide">Clear signature</button>
+        <div id="toSavedBox" class="hidden">
+          <img id="toSavedImg" class="sigfile hidden" alt="Your saved signature">
+          <button type="button" id="toUseSaved" class="wide">Sign with my saved signature</button>
+        </div>
+        <div id="toPadWrap">
+          <label for="toPad">Sign with your finger</label>
+          <canvas id="toPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
+          <button type="button" id="toClear" class="wide">Clear signature</button>
+        </div>
       </div>
       <button type="submit" id="toSend" class="primary wide" style="margin-top:12px">Send request</button>
     </form>
@@ -1984,6 +1990,11 @@
       <p id="signDoc" class="muted" style="margin-top:0"></p>
       <a id="signOpen" class="btn wide" target="_blank" rel="noopener" href="#">Open it to read</a>
       <p>I have read and understand <b id="signName"></b>.</p>
+      <div id="signSavedBox" class="hidden">
+        <img id="signSavedImg" class="sigfile" alt="Your saved signature">
+        <button id="signSaved" type="button" class="primary wide">Sign with my saved signature</button>
+        <p class="hint">Or sign with your finger below.</p>
+      </div>
       <label for="signPad">Sign with your finger</label>
       <canvas id="signPad" class="signpad" role="img" aria-label="Signature box: sign here with your finger or mouse"></canvas>
       <div class="hint" id="signWho"></div>
@@ -2235,9 +2246,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.025';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.026';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.026', '12/2/2026', 'Saved signatures: people with a signature on file (Will, John, Glenn) get a Sign with my saved signature button when signing an SOP or best practice guide and on the time off form.'],
     ['3.025', '12/2/2026', 'Time off: the email to John and Glenn and the list waiting for a decision now always say who else is already off on those days (or that no one is), and list other requests for those days that aren\'t decided yet.'],
     ['3.024', '12/2/2026', 'Time off requests: the Time off button (was Days off) now opens the company\'s Time-Off Request Form. Pick the reason, full days or part of a day (like leaving at 12), and sign with your finger. John and Glenn get the filled-in form by email right away and approve or deny it in Manage → Crew → Time off; approved time off shows on the crew calendar. Manage also has a time off report by person, dates and reason, with totals.'],
     ['3.023', '12/1/2026', 'Press board: "finishes about" now counts only shop hours (5 AM to 3:30 PM, Monday to Thursday, from Settings) and skips shop-closed days, so a job that runs past 3:30 shows the next work morning instead of 10 PM. The pace also leaves out time after the shift ends.'],
@@ -2558,6 +2570,8 @@
     $('signOpen').href = x.link;
     $('signWho').textContent = A.name + ' · ' + new Date().toLocaleDateString('en-US');
     $('signSave').disabled = true; setMsg('signMsg', '');
+    var saved = (RES.list || {}).mySig;   // 3.026: a signature on file
+    show('signSavedBox', !!saved); if (saved) $('signSavedImg').src = saved;
     sheetOpen('signSheet'); sigSize();
   }
   function sigSize() {
@@ -2608,6 +2622,14 @@
   $('signClear').addEventListener('click', function () { SIG.strokes = []; SIG.cur = null; sigDraw(); $('signSave').disabled = true; });
   $('signCancel').addEventListener('click', function () { sheetClose('signSheet'); });
   $('signSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('signSheet'); });
+  $('signSaved').addEventListener('click', function () {   // 3.026: sign with the saved signature
+    var b = this; b.disabled = true; setMsg('signMsg', 'Saving…');
+    srv('sopSign', [SIG.id, '', true], function (d) {
+      b.disabled = false; RES.list = d; resShow(); sheetClose('signSheet');
+      var x = d.resources.filter(function (r) { return r.id === SIG.id; })[0];
+      msg('Signed with your saved signature' + (x ? ': ' + x.title : '') + '.', 'ok');
+    }, function (err) { b.disabled = false; setMsg('signMsg', errText(err), 'err'); });
+  });
   $('signSave').addEventListener('click', function () {
     var path = sigPath(), b = this;
     if (!path) { setMsg('signMsg', 'Sign in the box first.', 'err'); return; }
@@ -2620,6 +2642,7 @@
   });
   /** A drawn signature as a picture (black when printed); blank = signed without a drawing (the author's, see the note). */
   function sigSvg(path) {
+    if (/^data:image\/png;base64,/.test(path || '')) return '<img class="signsvg" src="' + esc(path) + '" alt="Signature" style="object-fit:contain;object-position:left center">';   // 3.026: a saved signature
     return path ? '<svg class="signsvg" viewBox="0 0 600 200" role="img" aria-label="Signature"><path d="' + esc(path) + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
   }
 
@@ -6708,7 +6731,7 @@
     window.addEventListener('resize', function () { if (canvas.offsetParent) P.size(); });
     return P;
   }
-  var TOR = { d: null, kind: 'full', pad: null, dec: null, decPad: null, pend: null, rep: null };
+  var TOR = { d: null, kind: 'full', pad: null, dec: null, decPad: null, pend: null, rep: null, useSaved: false };
   TOR.pad = padMake($('toPad'));
   TOR.decPad = padMake($('toDecPad'));
   var TO_STATUS = { Pending: 'yellow', Approved: 'green', Denied: 'red', Cancelled: 'gray' };
@@ -6752,7 +6775,17 @@
     }).join('') : '<p class="muted">No requests yet.</p>';
     requestAnimationFrame(TOR.pad.size);
   }
-  function toSignSync() { show('toSignBox', !$('toFor').value); if (!$('toFor').value) requestAnimationFrame(TOR.pad.size); }
+  function toSignSync() {
+    var saved = TOR.d && TOR.d.mySig;   // 3.026: the saved signature button (people with a signature on file)
+    if (!saved) TOR.useSaved = false;
+    show('toSignBox', !$('toFor').value); show('toSavedBox', !!saved);
+    if (saved) $('toSavedImg').src = saved;
+    show('toSavedImg', TOR.useSaved); show('toPadWrap', !TOR.useSaved);
+    $('toUseSaved').textContent = TOR.useSaved ? 'Sign with my finger instead' : 'Sign with my saved signature';
+    $('toUseSaved').className = (TOR.useSaved ? '' : 'primary ') + 'wide';
+    if (!$('toFor').value && !TOR.useSaved) requestAnimationFrame(TOR.pad.size);
+  }
+  $('toUseSaved').addEventListener('click', function () { TOR.useSaved = !TOR.useSaved; toSignSync(); });
   $('toFor').addEventListener('change', toSignSync);
   $('toKind').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (!b) return;
@@ -6775,15 +6808,16 @@
       : part && !req.end ? ['toEnd', 'Pick the time you\'ll be off until.']
       : !r ? [document.querySelector('#toReasons input'), 'Pick the reason for the request.']
       : r.value === 'Other' && !req.other.trim() ? ['toOther', 'Type the reason under Other.']
-      : !who && !TOR.pad.has() ? ['toPad', 'Sign in the box first.'] : null;
+      : !who && !TOR.useSaved && !TOR.pad.has() ? ['toPad', 'Sign in the box first.'] : null;
     if (bad) { setMsg('doMsg', bad[1], 'err'); var el = typeof bad[0] === 'string' ? $(bad[0]) : bad[0]; if (el && el.focus) el.focus(); return; }
-    if (!who) req.sig = TOR.pad.png();
+    if (!who && TOR.useSaved) req.useSaved = true;
+    else if (!who) req.sig = TOR.pad.png();
     $('toSend').disabled = true; setMsg('doMsg', 'Sending…');
     srv('timeOffRequest', [req], function (d) {
       $('toSend').disabled = false;
       ['toFrom', 'toTo', 'toDay', 'toStart', 'toOther', 'toNotes'].forEach(function (id) { $(id).value = ''; });
       Array.prototype.forEach.call(document.querySelectorAll('#toReasons input'), function (x) { x.checked = false; });
-      show('toOtherBox', false); $('toFor').value = ''; TOR.pad.clear();
+      show('toOtherBox', false); $('toFor').value = ''; TOR.pad.clear(); TOR.useSaved = false;
       toShow(d); setMsg('doMsg', d.message, 'ok'); cacheClear();
     }, function (err) { $('toSend').disabled = false; setMsg('doMsg', errText(err), 'err'); });
   });
