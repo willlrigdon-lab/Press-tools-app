@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.026", KEY = "pt-site-reloaded";
+    var BUILT = "3.027", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -399,6 +399,9 @@
     .plgrid label { margin: 0; overflow-wrap: anywhere; }
     .plgrid input { text-align: center; }
     .plgrid .gone { color: var(--muted); }
+    .plgrid .now { display: block; font-size: 13px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: normal; }
+    .plhist { padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); font-size: 14px; }
+    .plhist:first-child { border-top: 0; }
     table.setup.jlusage { table-layout: auto; }
     table.setup.jlusage th { width: auto; }
     table.setup.jlusage td:first-child { overflow-wrap: normal; min-width: 7.5em; }
@@ -457,6 +460,9 @@
     .optabs { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 8px; margin: 0 0 6px; }
     .optabs button { font-size: 17px; padding: 12px 4px; }
     .optabs .cnt { margin-left: 4px; }
+    #invTabs { grid-auto-columns: auto; }   /* 3.027: five tabs (Plates): each as wide as its word, so they fit a small phone */
+    #invTabs button { font-size: 16px; padding-left: 6px; padding-right: 6px; }
+    @media (max-width: 370px) { #invTabs button { font-size: 14.5px; } }
     .offpane { display: none !important; }
     .pressline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .pressline .pn { font-size: 15px; color: var(--muted); font-weight: 600; }
@@ -1365,7 +1371,7 @@
   <!-- ===================== INK INVENTORY ===================== -->
   <section id="inventoryView" class="view hidden">
     <div class="seg optabs" id="invTabs">
-      <button data-v="count">Count<span class="cnt soft" id="countTabN"></span></button><button data-v="receive">Receive</button><button data-v="list" class="on">Stock</button><button data-v="anilox">Anilox</button>
+      <button data-v="count">Count<span class="cnt soft" id="countTabN"></span></button><button data-v="receive">Receive</button><button data-v="list" class="on">Stock</button><button data-v="anilox">Anilox</button><button data-v="plates">Plates</button>
     </div>
     <div class="card hidden" id="anxCard" data-tab="anilox">
       <h2>Aniloxes</h2>
@@ -1378,6 +1384,20 @@
         <input id="anxNewHave" inputmode="numeric" placeholder="How many" autocomplete="off">
       </div>
       <button id="anxSave" class="primary wide">Save anilox counts</button>
+    </div>
+    <div class="card hidden" id="plCard" data-tab="plates">
+      <div class="cardhead">
+        <h2>Plates on hand</h2>
+        <div class="seg small" id="plScope"><button data-v="active" class="on">Active games</button><button data-v="all">All games</button></div>
+      </div>
+      <p class="muted" style="margin-top:4px">Full sets plus extra single plates for each game. Tap a game to count, receive or remove plates.</p>
+      <div class="findbar">
+        <input id="plFind" type="text" autocomplete="off" enterkeyhint="go" placeholder="Find a game: state or name" aria-label="Find a game">
+        <button id="plFindClear" class="hidden" type="button">Clear</button>
+        <button id="plPrint" type="button">Print</button>
+      </div>
+      <p id="plTotals" class="muted" style="margin:4px 0"></p>
+      <div id="plList"></div>
     </div>
     <div id="countResult" class="card hidden" data-tab="list">
       <h2>Shelf count</h2>
@@ -1684,17 +1704,6 @@
           <div id="jlStamp" class="jlstamp"></div>
           <div id="jlView"></div>
           <button id="jlEdit" type="button" class="primary wide">Edit this job</button>
-        </div>
-        <div class="card">
-          <h2>Plates on hand</h2>
-          <p id="jlPlateNow" class="muted" style="margin-top:0"></p>
-          <div class="plgrid">
-            <label for="plSets">Full sets</label>
-            <input id="plSets" inputmode="numeric" autocomplete="off" maxlength="3">
-          </div>
-          <p class="muted" style="margin:12px 0 4px">Extra single plates</p>
-          <div id="plExtras" class="plgrid"></div>
-          <button id="plSave" type="button" class="primary wide">Save plate count</button>
         </div>
         <div class="card"><h2>Ink usage</h2><div id="jlUsage"></div></div>
         <div class="card"><div class="cardhead"><h2>Work orders</h2><button id="jlHist" type="button">Job history</button></div><div id="jlOrders"></div></div>
@@ -2147,6 +2156,30 @@
     </div>
   </div>
 
+  <!-- 3.027 plates for one game: count, receive or remove (with a reason) -->
+  <div id="plateSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pgTitle">
+    <div class="sheet-card">
+      <h2 id="pgTitle"></h2>
+      <p id="pgNow" class="muted" style="margin-top:0"></p>
+      <div class="seg" id="pgMode"><button type="button" data-v="count" class="on">Count</button><button type="button" data-v="receive">Received</button><button type="button" data-v="remove">Remove</button></div>
+      <p id="pgHint" class="muted" style="margin:10px 0 6px"></p>
+      <div id="pgRows" class="plgrid"></div>
+      <div id="pgWhy" class="hidden">
+        <label for="pgReason">Why are they being removed?</label>
+        <select id="pgReason"></select>
+      </div>
+      <label for="pgNote" id="pgNoteLbl">Note (optional)</label>
+      <input id="pgNote" maxlength="300" autocomplete="off">
+      <div id="pgMsg" class="msg" role="status" aria-live="polite"></div>
+      <div class="row2">
+        <button id="pgCancel" type="button" class="wide">Close</button>
+        <button id="pgSave" type="button" class="primary wide">Save count</button>
+      </div>
+      <h3 style="margin-bottom:4px">History</h3>
+      <div id="pgHist"></div>
+    </div>
+  </div>
+
   <!-- ===================== NAME MENU (top bar) ===================== -->
   <div id="meSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="meTitle">
     <div class="sheet-card menu-card">
@@ -2246,9 +2279,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.026';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.027';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.027', '12/2/2026', 'Plates are now inventory: Inventory → Plates lists every game\'s full sets and extra single plates. Tap a game to count, mark plates received, or remove plates with a reason (worn out, damaged, replaced…); each change is kept in the game\'s history. Print makes a plate list with a column to count on paper. Plate counts are no longer edited in the Job library.'],
     ['3.026', '12/2/2026', 'Saved signatures: people with a signature on file (Will, John, Glenn) get a Sign with my saved signature button when signing an SOP or best practice guide and on the time off form.'],
     ['3.025', '12/2/2026', 'Time off: the email to John and Glenn and the list waiting for a decision now always say who else is already off on those days (or that no one is), and list other requests for those days that aren\'t decided yet.'],
     ['3.024', '12/2/2026', 'Time off requests: the Time off button (was Days off) now opens the company\'s Time-Off Request Form. Pick the reason, full days or part of a day (like leaving at 12), and sign with your finger. John and Glenn get the filled-in form by email right away and approve or deny it in Manage → Crew → Time off; approved time off shows on the crew calendar. Manage also has a time off report by person, dates and reason, with totals.'],
@@ -4755,7 +4789,7 @@
   $('maintTo').addEventListener('change', function () { store('maintTo', this.value); });
   segPick('maintSev', function (v) { MREQ.sev = v; });
   $('maintCancel').addEventListener('click', function () { sheetClose('maintSheet'); });
-  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet'].forEach(sheetSwipe);
+  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet'].forEach(sheetSwipe);
   $('maintSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('maintSheet'); });
   $('maintForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -4788,7 +4822,7 @@
 
   /* Count | Receive | Stock list. Typed counts are kept while switching tabs, until saved or cancelled. */
   function invTab(v) {
-    if (['count', 'receive', 'list', 'anilox'].indexOf(v) === -1) v = 'list';
+    if (['count', 'receive', 'list', 'anilox', 'plates'].indexOf(v) === -1) v = 'list';
     INV.tab = v; store('invTab', v);
     INV.counting = v === 'count';
     if (INV.counting) show('countResult', false);
@@ -4800,6 +4834,8 @@
     setMsg('countMsg', '');
     show('anxCard', v === 'anilox');
     if (v === 'anilox') anxLoad();
+    show('plCard', v === 'plates');
+    if (v === 'plates') plLoad();
     if (INV.inks.length) invRender();
   }
 
@@ -4848,6 +4884,138 @@
       anxShow(d);
       setMsg('invMsg', d.changed ? 'Saved anilox counts.' : 'No changes to save.', 'ok');
     }, function (e) { $('anxSave').disabled = false; setMsg('invMsg', errText(e), 'err'); });
+  });
+
+  /* ---- 3.027 Plates (the user, 2026-12-02): plates are inventory like ink. Each game's full sets plus extra single plates;
+     tap a game to count, receive or remove (with a reason). Print lists the games shown, with a blank column to count on paper. ---- */
+  var PL = { games: [], reasons: [], scope: 'active', cur: null, mode: 'count' };
+  function plLoad() {
+    srvCached('plateList', [], function (d) { PL.games = d.games; PL.reasons = d.reasons; plRender(); },
+      function (e) { setMsg('invMsg', errText(e), 'err'); }, 'plList');
+  }
+  function plShown() {
+    var q = $('plFind').value.trim().toLowerCase();
+    return PL.games.filter(function (g) {
+      return (PL.scope === 'all' || g.active) && (!q || (g.state + ' ' + g.job).toLowerCase().indexOf(q) !== -1);
+    });
+  }
+  function plSets(n) { return n + (n === 1 ? ' full set' : ' full sets'); }
+  function plExtraText(g) { return g.extras.map(function (e) { return e.plate + ' ×' + e.count; }).join(', '); }
+  function plRender() {
+    var list = plShown(), q = $('plFind').value.trim();
+    show('plFindClear', !!q);
+    var sets = 0, singles = 0;
+    list.forEach(function (g) { sets += g.sets; g.extras.forEach(function (e) { singles += e.count; }); });
+    $('plTotals').textContent = list.length ? list.length + (list.length === 1 ? ' game' : ' games') + ' · ' + plSets(sets) + ' · ' +
+      singles + (singles === 1 ? ' extra single plate' : ' extra single plates') : '';
+    if (!list.length) {
+      $('plList').innerHTML = '<p class="muted">' + (q ? 'No game matches "' + esc(q) + '"' + (PL.scope === 'all' ? '.' : ' in active games. Try "All games".') : 'No games to show.') + '</p>';
+      return;
+    }
+    var last = '';
+    $('plList').innerHTML = list.map(function (g) {
+      var head = g.state !== last ? '<h3 class="jlstate">' + esc(g.state) + '</h3>' : ''; last = g.state;
+      var sub = (g.extras.length ? 'Extra ' + esc(plExtraText(g)) + ' · ' : '') + (g.counted ? 'counted ' + esc(g.counted) : '<b>never counted</b>');
+      return head + '<button type="button" class="jlrow" data-pl="' + esc(g.key) + '"><span class="jlname"><span class="t">' + esc(g.job) + '</span>' +
+        '<span class="s">' + sub + '</span></span><span class="jlbadges">' +
+        (g.sets || g.extras.length ? badge(g.sets ? 'green' : 'yellow', plSets(g.sets)) : badge('gray', 'None')) +
+        (g.active ? '' : badge('gray', 'Not active')) + '</span></button>';
+    }).join('');
+  }
+  $('plFind').addEventListener('input', plRender);
+  $('plFindClear').addEventListener('click', function () { $('plFind').value = ''; plRender(); $('plFind').focus(); });
+  segPick('plScope', function (v) { PL.scope = v; plRender(); });
+  $('plList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-pl]'); if (!b) return;
+    var g = PL.games.filter(function (x) { return x.key === b.getAttribute('data-pl'); })[0];
+    if (g) plOpen(g);
+  });
+  function plOpen(g) {
+    PL.cur = g; $('pgNote').value = ''; setMsg('pgMsg', '');
+    $('pgReason').innerHTML = opt('', 'Pick a reason…') + PL.reasons.map(function (r) { return opt(r); }).join('');
+    plMode('count');
+    $('pgHist').innerHTML = skel(2);
+    sheetOpen('plateSheet');
+    srv('plateGame', [g.key], function (d) { if (PL.cur && PL.cur.key === d.key) plDrawGame(d); },
+      function (e) { $('pgHist').innerHTML = ''; setMsg('pgMsg', errText(e), 'err'); });
+  }
+  function plDrawGame(d) {
+    PL.cur = d;
+    $('pgTitle').textContent = d.state + ' · ' + d.job;
+    $('pgNow').textContent = (d.text ? 'On hand: ' + d.text : 'No plates on hand.') + (d.counted ? ' Counted ' + d.counted + (d.countedBy ? ' by ' + d.countedBy : '') + '.' : ' Never counted.');
+    var typed = {};
+    Array.prototype.forEach.call($('pgRows').querySelectorAll('input[data-plate]'), function (el) { typed[el.getAttribute('data-plate')] = el.value; });
+    var rows = [{ plate: 'Full sets', count: d.sets }].concat(d.plates);
+    $('pgRows').innerHTML = rows.map(function (p, i) {
+      var name = i ? p.plate : 'Full sets';
+      return '<label for="pgx' + i + '"' + (p.gone ? ' class="gone"' : '') + '>' + esc(name) + (p.gone ? ' (no longer on this job)' : '') +
+        '<span class="now">' + p.count + ' on hand</span></label>' +
+        '<input id="pgx' + i + '" data-plate="' + esc(p.plate) + '" inputmode="numeric" autocomplete="off" maxlength="3" value="' + esc(typed[p.plate] || '') + '">';
+    }).join('');
+    $('pgHist').innerHTML = d.history && d.history.length ? d.history.map(function (h) {
+      var chg = h.event === 'Count' ? (h.change ? 'counted ' + h.onHand + ' (' + (h.change > 0 ? '+' : '') + h.change + ')' : 'counted ' + h.onHand + ', matched')
+        : h.event === 'Received' ? '+' + h.change + ', now ' + h.onHand : h.change + ', ' + h.onHand + ' left';
+      return '<div class="plhist"><div class="s muted">' + esc(h.at) + (h.by ? ' · ' + esc(h.by) : '') + '</div><div><b>' + esc(h.event) + '</b> ' +
+        esc(h.plate) + ': ' + esc(chg) + (h.reason ? ' · ' + esc(h.reason) : '') + (h.note ? ' · ' + esc(h.note) : '') + '</div></div>';
+    }).join('') : (d.history ? '<p class="muted" style="margin:0">Nothing recorded yet.</p>' : skel(2));
+  }
+  var PL_MODES = {
+    count: ['Type what is on the rack for each. Leave a box blank to skip it.', 'Save count'],
+    receive: ['How many came in. Leave the others blank.', 'Add to stock'],
+    remove: ['How many are being taken out of stock, and why.', 'Remove plates']
+  };
+  function plMode(m) {
+    PL.mode = m;
+    Array.prototype.forEach.call($('pgMode').children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === m); });
+    $('pgHint').textContent = PL_MODES[m][0];
+    $('pgSave').textContent = PL_MODES[m][1];
+    show('pgWhy', m === 'remove');
+    $('pgNoteLbl').textContent = m === 'remove' ? 'Note (required for Other)' : m === 'receive' ? 'Note (optional): supplier, new version…' : 'Note (optional)';
+    Array.prototype.forEach.call($('pgRows').querySelectorAll('input[data-plate]'), function (el) { el.value = ''; });
+    if (PL.cur) plDrawGame(PL.cur);
+    setMsg('pgMsg', '');
+  }
+  $('pgMode').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) plMode(b.getAttribute('data-v')); });
+  $('pgCancel').addEventListener('click', function () { sheetClose('plateSheet'); });
+  $('pgSave').addEventListener('click', function () {
+    var g = PL.cur; if (!g) return;
+    var counts = {}, n = 0, words = [];
+    Array.prototype.forEach.call($('pgRows').querySelectorAll('input[data-plate]'), function (el) {
+      var v = el.value.trim(); if (v === '') return;
+      counts[el.getAttribute('data-plate')] = v; n++;
+      words.push((el.getAttribute('data-plate') === 'Full sets' ? (v === '1' ? '1 full set' : v + ' full sets') : v + ' × ' + el.getAttribute('data-plate')));
+    });
+    if (!n) { setMsg('pgMsg', PL.mode === 'count' ? 'Type at least one count.' : 'Type how many plates.', 'err'); return; }
+    var reason = $('pgReason').value, note = $('pgNote').value.trim();
+    if (PL.mode === 'remove') {
+      if (!reason) { setMsg('pgMsg', 'Pick why the plates are being removed.', 'err'); $('pgReason').focus(); return; }
+      if (reason === 'Other' && !note) { setMsg('pgMsg', 'Type a note saying why.', 'err'); $('pgNote').focus(); return; }
+      if (!confirm('Remove ' + words.join(', ') + ' from ' + g.job + '?\nReason: ' + reason + (note ? ' · ' + note : ''))) return;
+    }
+    $('pgSave').disabled = true; setMsg('pgMsg', 'Saving…');
+    srv('plateMove', [g.key, PL.mode, counts, reason, note], function (d) {
+      $('pgSave').disabled = false; setMsg('pgMsg', '');
+      PL.games = PL.games.map(function (x) { return x.key === d.key ? d : x; });
+      plRender();
+      sheetClose('plateSheet');
+      setMsg('invMsg', d.job + ': ' + ({ count: 'count saved', receive: 'received ' + words.join(', '), remove: 'removed ' + words.join(', ') })[PL.mode] +
+        '. On hand: ' + (d.text || 'none') + '.', 'ok');
+    }, function (e) { $('pgSave').disabled = false; setMsg('pgMsg', errText(e), 'err'); });
+  });
+  $('plPrint').addEventListener('click', function () {
+    var list = plShown();
+    if (!list.length) { setMsg('invMsg', PL.games.length ? 'No games to print.' : 'The plate list is still loading. Try again in a moment.', 'err'); return; }
+    var q = $('plFind').value.trim(), sets = 0, singles = 0;
+    list.forEach(function (g) { sets += g.sets; g.extras.forEach(function (e) { singles += e.count; }); });
+    printOpen('Plate inventory', '<div class="wo-head"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products">' +
+      '<div class="wo-title"><div class="wo-big">PLATE INVENTORY</div><div class="wo-sm">' + (PL.scope === 'all' ? 'All games' : 'Active games') +
+      (q ? ' matching "' + esc(q) + '"' : '') + ' · printed ' + esc(new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })) + '</div></div></div>' +
+      '<p class="il-sub">' + list.length + (list.length === 1 ? ' game' : ' games') + ' · ' + plSets(sets) + ' · ' + singles + ' extra single plates</p>' +
+      '<table class="wo-t il-t"><thead><tr><th scope="col">State</th><th scope="col">Game</th><th scope="col">Full sets</th><th scope="col">Extra single plates</th><th scope="col">Last counted</th><th scope="col">Counted</th></tr></thead><tbody>' +
+      list.map(function (g) {
+        return '<tr><td>' + esc(g.state) + '</td><td><b>' + esc(g.job) + '</b></td><td>' + g.sets + '</td><td>' + (g.extras.length ? esc(plExtraText(g)) : '—') + '</td>' +
+          '<td>' + (g.counted ? esc(g.counted) : 'Never') + '</td><td style="min-width:70px"></td></tr>';
+      }).join('') + '</tbody></table>');
   });
   $('invTabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (b) { invTab(b.getAttribute('data-v')); window.scrollTo(0, 0); }
@@ -6474,7 +6642,7 @@
       if (j.state !== last) { html += '<h3 class="jlstate">' + esc(j.state) + '</h3>'; last = j.state; }
       html += '<button type="button" class="jlrow" data-jl="' + esc(j.key) + '"><span class="jlname"><span class="t">' + esc(j.job) + '</span>' +
         '<span class="s">' + (j.itemNo ? esc(j.itemNo) + ' · ' : '') + (j.lastRun ? 'Last run ' + esc(j.lastRun) : 'Not run yet') + ' · ' + j.inks + (j.inks === 1 ? ' ink' : ' inks') +
-        (j.plateSets === null || j.plateSets === undefined ? '' : ' · ' + j.plateSets + (j.plateSets === 1 ? ' plate set' : ' plate sets')) + '</span></span>' +
+        '</span></span>' +
         '<span class="jlbadges">' + (j.verified ? badge('ok', 'Verified') : badge('unv', 'Not verified')) +
         (j.active ? '' : badge('gray', 'Not active')) + badge(j.flag, j.runs ? 'Tracked ' + j.runs : 'Never tracked') + '</span></button>';
     });
@@ -6500,7 +6668,6 @@
       badge(d.flag, d.runs ? 'Tracked ' + d.runs + ' of ' + d.goalRuns : 'Never tracked') +
       (d.lastRun ? ' <span class="muted">Last run ' + esc(d.lastRun) + '</span>' : '');
     $('jlView').innerHTML = setupHtml(jlSetupJob(d));
-    plDraw(d);
     var anyRate = d.usage.some(function (u) { return u.per !== null; });
     $('jlUsage').innerHTML = anyRate ? '<p class="muted" style="margin-top:0">Average bottles per ' + fmt(d.orderSize, 0) +
       ' slips from counted runs (0 used counts as ¼), and bottles to have for that order including the startup bottle.</p>' +
@@ -6521,26 +6688,6 @@
       : '<p class="muted" style="margin:0">No changes recorded yet.</p>') +
       '<p class="muted" style="margin-bottom:0"><small>Saves here are recorded from version 2.056 on. Changes typed straight into the Sheet aren\'t recorded.</small></p>';
   }
-  /* 2.057 plates on hand: full sets + extras of single plates */
-  function plDraw(d) {
-    $('jlPlateNow').textContent = d.plateText ? 'Now: ' + d.plateText : 'No plates counted yet.';
-    $('plSets').value = d.plateSets || 0;
-    $('plExtras').innerHTML = d.plateList.map(function (p, i) {
-      return '<label for="plx' + i + '"' + (p.gone ? ' class="gone"' : '') + '>' + esc(p.plate) + (p.gone ? ' (no longer on this job)' : '') + '</label>' +
-        '<input id="plx' + i + '" data-plate="' + esc(p.plate) + '" inputmode="numeric" autocomplete="off" maxlength="3" value="' + (p.count || 0) + '">';
-    }).join('');
-  }
-  $('plSave').addEventListener('click', function () {
-    var d = JB.page; if (!d) return;
-    var extras = {};
-    Array.prototype.forEach.call($('plExtras').querySelectorAll('input[data-plate]'), function (el) { extras[el.getAttribute('data-plate')] = el.value.trim(); });
-    $('plSave').disabled = true; setMsg('mMsg', 'Saving…');
-    srv('plateSave', [d.key, $('plSets').value.trim(), extras], function (r) {
-      $('plSave').disabled = false;
-      jlPage(r);
-      setMsg('mMsg', 'Plates for ' + r.job + ': ' + (r.plateText || 'none') + '.', 'ok');
-    }, function (e) { $('plSave').disabled = false; mErr(e); });
-  });
   function jlSetupJob(d) {   // the setup sheet the operators see, from the editor's rows
     return { verified: d.verified, slipsPerPack: d.slipsPerPack, slipsPerBox: d.slipsPerBox, plateCount: d.plateText, plates: d.plates, proof: d.proof, setupNotes: d.setupNotes,
       inks: d.inks.map(function (k) { return { side: k.side, order: k.order === '' ? 999 : k.order, ink: k.ink, color: k.color, anilox: k.anilox, notes: k.notes }; }) };
