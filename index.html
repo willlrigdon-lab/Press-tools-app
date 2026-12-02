@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.027", KEY = "pt-site-reloaded";
+    var BUILT = "3.028", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -402,6 +402,8 @@
     .plgrid .now { display: block; font-size: 13px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: normal; }
     .plhist { padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); font-size: 14px; }
     .plhist:first-child { border-top: 0; }
+    .pgkeep { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+    .pgkeep #pgKeepSave { margin-top: 8px; }
     table.setup.jlusage { table-layout: auto; }
     table.setup.jlusage th { width: auto; }
     table.setup.jlusage td:first-child { overflow-wrap: normal; min-width: 7.5em; }
@@ -1388,7 +1390,7 @@
     <div class="card hidden" id="plCard" data-tab="plates">
       <div class="cardhead">
         <h2>Plates on hand</h2>
-        <div class="seg small" id="plScope"><button data-v="active" class="on">Active games</button><button data-v="all">All games</button></div>
+        <div class="seg small" id="plScope"><button data-v="active" class="on">Active games</button><button data-v="all">All games</button><button data-v="order">To order<span class="cnt soft" id="plOrderN"></span></button></div>
       </div>
       <p class="muted" style="margin-top:4px">Full sets plus extra single plates for each game. Tap a game to count, receive or remove plates.</p>
       <div class="findbar">
@@ -2161,6 +2163,7 @@
     <div class="sheet-card">
       <h2 id="pgTitle"></h2>
       <p id="pgNow" class="muted" style="margin-top:0"></p>
+      <div id="pgKeep"></div>
       <div class="seg" id="pgMode"><button type="button" data-v="count" class="on">Count</button><button type="button" data-v="receive">Received</button><button type="button" data-v="remove">Remove</button></div>
       <p id="pgHint" class="muted" style="margin:10px 0 6px"></p>
       <div id="pgRows" class="plgrid"></div>
@@ -2279,9 +2282,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.027';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.028';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.028', '12/2/2026', 'Plates: keep in stock and ordering, like ink. Managers set Keep at least (full sets) on each game (0 for every game to start) and tick Ordered; a game below its keep shows Low or Out, the new To order filter lists them, receiving full sets clears Ordered, and short games show in the Monday ink email.'],
     ['3.027', '12/2/2026', 'Plates are now inventory: Inventory → Plates lists every game\'s full sets and extra single plates. Tap a game to count, mark plates received, or remove plates with a reason (worn out, damaged, replaced…); each change is kept in the game\'s history. Print makes a plate list with a column to count on paper. Plate counts are no longer edited in the Job library.'],
     ['3.026', '12/2/2026', 'Saved signatures: people with a signature on file (Will, John, Glenn) get a Sign with my saved signature button when signing an SOP or best practice guide and on the time off form.'],
     ['3.025', '12/2/2026', 'Time off: the email to John and Glenn and the list waiting for a decision now always say who else is already off on those days (or that no one is), and list other requests for those days that aren\'t decided yet.'],
@@ -4896,7 +4900,7 @@
   function plShown() {
     var q = $('plFind').value.trim().toLowerCase();
     return PL.games.filter(function (g) {
-      return (PL.scope === 'all' || g.active) && (!q || (g.state + ' ' + g.job).toLowerCase().indexOf(q) !== -1);
+      return (PL.scope === 'all' || (PL.scope === 'order' ? g.status !== 'OK' : g.active)) && (!q || (g.state + ' ' + g.job).toLowerCase().indexOf(q) !== -1);
     });
   }
   function plSets(n) { return n + (n === 1 ? ' full set' : ' full sets'); }
@@ -4904,21 +4908,26 @@
   function plRender() {
     var list = plShown(), q = $('plFind').value.trim();
     show('plFindClear', !!q);
+    var short = PL.games.filter(function (g) { return g.status !== 'OK' && !g.ordered; }).length;
+    $('plOrderN').textContent = short ? short : '';
     var sets = 0, singles = 0;
     list.forEach(function (g) { sets += g.sets; g.extras.forEach(function (e) { singles += e.count; }); });
     $('plTotals').textContent = list.length ? list.length + (list.length === 1 ? ' game' : ' games') + ' · ' + plSets(sets) + ' · ' +
-      singles + (singles === 1 ? ' extra single plate' : ' extra single plates') : '';
+      singles + (singles === 1 ? ' extra single plate' : ' extra single plates') + (short ? ' · ' + short + ' to order' : '') : '';
     if (!list.length) {
-      $('plList').innerHTML = '<p class="muted">' + (q ? 'No game matches "' + esc(q) + '"' + (PL.scope === 'all' ? '.' : ' in active games. Try "All games".') : 'No games to show.') + '</p>';
+      $('plList').innerHTML = '<p class="muted">' + (q ? 'No game matches "' + esc(q) + '"' + (PL.scope === 'active' ? ' in active games. Try "All games".' : '.') :
+        PL.scope === 'order' ? 'No game is below its Keep at least. Managers set it on each game (0 = no minimum).' : 'No games to show.') + '</p>';
       return;
     }
     var last = '';
     $('plList').innerHTML = list.map(function (g) {
       var head = g.state !== last ? '<h3 class="jlstate">' + esc(g.state) + '</h3>' : ''; last = g.state;
-      var sub = (g.extras.length ? 'Extra ' + esc(plExtraText(g)) + ' · ' : '') + (g.counted ? 'counted ' + esc(g.counted) : '<b>never counted</b>');
+      var sub = (g.extras.length ? 'Extra ' + esc(plExtraText(g)) + ' · ' : '') + (g.keep ? 'keep ' + g.keep + ' · ' : '') + (g.counted ? 'counted ' + esc(g.counted) : '<b>never counted</b>');
       return head + '<button type="button" class="jlrow" data-pl="' + esc(g.key) + '"><span class="jlname"><span class="t">' + esc(g.job) + '</span>' +
         '<span class="s">' + sub + '</span></span><span class="jlbadges">' +
-        (g.sets || g.extras.length ? badge(g.sets ? 'green' : 'yellow', plSets(g.sets)) : badge('gray', 'None')) +
+        (g.status !== 'OK' ? badge(STOCK_BADGE[g.status], g.status === 'Low' ? 'Low · ' + plSets(g.sets) : 'Out') :
+          g.sets || g.extras.length ? badge(g.sets ? 'green' : 'yellow', plSets(g.sets)) : badge('gray', 'None')) +
+        (g.ordered ? badge('blue', 'Ordered ' + g.ordered.replace(/\/\d{4}$/, '')) : '') +
         (g.active ? '' : badge('gray', 'Not active')) + '</span></button>';
     }).join('');
   }
@@ -4942,7 +4951,8 @@
   function plDrawGame(d) {
     PL.cur = d;
     $('pgTitle').textContent = d.state + ' · ' + d.job;
-    $('pgNow').textContent = (d.text ? 'On hand: ' + d.text : 'No plates on hand.') + (d.counted ? ' Counted ' + d.counted + (d.countedBy ? ' by ' + d.countedBy : '') + '.' : ' Never counted.');
+    $('pgNow').textContent = (d.text ? 'On hand: ' + d.text + '.' : 'No plates on hand.') + (d.counted ? ' Counted ' + d.counted + (d.countedBy ? ' by ' + d.countedBy : '') + '.' : ' Never counted.');
+    plDrawKeep(d);
     var typed = {};
     Array.prototype.forEach.call($('pgRows').querySelectorAll('input[data-plate]'), function (el) { typed[el.getAttribute('data-plate')] = el.value; });
     var rows = [{ plate: 'Full sets', count: d.sets }].concat(d.plates);
@@ -4959,6 +4969,43 @@
         esc(h.plate) + ': ' + esc(chg) + (h.reason ? ' · ' + esc(h.reason) : '') + (h.note ? ' · ' + esc(h.note) : '') + '</div></div>';
     }).join('') : (d.history ? '<p class="muted" style="margin:0">Nothing recorded yet.</p>' : skel(2));
   }
+
+  /* 3.028 keep at least (full sets) and Ordered, like ink: managers change them; everyone sees them */
+  function plDrawKeep(d) {
+    var st = d.status !== 'OK' ? ' ' + badge(STOCK_BADGE[d.status], d.status === 'Out' ? 'Out' : 'Below keep') : '';
+    var ord = d.ordered ? 'Ordered ' + d.ordered + (d.orderedBy ? ' by ' + d.orderedBy : '') : '';
+    if (A.level < 2) {
+      $('pgKeep').innerHTML = d.keep || d.ordered ? '<p class="muted" style="margin:0 0 10px">' + (d.keep ? 'Keep at least ' + plSets(d.keep) + '.' : '') + st +
+        (ord ? ' ' + badge('blue', ord) : '') + '</p>' : '';
+      return;
+    }
+    var typed = $('pgKeepN') && document.activeElement === $('pgKeepN') ? $('pgKeepN').value : null;
+    $('pgKeep').innerHTML = '<div class="pgkeep"><div class="plgrid"><label for="pgKeepN">Keep at least (full sets)' + st +
+      '<span class="now">Below this shows as Low on the list and in the Monday ink email. 0 = no minimum.</span></label>' +
+      '<input id="pgKeepN" inputmode="numeric" autocomplete="off" maxlength="3" value="' + esc(typed !== null ? typed : String(d.keep || 0)) + '"></div>' +
+      '<button id="pgKeepSave" type="button" class="wide">Save keep</button>' +
+      '<label class="check" style="margin:10px 0 0"><input type="checkbox" id="pgOrdered"' + (d.ordered ? ' checked' : '') + '> Ordered' +
+      (ord ? ' <span class="muted">(' + esc(ord.replace(/^Ordered /, '')) + ')</span>' : ' <span class="muted">(tick when plates are ordered)</span>') + '</label></div>';
+    if (typed !== null) $('pgKeepN').focus();
+  }
+  function plGameSaved(d, msg) {
+    PL.games = PL.games.map(function (x) { return x.key === d.key ? d : x; });
+    plRender(); plDrawGame(d); setMsg('pgMsg', msg, 'ok');
+  }
+  $('pgKeep').addEventListener('click', function (e) {
+    if (!e.target.closest('#pgKeepSave') || !PL.cur) return;
+    var b = $('pgKeepSave'), g = PL.cur; b.disabled = true; setMsg('pgMsg', 'Saving…');
+    srv('plateSetKeep', [g.key, $('pgKeepN').value.trim()], function (d) {
+      b.disabled = false; plGameSaved(d, d.keep ? 'Keep at least ' + plSets(d.keep) + ' for ' + d.job + '.' : 'No minimum for ' + d.job + '.');
+    }, function (err) { b.disabled = false; setMsg('pgMsg', errText(err), 'err'); });
+  });
+  $('pgKeep').addEventListener('change', function (e) {
+    if (e.target.id !== 'pgOrdered' || !PL.cur) return;
+    var box = e.target, g = PL.cur; box.disabled = true;
+    srv('plateSetOrdered', [g.key, box.checked], function (d) {
+      plGameSaved(d, d.ordered ? 'Plates for ' + d.job + ' marked ordered. Receiving full sets clears it.' : 'Ordered mark cleared for ' + d.job + '.');
+    }, function (err) { box.disabled = false; box.checked = !box.checked; setMsg('pgMsg', errText(err), 'err'); });
+  });
   var PL_MODES = {
     count: ['Type what is on the rack for each. Leave a box blank to skip it.', 'Save count'],
     receive: ['How many came in. Leave the others blank.', 'Add to stock'],
@@ -5008,12 +5055,13 @@
     var q = $('plFind').value.trim(), sets = 0, singles = 0;
     list.forEach(function (g) { sets += g.sets; g.extras.forEach(function (e) { singles += e.count; }); });
     printOpen('Plate inventory', '<div class="wo-head"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products">' +
-      '<div class="wo-title"><div class="wo-big">PLATE INVENTORY</div><div class="wo-sm">' + (PL.scope === 'all' ? 'All games' : 'Active games') +
+      '<div class="wo-title"><div class="wo-big">PLATE INVENTORY</div><div class="wo-sm">' + ({ all: 'All games', order: 'Games to order', active: 'Active games' })[PL.scope] +
       (q ? ' matching "' + esc(q) + '"' : '') + ' · printed ' + esc(new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })) + '</div></div></div>' +
       '<p class="il-sub">' + list.length + (list.length === 1 ? ' game' : ' games') + ' · ' + plSets(sets) + ' · ' + singles + ' extra single plates</p>' +
-      '<table class="wo-t il-t"><thead><tr><th scope="col">State</th><th scope="col">Game</th><th scope="col">Full sets</th><th scope="col">Extra single plates</th><th scope="col">Last counted</th><th scope="col">Counted</th></tr></thead><tbody>' +
+      '<table class="wo-t il-t"><thead><tr><th scope="col">State</th><th scope="col">Game</th><th scope="col">Full sets</th><th scope="col">Keep</th><th scope="col">Extra single plates</th><th scope="col">Last counted</th><th scope="col">Counted</th></tr></thead><tbody>' +
       list.map(function (g) {
-        return '<tr><td>' + esc(g.state) + '</td><td><b>' + esc(g.job) + '</b></td><td>' + g.sets + '</td><td>' + (g.extras.length ? esc(plExtraText(g)) : '—') + '</td>' +
+        return '<tr><td>' + esc(g.state) + '</td><td><b>' + esc(g.job) + '</b></td><td>' + g.sets + (g.status !== 'OK' ? ' <span class="wo-out">' + esc(g.status) + '</span>' : '') +
+          (g.ordered ? ' <span class="wo-sm">ordered ' + esc(g.ordered.replace(/\/\d{4}$/, '')) + '</span>' : '') + '</td><td>' + (g.keep || '—') + '</td><td>' + (g.extras.length ? esc(plExtraText(g)) : '—') + '</td>' +
           '<td>' + (g.counted ? esc(g.counted) : 'Never') + '</td><td style="min-width:70px"></td></tr>';
       }).join('') + '</tbody></table>');
   });
