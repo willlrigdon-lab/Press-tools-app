@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.024", KEY = "pt-site-reloaded";
+    var BUILT = "3.025", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2235,9 +2235,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.024';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.025';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.025', '12/2/2026', 'Time off: the email to John and Glenn and the list waiting for a decision now always say who else is already off on those days (or that no one is), and list other requests for those days that aren\'t decided yet.'],
     ['3.024', '12/2/2026', 'Time off requests: the Time off button (was Days off) now opens the company\'s Time-Off Request Form. Pick the reason, full days or part of a day (like leaving at 12), and sign with your finger. John and Glenn get the filled-in form by email right away and approve or deny it in Manage → Crew → Time off; approved time off shows on the crew calendar. Manage also has a time off report by person, dates and reason, with totals.'],
     ['3.023', '12/1/2026', 'Press board: "finishes about" now counts only shop hours (5 AM to 3:30 PM, Monday to Thursday, from Settings) and skips shop-closed days, so a job that runs past 3:30 shows the next work morning instead of 10 PM. The pace also leaves out time after the shift ends.'],
     ['3.022', '12/1/2026', 'Shift reports: each shop day\'s whole-shop report now saves itself about 30 minutes after the day ends (5:30 AM), marked "Automatic (end of day)". Days with nothing logged are skipped. A manager can still save a copy with notes any time.'],
@@ -6716,8 +6717,12 @@
     if (x.shortNotice) f.push('Short notice: asked ' + x.notice + (x.notice === 1 ? ' day' : ' days') + ' ahead');
     if (x.hr) f.push(x.hr);
     if (x.filedBy) f.push('Filed by ' + x.filedBy);
-    if (withOverlap && x.overlap && x.overlap.length) f.push('Also off or asking: ' + x.overlap.join(', '));
-    return f.length ? '<p class="toflags">' + f.map(esc).join(' · ') + '</p>' : '';
+    var others = '';
+    if (withOverlap && x.othersOff) {   // 3.025: always say who else is off then, or that no one is
+      others = '<div class="s">' + (x.othersOff.length ? 'Already off: ' + esc(x.othersOff.join('; ')) : 'No one else is off then.') + '</div>' +
+        (x.othersAsking.length ? '<div class="s">Asked for, not decided: ' + esc(x.othersAsking.join('; ')) + '</div>' : '');
+    }
+    return others + (f.length ? '<p class="toflags">' + f.map(esc).join(' · ') + '</p>' : '');
   }
   function toReasonText(x) { return x.reason === 'Other' && x.other ? 'Other: ' + x.other : x.reason; }
   function toLoad() { srv('timeOffMine', [], toShow, function (e) { setMsg('doMsg', errText(e), 'err'); }); }
