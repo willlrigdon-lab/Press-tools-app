@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.028", KEY = "pt-site-reloaded";
+    var BUILT = "3.029", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1720,6 +1720,8 @@
         <div class="jbinfo">
           <label for="jbItem">Item # (NetSuite)</label>
           <input id="jbItem" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="e.g. IN-9003-03A">
+          <label for="jbMain">Main front red (ink ordering before a game is run)</label>
+          <select id="jbMain"></select>
           <label for="jbPack">Slips per pack</label>
           <input id="jbPack" inputmode="numeric" autocomplete="off" placeholder="e.g. 2,500">
           <label for="jbBox">Slips per box</label>
@@ -2282,9 +2284,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.028';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.029';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.029', '12/3/2026', 'Ink ordering for games not run yet: an ink with no counted runs on a game now counts a default per 500K slips. The main front red and each back plate count 1 bottle; every other ink counts ½ (black line, second reds like Warm Red, magenta, CMYK). Magenta never counts as the red. The app picks the main red (the front ink that matches the back plate, else the red); change it, or set None for games with no main color like Money Dots, in Job library → Edit. Ink needed and the Job library use it.'],
     ['3.028', '12/2/2026', 'Plates: keep in stock and ordering, like ink. Managers set Keep at least (full sets) on each game (0 for every game to start) and tick Ordered; a game below its keep shows Low or Out, the new To order filter lists them, receiving full sets clears Ordered, and short games show in the Monday ink email.'],
     ['3.027', '12/2/2026', 'Plates are now inventory: Inventory → Plates lists every game\'s full sets and extra single plates. Tap a game to count, mark plates received, or remove plates with a reason (worn out, damaged, replaced…); each change is kept in the game\'s history. Print makes a plate list with a column to count on paper. Plate counts are no longer edited in the Job library.'],
     ['3.026', '12/2/2026', 'Saved signatures: people with a signature on file (Will, John, Glenn) get a Sign with my saved signature button when signing an SOP or best practice guide and on the time off form.'],
@@ -5805,7 +5808,8 @@
           '</td><td class="n" data-l="Have">' + nb(x.onHand) + lbCell(x.onHand) + '</td><td class="n" data-l="Keep">' + nb(x.min) + lbCell(x.min) +
           '</td><td class="n" data-l="Order"><b>' + x.toOrder + '</b>' + lbCell(x.toOrder) + '</td><td>' + ordBox(x) + '</td></tr>';
       }).join('') + '</table>' +
-      (notes ? '<p class="muted">* no tracked runs yet for this ink: only the startup bottle is counted. ~ estimated from this ink on other jobs.</p>' : '') +
+      (notes ? '<p class="muted">* not on the Jobs tab setup: only the startup bottle is counted. ~ a job with no counted runs for this ink yet: the default is used (main front red and back plates ' +
+        String(+Number(d.defMain).toFixed(2)) + ' bottle per ' + fmt(d.orderSize / 1000, 0) + 'K, other inks ' + String(+Number(d.defOther).toFixed(2)) + '), plus the startup bottle. Job library shows which ink is the main red.</p>' : '') +
       '<h3>Jobs included</h3>' + d.jobs.map(function (j) {
         return '<div class="s">' + esc(j.jobKey) + ' · ' + (j.type === 'Stock' ? 'for stock · ' : '') + fmt(j.slips, 0) + ' slips' +
           (j.openEnded ? ' (open-ended, estimated)' : '') + ' ' + badge(j.flag, FLAG_TEXT[j.flag]) + '</div>';
@@ -6716,15 +6720,19 @@
       badge(d.flag, d.runs ? 'Tracked ' + d.runs + ' of ' + d.goalRuns : 'Never tracked') +
       (d.lastRun ? ' <span class="muted">Last run ' + esc(d.lastRun) + '</span>' : '');
     $('jlView').innerHTML = setupHtml(jlSetupJob(d));
-    var anyRate = d.usage.some(function (u) { return u.per !== null; });
-    $('jlUsage').innerHTML = anyRate ? '<p class="muted" style="margin-top:0">Average bottles per ' + fmt(d.orderSize, 0) +
-      ' slips from counted runs (0 used counts as ¼), and bottles to have for that order including the startup bottle.</p>' +
-      '<div class="tablewrap"><table class="setup jlusage"><tr><th>Ink</th><th class="n">Per ' + fmt(d.orderSize / 1000, 0) + 'K</th><th class="n">Order</th><th class="n">Runs</th></tr>' +
+    var anyDef = d.usage.some(function (u) { return u.def; }), k5 = fmt(d.orderSize / 1000, 0) + 'K';
+    var DEF_WHY = { main: 'Default · main red', back: 'Default · back', other: 'Default' };   // 3.029
+    $('jlUsage').innerHTML = (d.usage.length ? '<p class="muted" style="margin-top:0">Average bottles per ' + fmt(d.orderSize, 0) +
+      ' slips from counted runs (0 used counts as ¼), and bottles to have for that order including the startup bottle.' +
+      (anyDef ? ' An ink with no counted runs on this game uses the default: main front red and back plates ' + String(+Number(d.defMain).toFixed(2)) + ' per ' + k5 + ', other inks ' + String(+Number(d.defOther).toFixed(2)) + '.' : '') + '</p>' +
+      (anyDef ? '<p style="margin-top:0">Main front red: <b>' + (d.mainFront ? esc(d.mainFront) : 'none') + '</b> <span class="muted">(' +
+        (d.mainHow === 'set' ? 'set in Edit' : d.mainHow === 'none' ? 'set to None in Edit: no main color' : 'picked automatically; change it in Edit') + ')</span></p>' : '') +
+      '<div class="tablewrap"><table class="setup jlusage"><tr><th>Ink</th><th class="n">Per ' + k5 + '</th><th class="n">Order</th><th class="n">Runs</th></tr>' +
       d.usage.map(function (u) {
         return '<tr><td><b>' + esc(u.ink) + '</b><div class="muted">' + esc(u.side) + '</div></td><td class="n">' + (u.per === null ? '–' : fmt(u.per, 2)) +
-          '</td><td class="n">' + (u.order === null ? '–' : u.order) + '</td><td class="n">' + (u.runs ? u.kept + (u.kept !== u.runs ? ' of ' + u.runs : '') : '–') + '</td></tr>';
-      }).join('') + '</table></div>'
-      : '<p class="muted" style="margin:0">No counted runs yet. A run counts once it ends with enough slips (Setting "Min slips to count").</p>';
+          '</td><td class="n">' + (u.order === null ? '–' : u.order) + '</td><td class="n">' + (u.runs ? u.kept + (u.kept !== u.runs ? ' of ' + u.runs : '') : u.def ? '<span class="muted">' + DEF_WHY[u.def] + '</span>' : '–') + '</td></tr>';
+      }).join('') + '</table></div>' : '') +
+      (d.runs ? '' : '<p class="muted" style="margin-bottom:0">No counted runs yet. A run counts once it ends with enough slips (Setting "Min slips to count").</p>');
     $('jlOrders').innerHTML = d.orders.length ? d.orders.map(function (o) {
       return '<div class="item"><div><div class="t">' + esc(o.type) + (o.slips ? ' · ' + fmt(o.slips, 0) + ' slips' : '') + '</div><div class="s">' +
         [o.press, o.operator, o.due ? 'due ' + o.due : '', o.shipped ? o.status.toLowerCase() + ' ' + o.shipped : ''].filter(Boolean).map(esc).join(' · ') +
@@ -6765,10 +6773,24 @@
     $('jbPack').value = d.slipsPerPack ? fmt(d.slipsPerPack, 0) : '';
     $('jbBox').value = d.slipsPerBox ? fmt(d.slipsPerBox, 0) : '';
     $('jbItem').value = d.itemNo || '';
+    JB.main = d.mainInk || ''; $('jbMain').replaceChildren(); jbMainFill();
     $('jbPlates').value = d.plates || ''; $('jbProof').value = d.proof || ''; $('jbNotes').value = d.setupNotes || '';
     window.scrollTo(0, 0);
     if (JB.isNew) { $('jbName').value = ''; $('jbName').focus(); }
   }
+  /* 3.029: main front red for the untested-job default (Automatic, None, or one of the front inks typed above) */
+  function jbMainFill() {
+    var cur = $('jbMain').options.length ? $('jbMain').value : JB.main, seen = {}, inks = [];
+    Array.prototype.forEach.call($('jbRows').querySelectorAll('.jrow'), function (row) {
+      var ink = row.querySelector('[data-f="ink"]').value.trim();
+      if (ink && row.querySelector('[data-f="side"]').value === 'Front' && !seen[ink.toLowerCase()]) { seen[ink.toLowerCase()] = 1; inks.push(ink); }
+    });
+    if (cur && cur !== 'None' && !seen[cur.toLowerCase()]) cur = '';
+    $('jbMain').innerHTML = opt('', 'Automatic', !cur) + opt('None', 'None (no main color, all ½)', cur === 'None') +
+      inks.map(function (i) { return opt(i, i, cur.toLowerCase() === i.toLowerCase()); }).join('');
+  }
+  $('jbMain').addEventListener('focus', jbMainFill);
+  $('jbMain').addEventListener('pointerdown', jbMainFill);
   $('jbNew').addEventListener('click', function () {
     if (!$('jbState').value) { setMsg('mMsg', 'Pick the state first.', 'err'); return; }
     JB.cur = '';
@@ -6802,7 +6824,7 @@
     var job = JB.isNew ? $('jbName').value.trim() : JB.job;
     var state = JB.isNew ? $('jbState').value : JB.page.state;
     var payload = { state: state, job: job, isNew: JB.isNew, verified: $('jbVerified').checked, inks: inks,
-      itemNo: $('jbItem').value.trim(), slipsPerPack: $('jbPack').value.trim(), slipsPerBox: $('jbBox').value.trim(), plates: $('jbPlates').value.trim(), proof: $('jbProof').value.trim(), setupNotes: $('jbNotes').value.trim() };
+      itemNo: $('jbItem').value.trim(), mainInk: $('jbMain').value, slipsPerPack: $('jbPack').value.trim(), slipsPerBox: $('jbBox').value.trim(), plates: $('jbPlates').value.trim(), proof: $('jbProof').value.trim(), setupNotes: $('jbNotes').value.trim() };
     $('jbSave').disabled = true; setMsg('mMsg', 'Saving…');
     srv('jobSave', [payload], function (d) {
       $('jbSave').disabled = false;
