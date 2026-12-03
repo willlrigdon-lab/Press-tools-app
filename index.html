@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.030", KEY = "pt-site-reloaded";
+    var BUILT = "3.031", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -390,6 +390,7 @@
     .pbstat .l { font-size: 13px; color: var(--muted); }
     .pbcard .now { font-size: 20px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
     .pbprog, .pbpace, .pbcrew { margin-top: 8px; }
+    .pbdone { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
     .seg.seg-wrap { display: grid; grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 8px; }
     .seg.seg-wrap button { white-space: normal; min-height: 48px; border-radius: 12px; }
     .seg.cuseg { margin-top: 6px; }
@@ -2284,9 +2285,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.030';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.031';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.031', '12/3/2026', 'Press board: a job marked finished stays on its press for a day, showing what it printed (e.g. 1,100,000 of 1,100,000), so the board doesn\'t look short after the operator leaves. Fixed: cancelling a leftover ink run now clears it from the job card right away (it still showed End / Cancel it, and cancelling again gave an error).'],
     ['3.030', '12/3/2026', 'Ink ordering for games not run yet, checked against the runs logged so far: the main front red now counts 1½ bottles per 500K (it was 1). Back plates stay at 1 and other inks at ½, which matched.'],
     ['3.029', '12/3/2026', 'Ink ordering for games not run yet: an ink with no counted runs on a game now counts a default per 500K slips. The main front red and each back plate count 1 bottle; every other ink counts ½ (black line, second reds like Warm Red, magenta, CMYK). Magenta never counts as the red. The app picks the main red (the front ink that matches the back plate, else the red); change it, or set None for games with no main color like Money Dots, in Job library → Edit. Ink needed and the Job library use it.'],
     ['3.028', '12/2/2026', 'Plates: keep in stock and ordering, like ink. Managers set Keep at least (full sets) on each game (0 for every game to start) and tick Ordered; a game below its keep shows Low or Out, the new To order filter lists them, receiving full sets clears Ordered, and short games show in the Monday ink email.'],
@@ -3925,10 +3927,17 @@
 
   /* cancel */
   $('cancelRun').addEventListener('click', function () {
+    if (!S.run) { if (S.assigned) S.assigned.staleRun = null; renderAssign(); return; }   // 3.031: already gone
     if (waitForQueue()) return;
     if (!confirm('Cancel this run? Use this only if it was started by mistake.')) return;
     msg('Cancelling…');
-    call('inkCancelRun', [S.run.runId], function () { S.run = null; msg('Run cancelled.', 'ok'); route(); });
+    var id = S.run.runId;
+    call('inkCancelRun', [id], function () {
+      S.run = null;
+      // 3.031: a cancelled leftover run is gone from the job card too (it still showed End / Cancel it, and cancelling again failed)
+      if (S.assigned && S.assigned.staleRun && S.assigned.staleRun.runId === id) S.assigned.staleRun = null;
+      msg('Run cancelled.', 'ok'); route();
+    });
   });
 
   /* ----- end ----- */
@@ -5876,7 +5885,12 @@
     $('pbList').innerHTML = d.presses.map(function (p) {
       var j = p.job, h = '<div class="card pbcard"><div class="cardhead"><h2>' + esc(p.press) + '</h2>' +
         (j && j.job ? '<button type="button" class="pbhist" data-st="' + esc(j.state) + '" data-jb="' + esc(j.job) + '">Job history</button>' : '') + '</div>';
-      if (!j) h += '<p class="muted" style="margin:0">Nothing assigned.</p>';
+      (p.finished || []).forEach(function (f) {   // 3.031: finished in the last day
+        h += '<div class="pbdone">' + badge('green', 'Finished') + ' <b>' + esc(f.job) + '</b>' + (f.state ? ' <span class="muted">· ' + esc(f.state) + '</span>' : '') +
+          '<div>' + (f.sent !== null && f.sent !== undefined ? '<b>' + fmt(f.sent, 0) + '</b>' + (f.ordered ? ' of ' + fmt(f.ordered, 0) : '') + ' printed' : 'Printed') +
+          ' <span class="muted">· ' + esc(f.at) + (f.by ? ' by ' + esc(f.by) : '') + '</span></div></div>';
+      });
+      if (!j) h += '<p class="muted" style="margin:0">Nothing assigned' + ((p.finished || []).length ? ' after this.' : '.') + '</p>';
       else {
         h += '<div class="now">' + esc(j.job || j.note) + (j.job ? ' <span class="muted">· ' + esc(j.state) + '</span>' : '') + '</div>' +
           '<div class="muted">' + [j.type, j.due ? 'due ' + j.due : ''].filter(Boolean).map(esc).join(' · ') + '</div>';
