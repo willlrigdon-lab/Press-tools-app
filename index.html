@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.029", KEY = "pt-site-reloaded";
+    var BUILT = "3.030", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2284,9 +2284,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.029';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.030';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.030', '12/3/2026', 'Ink ordering for games not run yet, checked against the runs logged so far: the main front red now counts 1½ bottles per 500K (it was 1). Back plates stay at 1 and other inks at ½, which matched.'],
     ['3.029', '12/3/2026', 'Ink ordering for games not run yet: an ink with no counted runs on a game now counts a default per 500K slips. The main front red and each back plate count 1 bottle; every other ink counts ½ (black line, second reds like Warm Red, magenta, CMYK). Magenta never counts as the red. The app picks the main red (the front ink that matches the back plate, else the red); change it, or set None for games with no main color like Money Dots, in Job library → Edit. Ink needed and the Job library use it.'],
     ['3.028', '12/2/2026', 'Plates: keep in stock and ordering, like ink. Managers set Keep at least (full sets) on each game (0 for every game to start) and tick Ordered; a game below its keep shows Low or Out, the new To order filter lists them, receiving full sets clears Ordered, and short games show in the Monday ink email.'],
     ['3.027', '12/2/2026', 'Plates are now inventory: Inventory → Plates lists every game\'s full sets and extra single plates. Tap a game to count, mark plates received, or remove plates with a reason (worn out, damaged, replaced…); each change is kept in the game\'s history. Print makes a plate list with a column to count on paper. Plate counts are no longer edited in the Job library.'],
@@ -5808,8 +5809,8 @@
           '</td><td class="n" data-l="Have">' + nb(x.onHand) + lbCell(x.onHand) + '</td><td class="n" data-l="Keep">' + nb(x.min) + lbCell(x.min) +
           '</td><td class="n" data-l="Order"><b>' + x.toOrder + '</b>' + lbCell(x.toOrder) + '</td><td>' + ordBox(x) + '</td></tr>';
       }).join('') + '</table>' +
-      (notes ? '<p class="muted">* not on the Jobs tab setup: only the startup bottle is counted. ~ a job with no counted runs for this ink yet: the default is used (main front red and back plates ' +
-        String(+Number(d.defMain).toFixed(2)) + ' bottle per ' + fmt(d.orderSize / 1000, 0) + 'K, other inks ' + String(+Number(d.defOther).toFixed(2)) + '), plus the startup bottle. Job library shows which ink is the main red.</p>' : '') +
+      (notes ? '<p class="muted">* not on the Jobs tab setup: only the startup bottle is counted. ~ a job with no counted runs for this ink yet: the default is used (per ' + fmt(d.orderSize / 1000, 0) + 'K: main front red ' +
+        String(+Number(d.defMain).toFixed(2)) + ' bottles, each back plate ' + String(+Number(d.defBack).toFixed(2)) + ', other inks ' + String(+Number(d.defOther).toFixed(2)) + '), plus the startup bottle. Job library shows which ink is the main red.</p>' : '') +
       '<h3>Jobs included</h3>' + d.jobs.map(function (j) {
         return '<div class="s">' + esc(j.jobKey) + ' · ' + (j.type === 'Stock' ? 'for stock · ' : '') + fmt(j.slips, 0) + ' slips' +
           (j.openEnded ? ' (open-ended, estimated)' : '') + ' ' + badge(j.flag, FLAG_TEXT[j.flag]) + '</div>';
@@ -6724,7 +6725,7 @@
     var DEF_WHY = { main: 'Default · main red', back: 'Default · back', other: 'Default' };   // 3.029
     $('jlUsage').innerHTML = (d.usage.length ? '<p class="muted" style="margin-top:0">Average bottles per ' + fmt(d.orderSize, 0) +
       ' slips from counted runs (0 used counts as ¼), and bottles to have for that order including the startup bottle.' +
-      (anyDef ? ' An ink with no counted runs on this game uses the default: main front red and back plates ' + String(+Number(d.defMain).toFixed(2)) + ' per ' + k5 + ', other inks ' + String(+Number(d.defOther).toFixed(2)) + '.' : '') + '</p>' +
+      (anyDef ? ' An ink with no counted runs on this game uses the default per ' + k5 + ': main front red ' + String(+Number(d.defMain).toFixed(2)) + ', each back plate ' + String(+Number(d.defBack).toFixed(2)) + ', other inks ' + String(+Number(d.defOther).toFixed(2)) + '.' : '') + '</p>' +
       (anyDef ? '<p style="margin-top:0">Main front red: <b>' + (d.mainFront ? esc(d.mainFront) : 'none') + '</b> <span class="muted">(' +
         (d.mainHow === 'set' ? 'set in Edit' : d.mainHow === 'none' ? 'set to None in Edit: no main color' : 'picked automatically; change it in Edit') + ')</span></p>' : '') +
       '<div class="tablewrap"><table class="setup jlusage"><tr><th>Ink</th><th class="n">Per ' + k5 + '</th><th class="n">Order</th><th class="n">Runs</th></tr>' +
