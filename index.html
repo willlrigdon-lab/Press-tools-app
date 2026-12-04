@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.032", KEY = "pt-site-reloaded";
+    var BUILT = "3.033", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2285,9 +2285,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.032';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.033';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.033', '12/4/2026', 'The job card on the operator screen now has a progress bar under "Sent out", like the press board, with how many slips are left to go.'],
     ['3.032', '12/3/2026', 'SOP sign-offs: maintenance (Taylor, Cody), Operations and Quality no longer show as not signed, and they get no count of SOPs left to sign. They can still sign if they want. The names are a setting in the Sheet.'],
     ['3.031', '12/3/2026', 'Press board: a job marked finished stays on its press for a day, showing what it printed (e.g. 1,100,000 of 1,100,000), so the board doesn\'t look short after the operator leaves. Fixed: cancelling a leftover ink run now clears it from the job card right away (it still showed End / Cancel it, and cancelling again gave an error).'],
     ['3.030', '12/3/2026', 'Ink ordering for games not run yet, checked against the runs logged so far: the main front red now counts 1½ bottles per 500K (it was 1). Back plates stay at 1 and other inks at ½, which matched.'],
@@ -3099,8 +3100,10 @@
     var r = S.run, sent = r && r.target && r.target.queueId === c.id ? targetSent(r) : p.sent;
     return '<div class="crew" id="assignProg">' + assignProgText(sent, p.ordered) + '</div>';
   }
-  function assignProgText(sent, ordered) {
-    return 'Sent out: <b>' + fmt(sent, 0) + '</b> of ' + fmt(ordered, 0) + (sent >= ordered ? ' ' + badge('green', 'Target reached') : '');
+  function assignProgText(sent, ordered) {   // 3.033: the press board's bar under the count (the user: "like on the press board")
+    var done = sent >= ordered;
+    return 'Sent out: <b>' + fmt(sent, 0) + '</b> of ' + fmt(ordered, 0) + (done ? ' ' + badge('green', 'Target reached') : ' · ' + fmt(ordered - sent, 0) + ' to go') +
+      '<progress class="tgbar' + (done ? ' done' : '') + '" max="' + ordered + '" value="' + Math.min(sent, ordered) + '" aria-label="Slips sent out of the work order"></progress>';
   }
   /** Job key of this press's current assignment ('' if none). */
   function assignedKey() { var a = S.assigned; return a && a.current && a.current.jobKey || ''; }
