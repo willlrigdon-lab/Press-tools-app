@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.028", KEY = "mt-site-reloaded";
+    var BUILT = "1.029", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -400,6 +400,8 @@
       :root[data-look="light"] button.primary,
       :root[data-look="light"] .seg button.on,
       :root[data-look="light"] .keypad button.primary { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
+      /* a count badge inside a chosen tab keeps its own letters (the clip above would make its number invisible) */
+      .seg button.on > .cnt, .tabs button.on > .cnt { -webkit-text-fill-color: currentColor; }
     }
     :root:not([data-look="light"]) .seg button:not(.on),
     :root:not([data-look="light"]) .keypad button:not(.primary) {
@@ -680,8 +682,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.028';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.029';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.029', '12/5/2026', 'Small fixes: a count on a selected button shows its number again, and the part forms\' boxes are read out with their labels.'],
     ['1.028', '11/28/2026', 'Faster: screens and saves now come from the same fast server as Press Tools (drawings and problem reports still use the old one). Everyone logs in again once.'],
     ['1.027', '11/28/2026', 'Looks the same as Press Tools in more places: Update history and What\'s new links, phone numbers in the directory, the login spacing and the name menu.'],
     ['1.026', '11/28/2026', 'Buttons: the chrome and the red Call buttons now stay that way on phones whose browser has its own dark mode (they were turning navy).'],
@@ -1302,18 +1305,18 @@
   function cardForm(f) {
     C.form = f; var p = C.p, h = '';
     var machines = (M.data ? M.data.machines.map(function (m) { return m.machine; }) : []);
-    if (f === 'use') h = '<h3 style="margin-top:0">Take out for a machine</h3><div class="row2"><div><label>How many</label><input id="fQty" inputmode="decimal" value="1"></div>' +
-      '<div><label>Machine</label><select id="fMach">' + machines.map(function (m) { return opt(m, m, m === C.ctx.machine); }).join('') + '</select></div></div>' +
-      '<label>Problem # (optional)</label><select id="fProb"><option value="">None</option>' + (PR.data ? PR.data.problems.filter(function (x) { return x.status !== 'Fixed'; }).map(function (x) {
+    if (f === 'use') h = '<h3 style="margin-top:0">Take out for a machine</h3><div class="row2"><div><label for="fQty">How many</label><input id="fQty" inputmode="decimal" value="1"></div>' +
+      '<div><label for="fMach">Machine</label><select id="fMach">' + machines.map(function (m) { return opt(m, m, m === C.ctx.machine); }).join('') + '</select></div></div>' +
+      '<label for="fProb">Problem # (optional)</label><select id="fProb"><option value="">None</option>' + (PR.data ? PR.data.problems.filter(function (x) { return x.status !== 'Fixed'; }).map(function (x) {
         return opt(x.id, x.id + ' · ' + x.machine + ' · ' + x.desc.slice(0, 30)); }).join('') : '') + '</select>' +
-      '<label>Note (optional)</label><input id="fNote" placeholder="e.g. replaced worn bearing"><button class="primary wide" data-s="use">Take out</button>';
-    if (f === 'order') h = '<h3 style="margin-top:0">Put on the order list</h3><div class="row2"><div><label>How many</label><input id="fQty" inputmode="decimal" value="' + Math.max(1, Math.ceil((p.keep || 1) - Math.max(0, p.have))) + '"></div>' +
-      '<div><label>Note (optional)</label><input id="fNote" placeholder="needed by…"></div></div><button class="primary wide" data-s="order">Add to order list</button>';
-    if (f === 'receive') h = '<h3 style="margin-top:0">Parts came in</h3><div class="row2"><div><label>How many</label><input id="fQty" inputmode="decimal"></div><div><label>Note (optional)</label><input id="fNote" placeholder="PO, supplier…"></div></div>' +
+      '<label for="fNote">Note (optional)</label><input id="fNote" placeholder="e.g. replaced worn bearing"><button class="primary wide" data-s="use">Take out</button>';
+    if (f === 'order') h = '<h3 style="margin-top:0">Put on the order list</h3><div class="row2"><div><label for="fQty">How many</label><input id="fQty" inputmode="decimal" value="' + Math.max(1, Math.ceil((p.keep || 1) - Math.max(0, p.have))) + '"></div>' +
+      '<div><label for="fNote">Note (optional)</label><input id="fNote" placeholder="needed by…"></div></div><button class="primary wide" data-s="order">Add to order list</button>';
+    if (f === 'receive') h = '<h3 style="margin-top:0">Parts came in</h3><div class="row2"><div><label for="fQty">How many</label><input id="fQty" inputmode="decimal"></div><div><label for="fNote">Note (optional)</label><input id="fNote" placeholder="PO, supplier…"></div></div>' +
       '<button class="primary wide" data-s="receive">Add to stock</button>';
-    if (f === 'track') h = '<h3 style="margin-top:0">' + (p.tracked ? 'Stock list: keep and bin' : 'Start tracking this part') + '</h3><div class="row2"><div><label>Keep at least</label><input id="fKeep" inputmode="decimal" value="' + esc(p.tracked ? p.keep : (p.rec || 1)) + '"></div>' +
-      '<div><label>Bin / shelf</label><input id="fBin" value="' + esc(p.bin) + '" placeholder="e.g. B-14"></div></div>' +
-      '<label>On the shelf now (optional)</label><input id="fHave" inputmode="decimal" placeholder="count it now, or leave blank">' +
+    if (f === 'track') h = '<h3 style="margin-top:0">' + (p.tracked ? 'Stock list: keep and bin' : 'Start tracking this part') + '</h3><div class="row2"><div><label for="fKeep">Keep at least</label><input id="fKeep" inputmode="decimal" value="' + esc(p.tracked ? p.keep : (p.rec || 1)) + '"></div>' +
+      '<div><label for="fBin">Bin / shelf</label><input id="fBin" value="' + esc(p.bin) + '" placeholder="e.g. B-14"></div></div>' +
+      '<label for="fHave">On the shelf now (optional)</label><input id="fHave" inputmode="decimal" placeholder="count it now, or leave blank">' +
       '<button class="primary wide" data-s="track">' + (p.tracked ? 'Save' : 'Add to stock list') + '</button>' +
       (p.tracked ? '<div class="row2"><button class="wide" data-f="receive">Received</button><button class="wide danger" data-s="untrack">Take off the list</button></div>' : '');
     $('pcForm').innerHTML = '<div class="pc-form">' + h + '</div>';
@@ -1585,7 +1588,7 @@
     if (s) { setMsg('Saving…'); srv('problemSet', [s.getAttribute('data-id'), s.getAttribute('data-ps'), ''], function (d) { prShow(d); setMsg('Saved.', 'ok'); counts(true); }); return; }
     var f = e.target.closest('[data-fix]');
     if (f) { var id = f.getAttribute('data-fix');
-      $('fix-' + id).innerHTML = '<label>What was done</label><textarea id="fixNotes-' + esc(id) + '" placeholder="e.g. replaced bearing UA08, adjusted belt"></textarea><button class="primary wide" data-fixgo="' + esc(id) + '">Mark fixed</button>' +
+      $('fix-' + id).innerHTML = '<label for="fixNotes-' + esc(id) + '">What was done</label><textarea id="fixNotes-' + esc(id) + '" placeholder="e.g. replaced bearing UA08, adjusted belt"></textarea><button class="primary wide" data-fixgo="' + esc(id) + '">Mark fixed</button>' +
         '<p class="muted">Took parts out? Record them with Use part on the part\'s card and pick this problem #.</p>'; return; }
     var g = e.target.closest('[data-fixgo]');
     if (g) { var pid = g.getAttribute('data-fixgo'); setMsg('Saving…');

@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.033", KEY = "pt-site-reloaded";
+    var BUILT = "3.034", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -847,7 +847,7 @@
     .news { list-style: none; padding-left: 0; margin: 4px 0 8px; } .news li { margin: 0 0 12px; }
     .sgitem .sgtext { white-space: pre-wrap; margin: 4px 0; }
     .sgitem .sgset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 6px; margin-top: 6px; }
-    .sgitem .sgset select, .sgitem .sgset input { font-size: 15px; padding: 8px; margin: 0; }
+    .sgitem .sgset select, .sgitem .sgset input { font-size: 16px; padding: 8px; margin: 0; }
     .sgitem .sgset button { padding: 8px 12px; font-size: 15px; margin: 0; }
     .sgnote { margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--accent); color: var(--text); font-size: 14px; }
     @media (max-width: 559px) { .sgitem .sgset { grid-template-columns: 1fr auto; } .sgitem .sgset input { grid-column: 1 / -1; grid-row: 2; } }
@@ -1027,6 +1027,8 @@
       :root[data-look="light"] .tabs button.on,
       :root[data-look="light"] .keypad button.primary,
       :root[data-look="light"] #operatorView .palbig { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
+      /* a count badge inside a chosen tab keeps its own letters (the clip above would make its number invisible) */
+      .seg button.on > .cnt, .tabs button.on > .cnt { -webkit-text-fill-color: currentColor; }
     }
     :root:not([data-look="light"]) .seg button:not(.on),
     :root:not([data-look="light"]) .tabs button:not(.on),
@@ -1381,10 +1383,9 @@
       <p class="muted" style="margin-top:0">How many of each size we have. Manage → Queue warns when the jobs first in line on all presses need more of a size than this.</p>
       <div id="anxCheck"></div>
       <div id="anxBody"></div>
-      <label for="anxNewSize">Add a size</label>
       <div class="row2">
-        <input id="anxNewSize" inputmode="numeric" placeholder="Size, e.g. 600" autocomplete="off">
-        <input id="anxNewHave" inputmode="numeric" placeholder="How many" autocomplete="off">
+        <div><label for="anxNewSize">Add a size</label><input id="anxNewSize" inputmode="numeric" placeholder="e.g. 600" autocomplete="off"></div>
+        <div><label for="anxNewHave">How many</label><input id="anxNewHave" inputmode="numeric" placeholder="e.g. 2" autocomplete="off"></div>
       </div>
       <button id="anxSave" class="primary wide">Save anilox counts</button>
     </div>
@@ -1451,7 +1452,7 @@
         <button id="lastCountBtn" class="wide" style="margin-top:6px">Last shelf count</button>
       </div>
       <div class="findbar" id="invFindBar">
-        <input id="invFind" type="text" autocomplete="off" enterkeyhint="go" placeholder="Find ink: type the number or name" aria-label="Find ink">
+        <input id="invFind" type="text" autocomplete="off" enterkeyhint="go" placeholder="Find ink # or name" aria-label="Find ink by number or name">
         <button id="invFindClear" class="hidden" type="button">Clear</button>
         <button id="invScan" type="button" class="scanbtn" aria-label="Scan an ink jug"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button>
       </div>
@@ -2285,9 +2286,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.033';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.034';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.034', '12/5/2026', 'Small fixes: the count on a selected tab (Inventory Count, the Manage groups) shows its number again, a few boxes got proper labels, and the ink search box text fits on a phone.'],
     ['3.033', '12/4/2026', 'The job card on the operator screen now has a progress bar under "Sent out", like the press board, with how many slips are left to go.'],
     ['3.032', '12/3/2026', 'SOP sign-offs: maintenance (Taylor, Cody), Operations and Quality no longer show as not signed, and they get no count of SOPs left to sign. They can still sign if they want. The names are a setting in the Sheet.'],
     ['3.031', '12/3/2026', 'Press board: a job marked finished stays on its press for a day, showing what it printed (e.g. 1,100,000 of 1,100,000), so the board doesn\'t look short after the operator leaves. Fixed: cancelling a leftover ink run now clears it from the job card right away (it still showed End / Cancel it, and cancelling again gave an error).'],
@@ -6781,7 +6783,7 @@
       '<div class="l2"><div><small>Color</small><input data-f="color" value="' + esc(k.color) + '"></div>' +
       '<div><small>Anilox</small><input data-f="anilox" inputmode="numeric" value="' + esc(k.anilox) + '"></div>' +
       '<div><small>&nbsp;</small><button class="x" data-del="1" aria-label="Remove this ink">✕</button></div></div>' +
-      '<div class="l3"><input data-f="notes" placeholder="Notes (optional)" value="' + esc(k.notes) + '"></div></div>';
+      '<div class="l3"><small>Notes (optional)</small><input data-f="notes" aria-label="Notes (optional)" value="' + esc(k.notes) + '"></div></div>';
   }
   function jbEdit(d, isNew) {
     JB.isNew = !!isNew; JB.job = d.job || '';
