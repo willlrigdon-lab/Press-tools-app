@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.034", KEY = "pt-site-reloaded";
+    var BUILT = "3.035", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -440,7 +440,7 @@
     .qpress select { width: auto; font-size: 16px; padding: 8px; }
     .qpress button { padding: 8px 12px; font-size: 16px; }
     .sheet { position: fixed; inset: 0; z-index: 10; background: rgba(15, 20, 30, .45); display: flex; align-items: flex-end; justify-content: center; }
-    .sheet-card { background: var(--card); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; max-height: 92vh; overflow-y: auto; }
+    .sheet-card { background: var(--card); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }   /* 3.035: dvh, so the top isn't cut off under the browser's bars */
     table.rep td, table.rep th { padding: 7px 4px; }
 
     /* ---- layout: bottom bar, pop-up messages, tabs (v24) ---- */
@@ -1314,6 +1314,11 @@
           <input id="w_palletsDone" inputmode="numeric" autocomplete="off" aria-describedby="w_pdHint">
           <input type="hidden" id="w_palletsAuto">
           <div id="w_pdHint" class="hint">Counted from the + Pallet taps on this press. Fix it if a tap was missed.</div>
+          <div id="w_shortBox" class="hidden">
+            <label for="w_shortSlips">Short pallets shipped with a finished job</label>
+            <input id="w_shortSlips" inputmode="numeric" autocomplete="off" aria-describedby="w_shHint">
+            <div id="w_shHint" class="hint">Slips on the pallet counted at Finish job while this roll stayed on. They came off this roll too.</div>
+          </div>
           <label for="w_endPartial">Slips on the pallet now</label>
           <input id="w_endPartial" inputmode="numeric" autocomplete="off" aria-describedby="w_epHint">
           <div id="w_epHint" class="hint">Count the partial pallet when the roll comes off. It carries over to the next roll.</div>
@@ -2090,6 +2095,9 @@
     <form id="rcForm" class="sheet-card" aria-labelledby="rcTitle" novalidate>
       <h2 id="rcTitle">Roll change</h2>
       <p id="rcWas" class="muted rcwas"></p>
+      <!-- 3.035 (the user 12/5: the red warning was hidden on the phone, only its edge showed): at the top of the sheet,
+           so it's in sight even with the keyboard up -->
+      <div id="rcCheck" class="push red hidden" role="alert"></div>
       <label for="rcEnd">Ending counter</label>
       <input id="rcEnd" inputmode="decimal" autocomplete="off">
       <label for="rcPallets">Full pallets finished this roll</label>
@@ -2107,7 +2115,6 @@
         <input id="rcNextLen" inputmode="decimal" autocomplete="off">
         <div id="rcNextHint" class="hint">Leave these blank for the last roll of the job.</div>
       </div>
-      <div id="rcCheck" class="push red hidden" role="alert"></div>
       <div class="row2">
         <button id="rcCancel" type="button" class="wide">Close</button>
         <button id="rcSave" type="submit" class="primary wide">Save roll</button>
@@ -2286,9 +2293,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.034';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.035';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.035', '12/5/2026', 'Rolls: Roll change and the roll form now get the full pallet count from the server each time they open, so taps from every phone count and a new roll starts at 0. Finish job: when the roll stays on, the short pallet that ships with the job stays with that roll; when the roll comes off, the next roll starts on a new pallet. The Roll change warning now shows at the top of the sheet where you can read it. Finish job and Cleanup ask for leftovers on every ink, including inks with only the startup bottle.'],
     ['3.034', '12/5/2026', 'Small fixes: the count on a selected tab (Inventory Count, the Manage groups) shows its number again, a few boxes got proper labels, and the ink search box text fits on a phone.'],
     ['3.033', '12/4/2026', 'The job card on the operator screen now has a progress bar under "Sent out", like the press board, with how many slips are left to go.'],
     ['3.032', '12/3/2026', 'SOP sign-offs: maintenance (Taylor, Cody), Operations and Quality no longer show as not signed, and they get no count of SOPs left to sign. They can still sign if they want. The names are a setting in the Sheet.'],
@@ -2526,6 +2534,7 @@
     $('opCols').classList.toggle('offpane', v === 'res');
     $('secRes').classList.toggle('offpane', v !== 'res');
     if (v === 'res') { $('resBack').textContent = $('operatorView').classList.contains('running') ? '← Back to the run' : '← Back'; resLoad(); }
+    if (v === 'waste' && typeof S !== 'undefined' && S.press && A.token) wCountRefresh();   // 3.035: the roll's pallets from the server each time the roll form opens (S isn't set yet on the first call at start-up)
   }
 
   /* resources: links management adds under Manage → Jobs → Resources */
@@ -2697,7 +2706,7 @@
   /* =====================================================================
      WASTE ROLL CALCULATOR
      ===================================================================== */
-  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto'];
+  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips'];
 
   function wRead() {
     var o = {};
@@ -2794,6 +2803,19 @@
       'If these are old entries, fix the roll number or use Clear for next roll. Only save it again if that same roll went back on the press.' +
       '<div class="row2"><button type="button" data-wfix="1">Fix it</button><button type="button" class="primary" data-wforce="1">' + esc(again) + '</button></div>';
   }
+  /** 3.035: show a waste check where it can be read on a phone: the keyboard is closed first (it covered the warning in the
+      Roll change sheet), then the check is scrolled into sight inside its sheet, or on the page; again once the keyboard is gone. */
+  function showCheck(el) {
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
+    show(el.id, true);
+    function bring() {
+      var card = el.closest('.sheet-card');
+      if (card) card.scrollTop += el.getBoundingClientRect().top - card.getBoundingClientRect().top - 12;
+      else el.scrollIntoView({ block: 'center' });
+    }
+    bring(); setTimeout(bring, 350);
+  }
   function wSave(force, ctx) {   // ctx (2.072): the Roll change sheet {check: element, busy(on), after(res)}
     if (!S.press) { wMsg('Pick your press first (at the top).', 'err'); return; }
     var chk = ctx ? ctx.check : $('w_check');
@@ -2806,15 +2828,15 @@
         wMsg(''); WD.checkKind = c.kind;
         if (c.kind === 'dup') {   // 3.008: a roll number already in the log
           chk.innerHTML = wDupHtml(c, 'Save it again');
-          show(chk.id, true); chk.scrollIntoView({ block: 'center' });
+          showCheck(chk);
           return;
         }
         chk.innerHTML = '<b>This roll shows ' + p + ' waste' + (c.kind === 'high' && c.usual !== null ? ' (' + esc(S.press) + ' usually runs about ' + fmt(c.usual * 100, 1) + '%)' : '') + '.</b> ' +
           (c.kind === 'negative' ? 'Waste can\'t be below zero, so the slips are too high: an extra + Pallet tap, or a partial typed too big?'
             : 'Did you miss a + Pallet tap, or type a partial wrong?') +
           '<div class="row2"><button type="button" data-wfix="1">Fix it</button><button type="button" class="primary" data-wforce="1">Save anyway</button></div>' +
-          '<div class="hint">If it\'s right (a web break, extra setups), add a note above before saving.</div>';
-        show(chk.id, true); chk.scrollIntoView({ block: 'center' });
+          '<div class="hint">If it\'s right (a web break, extra setups), add a note before saving.</div>';
+        showCheck(chk);
         return;
       }
       wShowResult(res.saved, true);
@@ -2850,10 +2872,11 @@
   function wNum(id) { var v = $(id).value.replace(/,/g, '').trim(); return v === '' ? null : Number(v); }
   function wTotal() {
     var el = $('w_rollSlips'); if (!el) return;
-    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial');
-    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep)) { el.textContent = ''; return; }
-    var n = pd * size - sp + ep;
-    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + ' + ' + fmt(ep, 0) + ')</span>';
+    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial'), sh = wNum('w_shortSlips') || 0;
+    show('w_shortBox', !!$('w_shortSlips').value.trim());
+    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep) || !isFinite(sh)) { el.textContent = ''; return; }
+    var n = pd * size - sp + sh + ep;
+    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(ep, 0) + ')</span>';
     el.classList.toggle('bad', n <= 0);
   }
   /** Fill what the app already knows: the slips left on the pallet by the last roll, and the + Pallet taps since then. */
@@ -2861,11 +2884,42 @@
     var e = WD.lastEnd;
     if (!$('w_startPartial').value.trim() && e && e.endPartial !== null && e.endPartial !== undefined) {
       $('w_startPartial').value = fmt(e.endPartial, 0);
-      $('w_spHint').textContent = 'From ' + (e.roll || 'the last roll') + ' (slips on the pallet when it came off)'; show('w_spHint', true);
+      $('w_spHint').textContent = e.newPallet ? 'A new pallet: ' + (e.roll || 'the last roll') + '\'s pallet shipped with the finished job'
+        : 'From ' + (e.roll || 'the last roll') + ' (slips on the pallet when it came off)';
+      show('w_spHint', true);
     }
     // 3.019: the app's count unless Full pallets was typed by hand ("hand" is kept with the press's entries, so a reload knows)
     if (!$('w_palletsDone').value.trim() || $('w_palletsAuto').value !== 'hand') { $('w_palletsDone').value = WD.rollPallets || 0; $('w_palletsAuto').value = ''; }
     wTotal();
+  }
+  /** + Pallet taps on this phone not saved yet (the server's count doesn't have them). */
+  function wPendingPallets(press) {
+    return Q.items.reduce(function (n, t) { return n + (t.fn === 'inkPallet' && S.run && t.runId === S.run.runId && S.run.press === press ? t.qty : 0); }, 0);
+  }
+  /**
+   * 3.035 (the user 12/5: Roll change offered 0 full pallets, then 3): the roll's count is asked from the server each time Roll
+   * change, Finish job or the roll form opens (taps from every phone on the press, since this roll went on), plus this phone's
+   * taps still waiting to send. A count typed by hand is left alone. then(changed) after the answer.
+   */
+  function wCountRefresh(then) {
+    var press = S.press, roll = $('w_rollNumber').value.trim().toUpperCase(), done = then || function () {};
+    if (!press || !A.token || wMode() === 'hand') { done(false); return; }
+    srv('wasteDraft', [press], function (d) {
+      if (press !== S.press) return;
+      var f = d.fields || {}, same = String(f.rollNumber || '').toUpperCase() === roll;
+      if (!same) {   // the press's roll changed on another phone (or this phone's new roll isn't sent yet)
+        if (d.rev !== WD.rev && !WD.busy && !WD.timer) wDraftLoad(false);
+        done(false); return;
+      }
+      WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize;
+      if (d.rev !== WD.rev && !WD.busy && !WD.timer && String(f.shortSlips || '') !== $('w_shortSlips').value) {   // Finish job added a short pallet elsewhere
+        $('w_shortSlips').value = f.shortSlips || ''; store('wasteDraft', JSON.stringify(wFields()));
+      }
+      var n = Math.max(0, (d.rollPallets || 0) + wPendingPallets(press)), was = WD.rollPallets;
+      WD.rollPallets = n;
+      if ($('w_palletsAuto').value !== 'hand' || !$('w_palletsDone').value.trim()) { $('w_palletsDone').value = n; $('w_palletsAuto').value = ''; }
+      wTotal(); done(n !== was);
+    }, function () { done(false); });
   }
   /** A + Pallet tap on this press counts for the roll too (unless the operator typed a different number). */
   function wPalletTap(press, q) {
@@ -2879,7 +2933,7 @@
   }
   $('w_startPartial').addEventListener('input', function () { show('w_spHint', false); });
   $('w_palletsDone').addEventListener('input', function () { $('w_palletsAuto').value = 'hand'; });   // 3.019: typed: taps no longer change it
-  ['w_startPartial', 'w_palletsDone', 'w_endPartial'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
+  ['w_startPartial', 'w_palletsDone', 'w_endPartial', 'w_shortSlips'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
   $('w_toHand').addEventListener('click', function () { $('w_mode').value = 'hand'; wShowMode(); wDraftSend(); $('w_pallet1').focus(); });
   $('w_toCount').addEventListener('click', function () { $('w_mode').value = ''; wShowMode(); wPrefillCount(); wDraftSend(); $('w_endPartial').focus(); });
   function wFields() { var o = {}; W_FIELDS.forEach(function (f) { o[f] = $('w_' + f).value; }); return o; }
@@ -3131,6 +3185,8 @@
 
   function route() {
     if (!S.run) show('w_link', false);
+    // 3.035: a refresh that lands while Finish job or Cleanup is open on the same run leaves it open (it used to close it)
+    if (S.run && S.press && S.endRunId === S.run.runId && !$('endView').classList.contains('hidden')) { renderAssign(); return; }
     show('endView', false); show('doneView', false); show('noPressNote', !S.press);
     if (!S.press) { show('setupView', false); show('runView', false); msg('Pick your press to begin.'); return; }
     if (S.run) { show('setupView', false); show('runView', true); renderRun(); }
@@ -3413,37 +3469,53 @@
     return { end: n('rcEnd'), pd: n('rcPallets'), now: n('rcNow') };
   }
   function rcTotal() {
-    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, el = $('rcTotal');
+    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, sh = wNum('w_shortSlips') || 0, el = $('rcTotal');
     if (x.now === null || !isFinite(x.now) || !isFinite(x.pd || 0)) { el.textContent = ''; return; }
-    var slips = (x.pd || 0) * size - sp + x.now;
-    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + ' + ' + fmt(x.now, 0) + ')</span>';
+    var slips = (x.pd || 0) * size - sp + sh + x.now;
+    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + ')</span>';
     el.classList.toggle('bad', slips <= 0);
     var nx = $('rcNextRoll').value.trim(), endTxt = x.end !== null && isFinite(x.end) ? fmt(x.end, 0) : '…';
     $('rcNextHint').textContent = nx ? nx + ' starts at counter ' + endTxt + ' with ' + fmt(x.now, 0) + ' on the pallet (carried over).' : 'Leave these blank for the last roll of the job.';
   }
   function rcOpen() {
-    wPrefillCount();
+    wPrefillCount(); RC.palTyped = false;
     var sc = $('w_startCounter').value.trim(), sp = wNum('w_startPartial');
+    $('rcWas').removeAttribute('data-base');
     $('rcWas').innerHTML = 'Roll coming off: <b>' + esc($('w_rollNumber').value.trim()) + '</b>' + (sc ? ' · from counter ' + (isFinite(Number(sc.replace(/,/g, ''))) ? fmt(Number(sc.replace(/,/g, '')), 0) : esc(sc)) : '') + (sp ? ' · ' + fmt(sp, 0) + ' on the pallet at the start' : '');
     $('rcEnd').value = $('w_endCounter').value; $('rcPallets').value = $('w_palletsDone').value || '0';
     $('rcNow').value = $('w_endPartial').value; $('rcNote').value = $('w_note').value;
     $('rcNextRoll').value = ''; $('rcNextLen').value = '';
     var kept = rcDraftGet();   // 3.002: the app closed (or the phone locked) halfway: put back what was typed
     if (kept) {
-      $('rcEnd').value = kept.end; $('rcPallets').value = kept.pallets; $('rcNow').value = kept.now; $('rcNote').value = kept.note;
+      $('rcEnd').value = kept.end; $('rcNow').value = kept.now; $('rcNote').value = kept.note;
+      if (kept.palTyped) { $('rcPallets').value = kept.pallets; RC.palTyped = true; }   // 3.035: a count the app filled in is counted again
       $('rcNextRoll').value = kept.nextRoll; $('rcNextLen').value = kept.nextLen;
       setMsg('w_msg', 'What you typed before was kept.', 'ok');
     }
-    show('rcCheck', false); rcBusy(false); rcTotal();
+    show('rcCheck', false); rcBusy(false); rcTotal(); rcShortNote();
+    $('rcPalHint').textContent = 'Checking the + Pallet taps for this roll…';
     sheetOpen('rcSheet'); $('rcEnd').focus();
+    wCountRefresh(function () {   // 3.035: the server's count (every phone's taps), unless typed here
+      if ($('rcSheet').classList.contains('hidden')) return;
+      if (!RC.palTyped) { $('rcPallets').value = $('w_palletsDone').value || '0'; rcDraftKeep(); }
+      $('rcPalHint').textContent = 'From the + Pallet taps on this press since this roll went on. Fix it if a tap was missed.';
+      rcShortNote(); rcTotal();
+    });
   }
+  var RC = { palTyped: false };
+  function rcShortNote() {   // 3.035: a short pallet shipped with a finished job while this roll stayed on
+    var sh = wNum('w_shortSlips') || 0, base = $('rcWas').getAttribute('data-base');
+    if (base === null) { base = $('rcWas').innerHTML; $('rcWas').setAttribute('data-base', base); }
+    $('rcWas').innerHTML = base + (sh ? ' · + ' + fmt(sh, 0) + ' on a short pallet shipped with a finished job' : '');
+  }
+  $('rcPallets').addEventListener('input', function () { RC.palTyped = true; });
   /* 3.002: Roll change entries stay on this device (per press and roll coming off) until the roll is saved */
   function rcDraftGet() {
     var d = null; try { d = JSON.parse(store('rcDraft') || 'null'); } catch (e) { d = null; }
     return d && d.press === S.press && d.roll === $('w_rollNumber').value.trim() ? d : null;
   }
   function rcDraftKeep() {
-    store('rcDraft', JSON.stringify({ press: S.press, roll: $('w_rollNumber').value.trim(), end: $('rcEnd').value, pallets: $('rcPallets').value,
+    store('rcDraft', JSON.stringify({ press: S.press, roll: $('w_rollNumber').value.trim(), end: $('rcEnd').value, pallets: $('rcPallets').value, palTyped: RC.palTyped,
       now: $('rcNow').value, note: $('rcNote').value, nextRoll: $('rcNextRoll').value, nextLen: $('rcNextLen').value }));
   }
   ['rcEnd', 'rcPallets', 'rcNow', 'rcNote', 'rcNextRoll', 'rcNextLen'].forEach(function (id) { $(id).addEventListener('input', rcDraftKeep); });
@@ -3456,6 +3528,7 @@
     var next = $('rcNextRoll').value.trim() ? { roll: $('rcNextRoll').value.trim().toUpperCase(), len: $('rcNextLen').value.trim() } : null;
     if (next && !next.len) { setMsg('w_msg', 'Type the next roll\'s package length, or leave the next roll blank.', 'err'); $('rcNextLen').focus(); return; }
     $('w_endCounter').value = $('rcEnd').value; $('w_palletsDone').value = $('rcPallets').value; $('w_endPartial').value = $('rcNow').value; $('w_note').value = $('rcNote').value;
+    if (RC.palTyped && $('rcPallets').value.trim() !== String(WD.rollPallets)) $('w_palletsAuto').value = 'hand';   // typed: kept if the save asks first
     store('wasteDraft', JSON.stringify(wFields())); wTotal();
     wSave(force, { check: $('rcCheck'), busy: rcBusy, after: function (res) {
       sheetClose('rcSheet');
@@ -3475,11 +3548,20 @@
   $('rcCancel').addEventListener('click', function () { sheetClose('rcSheet'); });
   $('rcFull').addEventListener('click', function () { sheetClose('rcSheet'); opTab('waste'); $('w_endCounter').focus(); });
   function rsOpen() {
+    var auto = !$('w_startCounter').value.trim() && !$('w_startPartial').value.trim();
     wPrefillStart(); wPrefillCount();
     $('rsRoll').value = $('w_rollNumber').value; $('rsLen').value = $('w_packageLength').value;
     $('rsStart').value = $('w_startCounter').value; $('rsStartPal').value = $('w_startPartial').value;
+    RS.typed = false;
     sheetOpen('rsSheet'); $('rsRoll').focus();
+    wCountRefresh(function () {   // 3.035: the last roll saved on this press from the server (another phone may have saved it)
+      if (!auto || RS.typed || $('rsSheet').classList.contains('hidden')) return;
+      $('w_startCounter').value = ''; $('w_startPartial').value = ''; wPrefillStart(); wPrefillCount();
+      $('rsStart').value = $('w_startCounter').value; $('rsStartPal').value = $('w_startPartial').value;
+    });
   }
+  var RS = { typed: false };
+  ['rsStart', 'rsStartPal'].forEach(function (id) { $(id).addEventListener('input', function () { RS.typed = true; }); });
   $('rsForm').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!$('rsRoll').value.trim()) { setMsg('w_msg', 'Type the roll number.', 'err'); $('rsRoll').focus(); return; }
@@ -3952,26 +4034,30 @@
   function openEnd(mode) {
     if (waitForQueue()) return;
     var cu = mode === 'cleanup', fj = mode === 'finish';
-    S.endMode = mode; S.leftovers = {}; S.trashed = {}; S.cuWhy = '';
+    S.endMode = mode; S.endRunId = S.run.runId; S.leftovers = {}; S.trashed = {}; S.cuWhy = '';
     $('endTitle').textContent = cu ? 'Cleanup · new ink run' : fj ? 'Finish job' : 'End run';
     $('endSave').textContent = cu ? 'Start the new run' : fj ? 'Finish job' : 'Finish Run';
-    $('endAsk').textContent = cu ? 'How much is left in the last bottle opened of each ink, and is it saved or trashed?' : 'How much is left in the last bottle opened of each ink?';
+    $('endAsk').textContent = (cu ? 'How much is left in the last bottle of each ink, and is it saved or trashed?' : 'How much is left in the last bottle of each ink?') +
+      ' A startup bottle can be skipped if it\'s empty.';
     $('cuPalletLabel').textContent = fj ? 'Slips on the pallet now (count)' : 'Slips on the pallet right now';
     show('cuWhyBox', cu); show('cuPalletBox', cu || fj); show('endSlipsBox', !cu && !fj);
+    if (fj) wCountRefresh();   // 3.035: a roll coming off here is saved with the server's pallet count
     show('fjCheck', false); fjSetup(fj);
     var fjKept = fj ? fjDraftGet() : null;
     Array.prototype.forEach.call($('cuWhy').children, function (b) { b.classList.remove('on'); });
     $('cuNote').value = ''; $('cuPallet').value = ''; cuTotal();
-    var inks = S.run.inks.filter(function (k) { return k.opened > 0; });
+    // 3.035 (the user 12/5: "it only let me add back two of the ink colors"): every ink with a bottle on the press, not only
+    // the ones with extra bottles opened. An extra bottle's leftover must be picked; a startup-only ink's is optional.
+    var inks = S.run.inks.filter(function (k) { return k.opened > 0 || k.startup > 0; });
     $('endInks').innerHTML = inks.length ? inks.map(function (k) {
-      return '<div class="end-ink"><div class="name">' + esc(k.ink) + ' <span class="muted">· ' + k.side + '</span></div>' +
+      return '<div class="end-ink"><div class="name">' + esc(k.ink) + ' <span class="muted">· ' + k.side + (k.opened > 0 ? '' : ' · startup bottle') + '</span></div>' +
         '<div class="seg" data-k="' + esc(k.key) + '">' + LEFT.filter(function (l) {
           var last = (k.adds || [])[(k.adds || []).length - 1] || 1;
           return l[0] <= last;                  // a ½ bottle can't have ¾ left
         }).map(function (l) {
           return '<button data-v="' + l[0] + '">' + l[1] + '</button>';
         }).join('') + '</div>' + (cu ? '<div class="seg cuseg" data-t="' + esc(k.key) + '"><button type="button" data-s="0" class="on">Saved</button><button type="button" data-s="1">Trashed</button></div>' : '') + '</div>';
-    }).join('') : '<p class="muted">No extra bottles were opened, so there are no leftovers to enter.</p>';
+    }).join('') : '<p class="muted">No ink bottles are on this run, so there are no leftovers to enter.</p>';
     if (fjKept) fjDraftPut(fjKept);
     var fromPallets = S.run.slipsFromPallets || runSlipsNow(S.run);
     $('slips').value = fromPallets > 0 ? fromPallets : '';
@@ -4046,19 +4132,23 @@
         msg(''); WD.checkKind = c.kind;
         if (c.kind === 'dup') {   // 3.008: the roll "coming off" was already saved: likely old entries
           $('fjCheck').innerHTML = wDupHtml(c, 'Finish anyway');
-          show('fjCheck', true); $('fjCheck').scrollIntoView({ block: 'center' });
+          showCheck($('fjCheck'));
           return;
         }
         $('fjCheck').innerHTML = '<b>The roll coming off shows ' + p + ' waste' + (c.kind === 'high' && c.usual !== null ? ' (' + esc(S.press) + ' usually runs about ' + fmt(c.usual * 100, 1) + '%)' : '') + '.</b> ' +
           (c.kind === 'negative' ? 'Waste can\'t be below zero, so the slips are too high: an extra + Pallet tap, or a count typed too big?' : 'Did you miss a + Pallet tap, or type the count or counter wrong?') +
           '<div class="row2"><button type="button" data-wfix="1">Fix it</button><button type="button" class="primary" data-wforce="1">Finish anyway</button></div>';
-        show('fjCheck', true); $('fjCheck').scrollIntoView({ block: 'center' });
+        showCheck($('fjCheck'));
         return;
       }
       msg('');
       store('fjDraft', '');
       S.run = null;
       if (res.roll) { WD.lastEnd = res.roll.lastEnd; WD.rollPallets = 0; wClearNext(null); }
+      else if (res.draft && S.press === res.ended.press) {   // 3.035: the roll stays on: the short pallet was added to its entries
+        wFill(res.draft.fields); WD.sent = JSON.stringify(wFields()); wSetRev(S.press, res.draft.rev || ''); WD.revPress = S.press;
+        WD.rollPallets = res.draft.rollPallets || 0; wShowMode(); wPrefillCount();
+      }
       if (res.assigned) { S.assigned = res.assigned; renderAssign(); }
       renderDone(res.ended);
       var a = res.assigned && res.assigned.current;
