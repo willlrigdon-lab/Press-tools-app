@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.038", KEY = "pt-site-reloaded";
+    var BUILT = "3.039", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -390,6 +390,14 @@
     .pbstat .l { font-size: 13px; color: var(--muted); }
     .pbcard .now { font-size: 20px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
     .pbprog, .pbpace, .pbcrew { margin-top: 8px; }
+    .hofacts > div { margin: 2px 0; }
+    .hofacts { margin: 6px 0 4px; font-size: 15px; }
+    .honote { margin: 6px 0; font-size: 16px; white-space: pre-wrap; }
+    .hocard { border-color: var(--accent); }
+    #hoIn .push { margin: 0 0 10px; }
+    #hoIn .holine { display: block; width: 100%; text-align: left; margin: 0 0 10px; font-weight: 600; }
+    .pbho { padding: 8px 0; border-top: 1px solid var(--line); }
+    .pbho:first-of-type { border-top: 0; }
     .pbdone { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
     .seg.seg-wrap { display: grid; grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 8px; }
     .seg.seg-wrap button { white-space: normal; min-height: 48px; border-radius: 12px; }
@@ -1114,6 +1122,7 @@
   </div>
 
   <div id="takeOver" class="banner takeover hidden" role="status"></div>
+  <div id="hoIn" class="hidden" aria-live="polite"></div>
   <div id="assignCard" class="card assign hidden">
     <h2 id="assignTitle">Job assignment</h2>
     <div id="assignNow"></div>
@@ -1288,6 +1297,13 @@
         <div id="doneAssign" class="push yellow hidden"></div>
         <button id="nextBtn" class="primary wide">Start next run</button>
       </div>
+  <!-- 3.039: end of shift, a handoff for the next shift (2nd shift has no overlap with the next morning) -->
+  <div class="card hidden" id="eosCard">
+    <h2>End of shift</h2>
+    <p class="muted" style="margin:4px 0 10px">Leave the next shift a note for this press. What the app already knows is filled in for you.</p>
+    <button type="button" id="eosBtn" class="wide">Write the handoff</button>
+    <div id="eosSaved" class="hint hidden"></div>
+  </div>
   </section>
 
   <!-- ===================== WASTE CALCULATOR ===================== -->
@@ -1525,6 +1541,7 @@
         <p class="muted" id="pbDay" style="margin:4px 0 0"></p>
         <div id="pbShop" class="pbshop"></div>
       </div>
+      <div id="pbHo" class="card"></div>
       <div id="pbList"></div>
     </div>
 
@@ -1645,11 +1662,12 @@
       <!-- 3.014: End-of-Shift Production Report: build from the logs, add notes, save (numbered, never changes), print -->
       <div class="card">
         <h2>End of shift report</h2>
-        <p class="muted" style="margin-top:0">Fills itself in from what was logged on the shop day (5:00 AM to 4:59 AM). Add your notes, then Save to give it a report number. A saved report never changes.</p>
+        <p class="muted" style="margin-top:0">Fills itself in from what was logged on the shop day (5:00 AM to 4:59 AM), or one shift of it. Add your notes, then Save to give it a report number. A saved report never changes.</p>
         <div class="row2">
           <div><label for="srDay">Shop day</label><input type="date" id="srDay"></div>
           <div><label for="srPress">Press</label><select id="srPress"><option value="">All presses</option><option>MA1</option><option>MA2</option><option>MA3</option></select></div>
         </div>
+        <div id="srShiftWrap" class="hidden"><label for="srShift">Shift</label><select id="srShift"><option value="">Whole day</option></select></div>
         <button id="srBuild" type="button" class="primary wide">Build report</button>
         <div id="srSaved" class="push green hidden" role="status"></div>
         <div id="srOut"></div>
@@ -1667,6 +1685,7 @@
         </div>
         <div class="row2">
           <div><label for="srFPress">Press</label><select id="srFPress"><option value="">Any</option><option>All</option><option>MA1</option><option>MA2</option><option>MA3</option></select></div>
+          <div id="srFShiftWrap" class="hidden"><label for="srFShift">Shift</label><select id="srFShift"><option value="">Any</option><option>Whole day</option></select></div>
           <div><label for="srFind">Find</label><input id="srFind" type="search" autocomplete="off" placeholder="Report #, state, job, person, notes"></div>
         </div>
         <div id="srList"></div>
@@ -2081,6 +2100,27 @@
     </form>
   </div>
 
+  <!-- ===================== 3.039 END OF SHIFT HANDOFF ===================== -->
+  <div id="hoSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="hoTitle">
+    <form id="hoForm" class="sheet-card" aria-labelledby="hoTitle" novalidate>
+      <h2 id="hoTitle">End of shift</h2>
+      <p id="hoSub" class="muted" style="margin-top:0"></p>
+      <div id="hoFacts" class="hofacts"></div>
+      <div id="hoPartialWrap" class="hidden">
+        <label for="hoPartial">Slips on the pallet now</label>
+        <input id="hoPartial" inputmode="numeric" placeholder="e.g. 40,000">
+        <div class="hint">Count the pallet that isn't full yet so those slips count for this shift. Blank leaves it as it is.</div>
+      </div>
+      <label for="hoNote" id="hoNoteLabel">What the next shift needs to know</label>
+      <textarea id="hoNote" rows="4" maxlength="1000" style="font-family:inherit;resize:vertical" placeholder="e.g. Unit 3 doctor blade streaking, swapped once. Lotto plates are on the cart."></textarea>
+      <div class="row2">
+        <button id="hoCancel" type="button" class="wide">Close</button>
+        <button id="hoSave" type="submit" class="primary wide">Save handoff</button>
+      </div>
+      <div id="hoMsg" class="msg" aria-live="polite"></div>
+    </form>
+  </div>
+
   <!-- ===================== MAINTENANCE REQUEST (operator → Maintenance Tools) ===================== -->
   <div id="maintSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="maintTitle">
     <form id="maintForm" class="sheet-card" aria-labelledby="maintTitle" novalidate>
@@ -2304,9 +2344,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.038';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.039';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.039', '12/6/2026', 'Ready for second shift (3:00 PM to 1:30 AM, starting 12/14). End of shift at the bottom of the Operator screen leaves the next shift a handoff for your press: the job, pallets this shift, slips on the pallet now, the roll on the press and any issues are filled in, you add what to watch for. The next shift sees it when they pick the press and taps Got it. Shift leads add a shop note from the Press board, which also shows who read each handoff and any press left without one. Shift reports can be for one shift or the whole day and save themselves after each shift. The press board and due-date warnings count both shifts.'],
     ['3.038', '12/6/2026', 'The setup sheet on the run screen folds away by itself when you tap the first pallet, so + Pallet is on the first screen. Tap Setup sheet to open it again; it stays open for the rest of that run.'],
     ['3.037', '12/6/2026', 'The screens inside an area are now plain tabs with a blue underline, so they read as part of the main button above them: Manage (with "Jobs ›", "Ink ›" and so on over its tabs), Inventory, and Ink run / Waste roll. Main buttons and choices keep the silver look. A tab row slides sideways when it doesn\'t fit.'],
     ['3.036', '12/6/2026', 'No more pictures on Suggest an improvement or on lockout notices: just the words.'],
@@ -2516,7 +2557,7 @@
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
   var READS = { me: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
-    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1,
+    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1, handoffFor: 1, handoffStart: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, timeOffMine: 1, timeOffPending: 1, timeOffReport: 1, timeOffForm: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
   window.APP_READS = READS;   // the GitHub page's call shim reads this (tools/build-site.js)
@@ -3141,6 +3182,7 @@
   }
   function renderAssign() {
     var a = S.assigned;
+    show('eosCard', !!S.press); hoLoad();   // 3.039
     show('assignCard', !!(S.press && a && a.current));   // nothing assigned: no card
     renderTakeOver();
     if (!S.press || !a || !a.current) return;
@@ -4620,7 +4662,7 @@
     A.token = null; A.name = ''; A.level = 0; A.roles = []; A.press = '';
     store('pt_token', '');
     PIN.value = ''; drawPin();
-    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet', 'toDecSheet'].forEach(sheetClose);
+    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet', 'toDecSheet', 'hoSheet'].forEach(sheetClose);
     cacheClear();
     go('login');
     setMsg('loginMsg', why || '', why ? 'err' : '');
@@ -4927,7 +4969,7 @@
   $('maintTo').addEventListener('change', function () { store('maintTo', this.value); });
   segPick('maintSev', function (v) { MREQ.sev = v; });
   $('maintCancel').addEventListener('click', function () { sheetClose('maintSheet'); });
-  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet'].forEach(sheetSwipe);
+  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet', 'hoSheet'].forEach(sheetSwipe);
   $('maintSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('maintSheet'); });
   $('maintForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -6011,7 +6053,109 @@
   /* Manage → Reports → Job history (2.040; was Run log): every run with its team, handoffs, issues, requests, rolls, lots */
   var RL = { started: false, jobs: [] };
   /* 2.061 press board */
+  /* ----- 3.039 shift handoffs: incoming card on the operator screen, End of shift sheet, the board's list ----- */
+  var HO = { press: '', at: 0, data: null, open: {}, writing: '' };
+  function hoFactsHtml(f, press) {
+    if (!f) return '';
+    if (press === 'Shop') return (f.presses || []).map(function (p) {
+      return '<div><b>' + esc(p.press) + '</b> ' + esc(p.job || 'nothing assigned') + (p.pallets ? ' · ' + fmt(p.pallets, 0) + ' pallets this shift' : '') + '</div>';
+    }).join('');
+    var L = [];
+    if (f.job) L.push('<div><b>' + esc(f.job) + '</b></div>');
+    if (f.ordered) L.push('<div>Sent out <b>' + fmt(f.sent, 0) + '</b> of ' + fmt(f.ordered, 0) + '</div>');
+    if (f.pallets !== undefined) L.push('<div>Pallets this shift: <b>' + fmt(f.pallets, 0) + '</b>' + (f.partial ? ' · on the pallet now: <b>' + fmt(f.partial, 0) + '</b>' : '') + '</div>');
+    else if (f.job) L.push('<div class="muted">No ink run open.</div>');
+    if (f.roll) L.push('<div>Roll on the press: <b>' + esc(f.roll.number) + '</b>' + (f.roll.counter ? ' · from counter ' + esc(f.roll.counter) : '') + '</div>');
+    (f.issues || []).forEach(function (x) {
+      L.push('<div>' + esc(x.kind) + ' ' + esc(x.at) + ': ' + esc(x.text) + (x.status ? ' <span class="muted">(' + esc(x.status) + ')</span>' : '') + '</div>');
+    });
+    if (f.next) L.push('<div class="muted">Next: ' + esc(f.next) + '</div>');
+    return L.join('');
+  }
+  function hoLoad(force) {
+    if (!S.press) return;
+    if (!force && HO.press === S.press && Date.now() - HO.at < 120000) return;
+    var p = HO.press = S.press; HO.at = Date.now();
+    if (HO.data && HO.data.press !== p) { HO.data = null; hoRender(); }
+    srv('handoffFor', [p], function (d) { if (S.press !== p) return; d.press = p; HO.data = d; hoRender(); }, function () {});
+  }
+  function hoTitle(d, x) { return x.press === 'Shop' ? 'From the ' + d.from + ' lead' : 'From ' + d.from + ' · ' + x.press; }
+  function hoRender() {
+    var d = HO.data;
+    if (!d || !S.press || d.press !== S.press || (!d.list.length && !d.missing.length)) { show('hoIn', false); return; }
+    var h = '';
+    d.list.forEach(function (x) {
+      var open = !x.readByMe || HO.open[x.id];
+      if (!open) { h += '<button type="button" class="holine" data-hoopen="' + esc(x.id) + '">' + esc(hoTitle(d, x)) + ' · ' + esc(x.by) + ' · read ›</button>'; return; }
+      h += '<div class="card hocard"><div class="cardhead"><h2>' + esc(hoTitle(d, x)) + '</h2><span class="muted">' + esc(x.by) + ' · ' + esc(x.at) + '</span></div>' +
+        (x.note ? '<p class="honote">' + esc(x.note) + '</p>' : '') + '<div class="hofacts">' + hoFactsHtml(x.facts, x.press) + '</div>' +
+        (x.readBy.length ? '<div class="hint">Read by ' + esc(x.readBy.join(', ')) + '</div>' : '') +
+        (x.readByMe ? '<button type="button" class="wide" data-hoclose="' + esc(x.id) + '">Close</button>'
+          : '<button type="button" class="primary wide" data-horead="' + esc(x.id) + '">Got it</button>') + '</div>';
+    });
+    d.missing.forEach(function (p) { h += '<div class="push yellow">' + icon('alert') + ' <b>No handoff from ' + esc(d.from) + '</b> for ' + esc(p) + '.</div>'; });
+    $('hoIn').innerHTML = h; show('hoIn', true);
+  }
+  $('hoIn').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-horead]');
+    if (b) {
+      b.disabled = true;
+      srv('handoffRead', [b.getAttribute('data-horead')], function (x) {
+        HO.data.list = HO.data.list.map(function (y) { return y.id === x.id ? x : y; }); delete HO.open[x.id]; hoRender();
+      }, function (err) { b.disabled = false; msg(errText(err), 'err'); });
+      return;
+    }
+    var o = e.target.closest('[data-hoopen]'); if (o) { HO.open[o.getAttribute('data-hoopen')] = 1; hoRender(); return; }
+    var c = e.target.closest('[data-hoclose]'); if (c) { delete HO.open[c.getAttribute('data-hoclose')]; hoRender(); }
+  });
+  function hoOpen(press) {
+    HO.writing = press;
+    $('hoTitle').textContent = press === 'Shop' ? 'Shift lead note' : 'End of shift · ' + press;
+    $('hoNoteLabel').textContent = press === 'Shop' ? 'Note for the next shift (whole shop)' : 'What the next shift needs to know';
+    $('hoSub').textContent = 'Loading…'; $('hoFacts').innerHTML = ''; $('hoNote').value = ''; $('hoPartial').value = ''; $('hoPartial').placeholder = 'e.g. 40,000';
+    setMsg('hoMsg', ''); show('hoPartialWrap', false); $('hoSave').disabled = true;
+    sheetOpen('hoSheet'); $('hoNote').focus();
+    srv('handoffStart', [press], function (d) {
+      $('hoSave').disabled = false;
+      $('hoSub').textContent = d.shiftLabel + (d.savedBy ? ' · saved by ' + d.savedBy + ' ' + d.savedAt + ' (saving again replaces it)' : '');
+      $('hoFacts').innerHTML = hoFactsHtml(d.facts, press) || '<span class="muted">Nothing logged on this press yet.</span>';
+      if (!$('hoNote').value) $('hoNote').value = d.note;
+      show('hoPartialWrap', press !== 'Shop' && !!d.facts.runId);
+      if (d.facts.partial) $('hoPartial').placeholder = fmt(d.facts.partial, 0) + ' counted earlier';
+    }, function (err) { $('hoSave').disabled = false; setMsg('hoMsg', errText(err), 'err'); });
+  }
+  $('eosBtn').addEventListener('click', function () { if (S.press) hoOpen(S.press); });
+  $('hoCancel').addEventListener('click', function () { sheetClose('hoSheet'); });
+  $('hoSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('hoSheet'); });
+  $('hoForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var press = HO.writing, part = $('hoPartial').value.trim();
+    $('hoSave').disabled = true; setMsg('hoMsg', 'Saving…');
+    srv('handoffSave', [press, $('hoNote').value, part], function (r) {
+      $('hoSave').disabled = false; sheetClose('hoSheet');
+      msg('Handoff saved for the next shift (' + r.shiftLabel + ').', 'ok');
+      if (press === 'Shop') { if (!$('manageView').classList.contains('hidden')) M_LOAD.board(); return; }
+      $('eosSaved').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Open it again to change it.';
+      show('eosSaved', true);
+      if (part && S.run && S.run.press === press) { S.run.partial = Number(part.replace(/,/g, '')) || 0; S.run.partialAt = String(Date.now()); renderRun(); }
+    }, function (err) { $('hoSave').disabled = false; setMsg('hoMsg', errText(err), 'err'); });
+  });
+  function pbHoShow(d) {
+    var h = '<div class="cardhead"><h2>Shift handoffs</h2><button type="button" id="pbHoWrite">Shop note</button></div>' +
+      '<p class="muted" style="margin:4px 0 6px">' + (d.fromLabel ? 'From ' + esc(d.fromLabel) + ' to the shift on now.' : 'No shift before this one yet.') + '</p>';
+    d.list.forEach(function (x) {
+      h += '<div class="pbho"><b>' + esc(x.press === 'Shop' ? 'Shift lead' : x.press) + '</b> <span class="muted">· ' + esc(x.by) + ' · ' + esc(x.at) + '</span>' +
+        (x.note ? '<div class="honote">' + esc(x.note) + '</div>' : '') +
+        '<div class="hint">' + (x.readBy.length ? 'Read by ' + esc(x.readBy.join(', ')) : 'Not read yet') + '</div></div>';
+    });
+    d.missing.forEach(function (p) { h += '<div class="push yellow">' + icon('alert') + ' <b>No handoff</b> for ' + esc(p) + ' (it ran on ' + esc(d.from) + ').</div>'; });
+    if (!d.list.length && !d.missing.length && d.fromLabel) h += '<p class="muted" style="margin:0">No handoffs were left.</p>';
+    $('pbHo').innerHTML = h;
+  }
+  $('pbHo').addEventListener('click', function (e) { if (e.target.closest('#pbHoWrite')) hoOpen('Shop'); });
+
   function pbShow(d) {
+    srv('handoffFor', [''], pbHoShow, function () {});
     $('pbDay').textContent = 'Shop day from ' + d.day + ' · as of ' + d.asOf;
     var sh = d.shop, size = d.palletSlips || 100000;
     $('pbShop').innerHTML = pbStat(fmt(sh.pallets * size, 0), 'slips today (full pallets)') +
@@ -6287,7 +6431,7 @@
     var t = r.totals, h = '', pl = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
     var who = r.id ? 'Report <b>' + esc(r.id) + '</b> · generated ' + esc(r.generatedAt) + ' by ' + esc(r.generatedBy) : 'Not saved yet · built ' + esc(r.asOf);
     h += '<div class="srhead"><img class="wo-logo" src="' + LOGO + '" alt="Specialty Roll Products"><div class="srtitle"><h1>' + esc(r.title || 'End of Shift Production Report') + '</h1>' +
-      '<div>Shop day <b>' + esc(r.dayLabel) + '</b> · ' + esc(r.from) + ' to ' + esc(r.to) + ' · <b>' + esc(r.press || 'All presses') + '</b></div>' +
+      '<div>Shop day <b>' + esc(r.dayLabel) + '</b>' + (r.shift ? ' · <b>' + esc(r.shift) + ' shift</b>' : '') + ' · ' + esc(r.from) + ' to ' + esc(r.to) + ' · <b>' + esc(r.press || 'All presses') + '</b></div>' +
       '<div class="srsub">' + who + '</div></div></div>';
     if (r.open) h += '<p class="srnote"><b>The shift was still running:</b> counts are as of ' + esc(r.asOf) + '.</p>';
     function tile(v, l) { return '<div class="srtile"><div class="v">' + v + '</div><div class="l">' + esc(l) + '</div></div>'; }
@@ -6361,12 +6505,12 @@
     }
     h += '<p class="srmeth">Slips: a closed ink run counts its counted total; a run still open counts its + Pallet taps or the slips on the rolls saved on it, whichever is higher. ' +
       'Before / this shift: each run\'s count at the start and end of the shift. At risk: the slips left on the job, plus the jobs ahead of it on its press, ' +
-      'need more work days at the press rate in Settings (' + srN(r.rate || 450000) + ' a day) than are left before the due date (shop closed days don\'t count).</p>';
+      'need more shifts at the press rate in Settings (' + srN(r.rate || 450000) + ' a shift; a day with two shifts counts twice) than are left before the due date (shop closed days don\'t count).</p>';
     return h;
   }
   /** The printout: the report inside a table whose footer (report #, shop day) repeats on every page; page numbers come from @page. */
   function srPrintHtml(r) {
-    var foot = 'Report ' + (r.id || '(not saved)') + ' · Shop day ' + r.dayLabel + ' · ' + (r.press || 'All presses');
+    var foot = 'Report ' + (r.id || '(not saved)') + ' · Shop day ' + r.dayLabel + (r.shift ? ' · ' + r.shift + ' shift' : '') + ' · ' + (r.press || 'All presses');
     return '<div class="srprint"><table class="srpg"><tfoot><tr><td><div class="srfoot">' + esc(foot) + '</div></td></tr></tfoot><tbody><tr><td><div class="srdoc">' +
       srHtml(r, true) + '</div></td></tr></tbody></table></div>';
   }
@@ -6382,7 +6526,7 @@
     var seq = ++SR.seq;
     $('srBuild').disabled = true; setMsg('mMsg', 'Building the report…');
     $('srOut').innerHTML = skel(4); show('srSaveBox', false); show('srSaved', false);
-    srv('shiftReport', [$('srDay').value, $('srPress').value], function (r) {
+    srv('shiftReport', [$('srDay').value, $('srPress').value, $('srShift').value], function (r) {
       if (seq !== SR.seq) return;
       $('srBuild').disabled = false; setMsg('mMsg', '');
       srShow(r);
@@ -6392,7 +6536,7 @@
   $('srSave').addEventListener('click', function () {
     var b = this, notes = $('srNotes').value.trim();
     b.disabled = true; setMsg('mMsg', 'Saving…');
-    srv('shiftReportSave', [$('srDay').value, $('srPress').value, notes], function (r) {
+    srv('shiftReportSave', [$('srDay').value, $('srPress').value, notes, $('srShift').value], function (r) {
       b.disabled = false; $('srNotes').value = '';
       srShow(r); srList();
       setMsg('mMsg', 'Saved as ' + r.id + '.', 'ok');
@@ -6403,11 +6547,18 @@
   });
   /** Saved reports, newest first; done(list) after the first load (sets today's shop day in the date box). */
   function srList(done) {
-    var f = { from: $('srFrom').value, to: $('srTo').value, press: $('srFPress').value, q: $('srFind').value.trim() };
+    var f = { from: $('srFrom').value, to: $('srTo').value, press: $('srFPress').value, shift: $('srFShift').value, q: $('srFind').value.trim() };
     srv('shiftReportList', [f], function (d) {
       if (!$('srDay').value && d.today) { $('srDay').value = d.today; $('srDay').max = d.today; }
+      if (d.shifts && d.shifts.length > 1 && $('srShift').options.length === 1) {   // 3.039: one shift's report
+        d.shifts.forEach(function (n) {
+          $('srShift').insertAdjacentHTML('beforeend', '<option value="' + esc(n) + '">' + esc(n) + ' shift</option>');
+          $('srFShift').insertAdjacentHTML('beforeend', '<option value="' + esc(n) + '">' + esc(n) + ' shift</option>');
+        });
+        show('srShiftWrap', true); show('srFShiftWrap', true);
+      }
       $('srList').innerHTML = d.reports.length ? d.reports.map(function (x) {
-        return '<button type="button" class="srrow" data-srid="' + esc(x.id) + '"><div class="t">' + esc(x.id) + ' · ' + esc(x.day) + ' · ' + esc(x.press === 'All' ? 'All presses' : x.press) + '</div>' +
+        return '<button type="button" class="srrow" data-srid="' + esc(x.id) + '"><div class="t">' + esc(x.id) + ' · ' + esc(x.day) + (x.shift ? ' · ' + esc(x.shift) + ' shift' : '') + ' · ' + esc(x.press === 'All' ? 'All presses' : x.press) + '</div>' +
           '<div class="s">' + srN(x.slips) + ' slips · ' + x.rolls + ' roll' + (x.rolls === 1 ? '' : 's') + ' · waste ' + srPct(x.wastePct) + ' · ' + srB(x.bottles) + ' bottles · ' +
           x.issues + ' issue' + (x.issues === 1 ? '' : 's') + ' · ' + x.maint + ' maintenance</div>' +
           '<div class="s">Saved ' + esc(x.generated) + ' by ' + esc(x.by) + (x.notes ? ' · ' + esc(x.notes) : '') + '</div></button>';
@@ -6416,7 +6567,7 @@
       if (done) done(d);
     }, mErr);
   }
-  ['srFrom', 'srTo', 'srFPress'].forEach(function (id) { $(id).addEventListener('change', function () { srList(); }); });
+  ['srFrom', 'srTo', 'srFPress', 'srFShift'].forEach(function (id) { $(id).addEventListener('change', function () { srList(); }); });
   $('srFind').addEventListener('input', function () { clearTimeout(SR.timer); SR.timer = setTimeout(function () { srList(); }, 350); });
   $('srList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-srid]'); if (!b) return;
