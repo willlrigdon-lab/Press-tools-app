@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.039", KEY = "pt-site-reloaded";
+    var BUILT = "3.040", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1541,7 +1541,7 @@
         <p class="muted" id="pbDay" style="margin:4px 0 0"></p>
         <div id="pbShop" class="pbshop"></div>
       </div>
-      <div id="pbHo" class="card"></div>
+      <div id="pbHo" class="card hidden"></div>
       <div id="pbList"></div>
     </div>
 
@@ -2344,9 +2344,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.039';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.040';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.040', '12/6/2026', 'Second shift has not started yet, so End of shift, handoffs, the missing-handoff flag, the handoff email and the shift choice on shift reports stay hidden until it starts (12/14). Nothing changes for first shift until then.'],
     ['3.039', '12/6/2026', 'Ready for second shift (3:00 PM to 1:30 AM, starting 12/14). End of shift at the bottom of the Operator screen leaves the next shift a handoff for your press: the job, pallets this shift, slips on the pallet now, the roll on the press and any issues are filled in, you add what to watch for. The next shift sees it when they pick the press and taps Got it. Shift leads add a shop note from the Press board, which also shows who read each handoff and any press left without one. Shift reports can be for one shift or the whole day and save themselves after each shift. The press board and due-date warnings count both shifts.'],
     ['3.038', '12/6/2026', 'The setup sheet on the run screen folds away by itself when you tap the first pallet, so + Pallet is on the first screen. Tap Setup sheet to open it again; it stays open for the rest of that run.'],
     ['3.037', '12/6/2026', 'The screens inside an area are now plain tabs with a blue underline, so they read as part of the main button above them: Manage (with "Jobs ›", "Ink ›" and so on over its tabs), Inventory, and Ink run / Waste roll. Main buttons and choices keep the silver look. A tab row slides sideways when it doesn\'t fit.'],
@@ -3182,7 +3183,7 @@
   }
   function renderAssign() {
     var a = S.assigned;
-    show('eosCard', !!S.press); hoLoad();   // 3.039
+    show('eosCard', !!(S.press && HO.live)); hoLoad();   // 3.039 (shown once a second shift has started)
     show('assignCard', !!(S.press && a && a.current));   // nothing assigned: no card
     renderTakeOver();
     if (!S.press || !a || !a.current) return;
@@ -6054,7 +6055,7 @@
   var RL = { started: false, jobs: [] };
   /* 2.061 press board */
   /* ----- 3.039 shift handoffs: incoming card on the operator screen, End of shift sheet, the board's list ----- */
-  var HO = { press: '', at: 0, data: null, open: {}, writing: '' };
+  var HO = { press: '', at: 0, data: null, open: {}, writing: '', live: false };
   function hoFactsHtml(f, press) {
     if (!f) return '';
     if (press === 'Shop') return (f.presses || []).map(function (p) {
@@ -6077,7 +6078,10 @@
     if (!force && HO.press === S.press && Date.now() - HO.at < 120000) return;
     var p = HO.press = S.press; HO.at = Date.now();
     if (HO.data && HO.data.press !== p) { HO.data = null; hoRender(); }
-    srv('handoffFor', [p], function (d) { if (S.press !== p) return; d.press = p; HO.data = d; hoRender(); }, function () {});
+    srv('handoffFor', [p], function (d) {
+      HO.live = !!d.live; show('eosCard', !!(S.press && HO.live));
+      if (S.press !== p) return; d.press = p; HO.data = d; hoRender();
+    }, function () {});
   }
   function hoTitle(d, x) { return x.press === 'Shop' ? 'From the ' + d.from + ' lead' : 'From ' + d.from + ' · ' + x.press; }
   function hoRender() {
@@ -6141,6 +6145,7 @@
     }, function (err) { $('hoSave').disabled = false; setMsg('hoMsg', errText(err), 'err'); });
   });
   function pbHoShow(d) {
+    show('pbHo', !!d.live); if (!d.live) return;
     var h = '<div class="cardhead"><h2>Shift handoffs</h2><button type="button" id="pbHoWrite">Shop note</button></div>' +
       '<p class="muted" style="margin:4px 0 6px">' + (d.fromLabel ? 'From ' + esc(d.fromLabel) + ' to the shift on now.' : 'No shift before this one yet.') + '</p>';
     d.list.forEach(function (x) {
