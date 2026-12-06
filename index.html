@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.035", KEY = "pt-site-reloaded";
+    var BUILT = "3.036", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -720,7 +720,6 @@
     /* ---- lockout notices from Maintenance Tools (2.019) ---- */
     .notice.crit { background: rgba(220,38,38,.22); color: #fff; border: 1px solid rgba(248,113,113,.6); border-left: 6px solid #dc2626;
       box-shadow: 0 0 0 1px rgba(220,38,38,.25), 0 8px 24px rgba(220,38,38,.25); font-weight: 700; }
-    .notice.crit .nt::before { content: "🔒 LOCKOUT · "; font-weight: 800; letter-spacing: .04em; }
     .notice.crit .nby { color: #fecaca; }
     @media print { .t-off { background: #eee; } .t-pto { background: #dbeafe; } .t-sick { background: #ffedd5; } }
     /* links that look like buttons (Printable forms: Print / download, Open) */
@@ -883,9 +882,7 @@
     .ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; }
     a.res .ic, details.dir summary .ic { color: var(--accent); display: inline-flex; justify-content: center; }
     a.res .ic .ico, details.dir summary .ic .ico { width: 22px; height: 22px; }
-    .notice.crit .nt::before { content: none; }
     .notice .lk { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-    .mrow .ico { color: var(--accent); margin-right: 4px; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     .lb { color: var(--muted); font-weight: 400; white-space: nowrap; }
     .lbc { display: block; font-size: 12px; }
@@ -2199,7 +2196,7 @@
     <div class="sheet-card menu-card">
       <h2 id="meTitle"></h2>
       <p id="meSub" class="muted"></p>
-      <button id="menuSuggest" type="button" class="mrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg> Suggest an improvement</button>
+      <button id="menuSuggest" type="button" class="mrow">Suggest an improvement</button>
       <button id="menuLow" type="button" class="mrow">Report a low supply</button>
       <button id="menuRes" type="button" class="mrow">Resources<span class="cnt hidden" id="menuResN"></span></button>
       <div id="pressDefRow" class="mrow mlook"><span id="pressDefLabel">Open to press</span>
@@ -2293,9 +2290,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.035';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.036';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.036', '12/6/2026', 'No more pictures on Suggest an improvement or on lockout notices: just the words.'],
     ['3.035', '12/5/2026', 'Rolls: Roll change and the roll form now get the full pallet count from the server each time they open, so taps from every phone count and a new roll starts at 0. Finish job: when the roll stays on, the short pallet that ships with the job stays with that roll; when the roll comes off, the next roll starts on a new pallet. The Roll change warning now shows at the top of the sheet where you can read it. Finish job and Cleanup ask for leftovers on every ink, including inks with only the startup bottle.'],
     ['3.034', '12/5/2026', 'Small fixes: the count on a selected tab (Inventory Count, the Manage groups) shows its number again, a few boxes got proper labels, and the ink search box text fits on a phone.'],
     ['3.033', '12/4/2026', 'The job card on the operator screen now has a progress bar under "Sent out", like the press board, with how many slips are left to go.'],
@@ -5459,7 +5457,7 @@
     var list = (d && d.notices) || [], crit = (d && d.critical) || [];
     show('notices', list.length + crit.length > 0);
     $('notices').innerHTML = crit.map(function (n) {   // lockouts from Maintenance Tools: red, first, can't be removed here
-      return '<div class="notice crit"><div class="nt">' + icon('lock') + ' <span class="lk">Lockout</span> · ' + (n.machine ? '<b>' + esc(n.machine) + ':</b> ' : '') + esc(n.message) + '</div>' +
+      return '<div class="notice crit"><div class="nt"><span class="lk">Lockout</span> · ' + (n.machine ? '<b>' + esc(n.machine) + ':</b> ' : '') + esc(n.message) + '</div>' +
         '<div class="nby">From maintenance · ' + esc(n.by || '') + ' · ' + esc(n.posted) + (n.until ? ' · until ' + esc(n.until) : '') + '</div></div>';
     }).join('') + list.map(function (n) {
       return '<div class="notice">' + esc(n.message) + '<div class="nby">From ' + esc(n.by || 'management') + ' · ' + esc(n.posted) +

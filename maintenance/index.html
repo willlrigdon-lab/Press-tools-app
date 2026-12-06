@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.029", KEY = "mt-site-reloaded";
+    var BUILT = "1.030", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -254,7 +254,6 @@
     .notice .nby { font-size: 12.5px; font-weight: 600; opacity: .85; margin-top: 3px; }
     .notice.std { background: rgba(251,146,60,.14); color: #fed7aa; border: 1px solid rgba(251,146,60,.45); border-left: 6px solid #f97316; }
     .notice.crit { background: rgba(220,38,38,.22); color: #fff; border: 1px solid rgba(248,113,113,.6); border-left: 6px solid #dc2626; box-shadow: 0 0 0 1px rgba(220,38,38,.25), 0 8px 24px rgba(220,38,38,.25); }
-    .notice.crit .nt::before { content: "🔒 CRITICAL · "; font-weight: 800; letter-spacing: .04em; }
     .notice .x { padding: 2px 10px; font-size: 13px; border-color: currentColor; color: inherit; }
     .mach.locked { border-color: rgba(248,113,113,.7); background: rgba(220,38,38,.12); }
     .lockline { color: #fca5a5; font-weight: 800; font-size: 14px; display: block; margin-top: 4px; }
@@ -315,9 +314,7 @@
     .countbar button { font-size: 16px; padding: 12px 8px; white-space: nowrap; }
     .seg button > .cnt.soft { background: var(--accent); color: #061420; }
     :root[data-look="light"] .seg button > .cnt.soft { color: #fff; }   /* 1.018: "Save counts (12)" stays on one line */
-    .notice.crit .nt::before { content: none; }
     .notice .lk { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-    .mrow .ico { color: var(--accent); margin-right: 4px; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     @media (prefers-reduced-motion: no-preference) {   /* pop-ups slide up, messages fade in */
       .msheet:not(.hidden) { animation: mt-fade .18s ease-out; }
@@ -640,7 +637,7 @@
   <div class="msheet-card">
     <h2 id="meTitle"></h2>
     <p id="meSub" class="muted"></p>
-    <button id="menuSuggest" type="button" class="mrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg> Suggest an improvement</button>
+    <button id="menuSuggest" type="button" class="mrow">Suggest an improvement</button>
     <div class="mrow mlook"><span id="lookLabel">Look</span>
       <div class="seg" id="lookSeg" role="radiogroup" aria-labelledby="lookLabel">
         <button type="button" role="radio" data-v="dark">Dark</button><button type="button" role="radio" data-v="light">Light</button><button type="button" role="radio" data-v="auto">Auto</button>
@@ -682,8 +679,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.029';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.030';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.030', '12/6/2026', 'No more pictures on Suggest an improvement or on critical notices: just the words.'],
     ['1.029', '12/5/2026', 'Small fixes: a count on a selected button shows its number again, and the part forms\' boxes are read out with their labels.'],
     ['1.028', '11/28/2026', 'Faster: screens and saves now come from the same fast server as Press Tools (drawings and problem reports still use the old one). Everyone logs in again once.'],
     ['1.027', '11/28/2026', 'Looks the same as Press Tools in more places: Update history and What\'s new links, phone numbers in the directory, the login spacing and the name menu.'],
@@ -729,7 +727,7 @@
   function icon(k) {
     return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || '') + '</svg>';
   }
-  function critLabel(n) { return n.level === 'Critical' ? icon('lock') + ' <span class="lk">Critical</span> · ' : ''; }
+  function critLabel(n) { return n.level === 'Critical' ? '<span class="lk">Critical</span> · ' : ''; }
   function errText(e) {
     var t = (e && e.message ? e.message : 'Something went wrong. Try again.').replace(/^Error:\s*/, '');
     return /^NetworkError|Failed to fetch|Load failed|^HTTP 5\d\d/i.test(t) ? 'No connection to the server. Check the wifi and try again.' : t;
@@ -1045,7 +1043,7 @@
       var n = m.sections.length;
       var lk = lockedNotices(m.machine);
       return '<button class="mach' + (lk.length ? ' locked' : '') + '" data-m="' + esc(m.machine) + '"><b>' + esc(m.machine) + '</b> <span class="muted">' + esc([m.type, m.model].filter(Boolean).join(' · ')) + '</span>' +
-        '<span class="s">' + mSummary(m) + '</span>' + (lk.length ? '<span class="lockline">' + icon('lock') + ' ' + esc(lk[0].message) + '</span>' : '') + '</button>';
+        '<span class="s">' + mSummary(m) + '</span>' + (lk.length ? '<span class="lockline">Critical: ' + esc(lk[0].message) + '</span>' : '') + '</button>';
     }).join('');
   }
   $('mList').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (b) mShowMachine(b.getAttribute('data-m')); });
