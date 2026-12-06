@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.030", KEY = "mt-site-reloaded";
+    var BUILT = "1.031", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -419,6 +419,22 @@
     @media (prefers-reduced-motion: reduce) { :root button:active, .callbtn:active { transform: none; } }
     /* ==== chrome:end ==== */
 
+    /* 3.037 / MT 1.031 (the user 2026-12-06, option C of the Manage mock-up: "I like c. make everything like it match"):
+       sections inside an area are a strip of plain tabs with a blue underline, not buttons, so they read as part of the
+       main button above them. Main buttons and choices keep the chrome. A strip slides sideways when it doesn't fit. */
+    .strip { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+      border-bottom: 1px solid var(--line); padding: 0 2px; margin-bottom: 10px; }
+    .strip::-webkit-scrollbar { display: none; }
+    @media (max-width: 420px) { .strip { gap: 16px; } }
+    :root .strip > button { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+      box-shadow: none; padding: 12px 0 9px; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--muted);
+      white-space: nowrap; -webkit-text-fill-color: currentColor; }
+    :root .strip > button.on { color: var(--text); border-bottom-color: var(--accent); }
+    :root .strip > button:active { transform: none; }
+    .strip > button .cnt { position: static; margin: 0 0 0 6px; font-size: 12px; line-height: 17px; min-width: 18px; padding: 0 6px; vertical-align: 1px; }
+    .crumb { margin: 2px 2px 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    :root[data-look="light"] .strip > button.on { color: #0f172a; }
+
     /* 2.076: a real dark-mode section, so browsers with their own website dark mode (Samsung Internet) use the app's colors */
     @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) { color-scheme: dark; } }
   </style>
@@ -457,7 +473,7 @@
       <div class="cardhead"><button class="chip backbtn" id="mBack">‹ Machines</button><span class="muted" id="mOneSub"></span></div>
       <h1 id="mOneName" style="margin-top:8px"></h1>
       <div id="mOneLock"></div>
-      <div class="seg tabs" id="mTabs"><button data-v="mech" class="on">Mechanical</button><button data-v="wiring">Wiring &amp; schematics</button></div>
+      <div class="strip tabs" id="mTabs"><button data-v="mech" class="on">Mechanical</button><button data-v="wiring">Wiring &amp; schematics</button></div>
       <div class="findbar" id="secFindBar"><input id="secFind" type="text" autocomplete="off" placeholder="Find a section or part on this machine" aria-label="Find on this machine"></div>
       <div id="mOneBody"></div>
       <div class="card lv2" id="mdAddCard">
@@ -498,7 +514,7 @@
 
   <!-- ===================== STOCK ===================== -->
   <section id="stockView" class="hidden">
-    <div class="seg tabs" id="sTabs">
+    <div class="strip tabs" id="sTabs">
       <button data-v="list" class="on">Stock list</button><button data-v="count">Count<span class="cnt soft" id="countN"></span></button><button data-v="receive">Receive</button><button data-v="orders" class="lv2">Orders<span class="cnt" id="ordN"></span></button>
     </div>
     <div data-tab="list count">
@@ -679,8 +695,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.030';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.031';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.031', '12/6/2026', 'The tabs inside a screen (Mechanical / Wiring on a machine, and Stock list / Count / Receive / Orders) are now plain tabs with a blue underline, like Press Tools.'],
     ['1.030', '12/6/2026', 'No more pictures on Suggest an improvement or on critical notices: just the words.'],
     ['1.029', '12/5/2026', 'Small fixes: a count on a selected button shows its number again, and the part forms\' boxes are read out with their labels.'],
     ['1.028', '11/28/2026', 'Faster: screens and saves now come from the same fast server as Press Tools (drawings and problem reports still use the old one). Everyone logs in again once.'],

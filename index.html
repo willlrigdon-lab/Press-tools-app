@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.036", KEY = "pt-site-reloaded";
+    var BUILT = "3.037", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -463,9 +463,6 @@
     .optabs { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 8px; margin: 0 0 6px; }
     .optabs button { font-size: 17px; padding: 12px 4px; }
     .optabs .cnt { margin-left: 4px; }
-    #invTabs { grid-auto-columns: auto; }   /* 3.027: five tabs (Plates): each as wide as its word, so they fit a small phone */
-    #invTabs button { font-size: 16px; padding-left: 6px; padding-right: 6px; }
-    @media (max-width: 370px) { #invTabs button { font-size: 14.5px; } }
     .offpane { display: none !important; }
     .pressline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .pressline .pn { font-size: 15px; color: var(--muted); font-weight: 600; }
@@ -1049,6 +1046,22 @@
     @media (prefers-reduced-motion: reduce) { :root button:active, .callbtn:active { transform: none; } }
     /* ==== chrome:end ==== */
 
+    /* 3.037 / MT 1.031 (the user 2026-12-06, option C of the Manage mock-up: "I like c. make everything like it match"):
+       sections inside an area are a strip of plain tabs with a blue underline, not buttons, so they read as part of the
+       main button above them. Main buttons and choices keep the chrome. A strip slides sideways when it doesn't fit. */
+    .strip { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+      border-bottom: 1px solid var(--line); padding: 0 2px; margin-bottom: 10px; }
+    .strip::-webkit-scrollbar { display: none; }
+    @media (max-width: 420px) { .strip { gap: 16px; } }
+    :root .strip > button { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+      box-shadow: none; padding: 12px 0 9px; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--muted);
+      white-space: nowrap; -webkit-text-fill-color: currentColor; }
+    :root .strip > button.on { color: var(--text); border-bottom-color: var(--accent); }
+    :root .strip > button:active { transform: none; }
+    .strip > button .cnt { position: static; margin: 0 0 0 6px; font-size: 12px; line-height: 17px; min-width: 18px; padding: 0 6px; vertical-align: 1px; }
+    .crumb { margin: 2px 2px 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    :root[data-look="light"] .strip > button.on { color: #0f172a; }
+
     /* 2.076: a real dark-mode section, so browsers with their own website dark mode (Samsung Internet) use the app's colors */
     @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) { color-scheme: dark; } }
   </style>
@@ -1108,7 +1121,7 @@
   </div>
 
   <!-- phones: one tool at a time (no tabs during a run); tablets: side by side, no tabs. 3.001: Resources only from the name menu -->
-  <div class="seg optabs" id="opTabs">
+  <div class="strip optabs" id="opTabs">
     <button data-v="ink" class="on">Ink run</button><button data-v="waste">Waste roll</button>
   </div>
   <div class="opcols" id="opCols">
@@ -1377,7 +1390,7 @@
 
   <!-- ===================== INK INVENTORY ===================== -->
   <section id="inventoryView" class="view hidden">
-    <div class="seg optabs" id="invTabs">
+    <div class="strip optabs" id="invTabs">
       <button data-v="count">Count<span class="cnt soft" id="countTabN"></span></button><button data-v="receive">Receive</button><button data-v="list" class="on">Stock</button><button data-v="anilox">Anilox</button><button data-v="plates">Plates</button>
     </div>
     <div class="card hidden" id="anxCard" data-tab="anilox">
@@ -1483,7 +1496,8 @@
       <button data-g="reports">Reports<span class="cnt" data-c="reports"></span></button>
       <button data-g="crew">Crew<span class="cnt" data-c="timeoff"></span></button>
     </div>
-    <div class="tabs" id="mTabs">
+    <div class="crumb" id="mCrumb">Jobs ›</div>
+    <div class="strip" id="mTabs">
       <button data-t="board" data-g="jobs" class="on">Press board</button>
       <button data-t="queue" data-g="jobs">Queue<span class="cnt soft" data-c="queue"></span></button>
       <button data-t="orders" data-g="jobs">Orders</button>
@@ -2290,9 +2304,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.036';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.037';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.037', '12/6/2026', 'The screens inside an area are now plain tabs with a blue underline, so they read as part of the main button above them: Manage (with "Jobs ›", "Ink ›" and so on over its tabs), Inventory, and Ink run / Waste roll. Main buttons and choices keep the silver look. A tab row slides sideways when it doesn\'t fit.'],
     ['3.036', '12/6/2026', 'No more pictures on Suggest an improvement or on lockout notices: just the words.'],
     ['3.035', '12/5/2026', 'Rolls: Roll change and the roll form now get the full pallet count from the server each time they open, so taps from every phone count and a new roll starts at 0. Finish job: when the roll stays on, the short pallet that ships with the job stays with that roll; when the roll comes off, the next roll starts on a new pallet. The Roll change warning now shows at the top of the sheet where you can read it. Finish job and Cleanup ask for leftovers on every ink, including inks with only the startup bottle.'],
     ['3.034', '12/5/2026', 'Small fixes: the count on a selected tab (Inventory Count, the Manage groups) shows its number again, a few boxes got proper labels, and the ink search box text fits on a phone.'],
@@ -4938,6 +4953,7 @@
     INV.counting = v === 'count';
     if (INV.counting) show('countResult', false);
     Array.prototype.forEach.call($('invTabs').children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+    stripReveal('invTabs');
     Array.prototype.forEach.call(document.querySelectorAll('#inventoryView [data-tab]'), function (el) {
       el.classList.toggle('offpane', el.getAttribute('data-tab').split(' ').indexOf(v) === -1);
     });
@@ -5402,6 +5418,14 @@
     runlog: function () { rlLoad(); }
   };
   /* Jobs (Queue, Edit jobs, States) · Ink (Ordering, Stock & minimums) · Reports (Waste, Low supplies) */
+  /* 3.037: a tab strip that slides sideways keeps its chosen tab in view. */
+  function stripReveal(id) {
+    var s = $(id), b = s && s.querySelector('button.on');
+    if (!b || s.scrollWidth <= s.clientWidth) return;
+    var sr = s.getBoundingClientRect(), br = b.getBoundingClientRect();
+    if (br.left < sr.left) s.scrollLeft -= sr.left - br.left + 16;
+    else if (br.right > sr.right) s.scrollLeft += br.right - sr.right + 16;
+  }
   function mGroupOf(t) { var b = document.querySelector('#mTabs button[data-t="' + t + '"]'); return b ? b.getAttribute('data-g') : 'jobs'; }
   function mOpen(t) {
     if (!M_LOAD[t]) t = 'queue';
@@ -5412,7 +5436,11 @@
       b.classList.toggle('on', b.getAttribute('data-t') === t);
       b.classList.toggle('offpane', b.getAttribute('data-g') !== g);
     });
-    show('mTabs', document.querySelectorAll('#mTabs button[data-g="' + g + '"]').length > 1);   // a group with one screen needs no screen buttons
+    var many = document.querySelectorAll('#mTabs button[data-g="' + g + '"]').length > 1;
+    show('mTabs', many);   // a group with one screen needs no screen buttons
+    var gb = document.querySelector('#mGroups button[data-g="' + g + '"]');
+    $('mCrumb').textContent = (gb ? gb.firstChild.textContent.trim() : '') + ' ›'; show('mCrumb', many);   // 3.037: "Jobs ›" over its tabs
+    stripReveal('mTabs');
     Object.keys(M_LOAD).forEach(function (k) { show('m_' + k, k === t); });
     M_LOAD[t]();
     mCounts();
