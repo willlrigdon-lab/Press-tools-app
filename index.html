@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.043", KEY = "pt-site-reloaded";
+    var BUILT = "3.044", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1226,7 +1226,18 @@
         </div>
 
         <details id="runMore" class="card runfold">
-          <summary>More: add an ink not on the list · log a deviation</summary>
+          <summary>More: bad slips thrown away · add an ink not on the list · log a deviation</summary>
+        <div id="badCard">
+          <h2>Bad slips thrown away</h2>
+          <p class="muted" style="margin-top:0">Slips printed and then thrown away. They come off the job's slips done and the roll on the press. The ink run still counts them (the ink was used).</p>
+          <div id="badList"></div>
+          <div class="row2">
+            <div><label for="badCount">Bad slips</label><input id="badCount" inputmode="numeric" autocomplete="off" placeholder="e.g. 10,500"></div>
+            <div><label for="badNote">Why (optional)</label><input id="badNote" maxlength="300" autocomplete="off" placeholder="e.g. Bad registration"></div>
+          </div>
+          <button id="badAdd" class="wide">+ Take off bad slips</button>
+        </div>
+
         <div id="devCard">
           <h2>Setup deviations</h2>
           <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: tap "Mixed in house?" on the ink above.</p>
@@ -1366,6 +1377,11 @@
           <input id="w_palletsDone" inputmode="numeric" autocomplete="off" aria-describedby="w_pdHint">
           <input type="hidden" id="w_palletsAuto">
           <div id="w_pdHint" class="hint">Counted from the + Pallet taps on this press. Fix it if a tap was missed.</div>
+          <div id="w_badBox" class="hidden">
+            <label for="w_badSlips">Bad slips thrown away</label>
+            <input id="w_badSlips" inputmode="numeric" autocomplete="off" aria-describedby="w_badHint">
+            <div id="w_badHint" class="hint">From "Bad slips thrown away" on the run screen. Taken off this roll's slips.</div>
+          </div>
           <div id="w_shortBox" class="hidden">
             <label for="w_shortSlips">Short pallets shipped with a finished job</label>
             <input id="w_shortSlips" inputmode="numeric" autocomplete="off" aria-describedby="w_shHint">
@@ -2430,9 +2446,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.043';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.044';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.044', '12/7/2026', 'Run screen → More → Bad slips thrown away: type how many were printed and thrown away. They come off the job\'s slips done (job card, press board, shift report) and the roll on the press, but not the ink run, since the ink was still used. Shown in Job history.'],
     ['3.043', '12/7/2026', 'Managers: Emergency contacts now has + Add a person and Edit on each person, to add, change or remove someone\'s emergency contacts.'],
     ['3.042', '12/7/2026', 'Managers: Manage → Crew → Emergency contacts lists everyone\'s emergency contacts (tap a number to call, find, print). It is confidential, shown only to managers and not saved on the phone. Shop hand off (starts with second shift on 12/14): John\'s pass down log headings with pick lists, an incoming lead, a Hand off log you can download as Excel, and an email with an Excel copy after every shift.'],
     ['3.041', '12/7/2026', 'Maintenance request: tap Press down and a red Call button appears for whoever in maintenance is on call right now, so you can call without leaving the app. If no one is on call it says when they are back. You can still send the request too.'],
@@ -2851,7 +2868,7 @@
   /* =====================================================================
      WASTE ROLL CALCULATOR
      ===================================================================== */
-  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips'];
+  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips','badSlips'];
 
   function wRead() {
     var o = {};
@@ -3017,11 +3034,11 @@
   function wNum(id) { var v = $(id).value.replace(/,/g, '').trim(); return v === '' ? null : Number(v); }
   function wTotal() {
     var el = $('w_rollSlips'); if (!el) return;
-    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial'), sh = wNum('w_shortSlips') || 0;
-    show('w_shortBox', !!$('w_shortSlips').value.trim());
-    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep) || !isFinite(sh)) { el.textContent = ''; return; }
-    var n = pd * size - sp + sh + ep;
-    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(ep, 0) + ')</span>';
+    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial'), sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0;
+    show('w_shortBox', !!$('w_shortSlips').value.trim()); show('w_badBox', !!$('w_badSlips').value.trim());
+    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep) || !isFinite(sh) || !isFinite(bd)) { el.textContent = ''; return; }
+    var n = pd * size - sp + sh + ep - bd;
+    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(ep, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + ')</span>';
     el.classList.toggle('bad', n <= 0);
   }
   /** Fill what the app already knows: the slips left on the pallet by the last roll, and the + Pallet taps since then. */
@@ -3057,8 +3074,8 @@
         done(false); return;
       }
       WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize;
-      if (d.rev !== WD.rev && !WD.busy && !WD.timer && String(f.shortSlips || '') !== $('w_shortSlips').value) {   // Finish job added a short pallet elsewhere
-        $('w_shortSlips').value = f.shortSlips || ''; store('wasteDraft', JSON.stringify(wFields()));
+      if (d.rev !== WD.rev && !WD.busy && !WD.timer && (String(f.shortSlips || '') !== $('w_shortSlips').value || String(f.badSlips || '') !== $('w_badSlips').value)) {   // Finish job added a short pallet / 3.044 bad slips taken off elsewhere
+        $('w_shortSlips').value = f.shortSlips || ''; $('w_badSlips').value = f.badSlips || ''; store('wasteDraft', JSON.stringify(wFields()));
       }
       var n = Math.max(0, (d.rollPallets || 0) + wPendingPallets(press)), was = WD.rollPallets;
       WD.rollPallets = n;
@@ -3078,7 +3095,7 @@
   }
   $('w_startPartial').addEventListener('input', function () { show('w_spHint', false); });
   $('w_palletsDone').addEventListener('input', function () { $('w_palletsAuto').value = 'hand'; });   // 3.019: typed: taps no longer change it
-  ['w_startPartial', 'w_palletsDone', 'w_endPartial', 'w_shortSlips'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
+  ['w_startPartial', 'w_palletsDone', 'w_endPartial', 'w_shortSlips', 'w_badSlips'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
   $('w_toHand').addEventListener('click', function () { $('w_mode').value = 'hand'; wShowMode(); wDraftSend(); $('w_pallet1').focus(); });
   $('w_toCount').addEventListener('click', function () { $('w_mode').value = ''; wShowMode(); wPrefillCount(); wDraftSend(); $('w_endPartial').focus(); });
   function wFields() { var o = {}; W_FIELDS.forEach(function (f) { o[f] = $('w_' + f).value; }); return o; }
@@ -3492,7 +3509,7 @@
       $('setupStation').value = keepSt; $('setupAnilox').value = keepAn;
       if (typing === 'setupStation' || typing === 'setupAnilox') $(typing).focus();
     }
-    devRender(log);
+    devRender(log); badRender(log);
   }
   /** 2.048: change an ink's station or anilox during the run; the run's record (Job history) keeps what was planned and what ran. */
   function setupEditHtml(k) {
@@ -3625,10 +3642,10 @@
     return { end: n('rcEnd'), pd: n('rcPallets'), now: n('rcNow') };
   }
   function rcTotal() {
-    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, sh = wNum('w_shortSlips') || 0, el = $('rcTotal');
+    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0, el = $('rcTotal');
     if (x.now === null || !isFinite(x.now) || !isFinite(x.pd || 0)) { el.textContent = ''; return; }
-    var slips = (x.pd || 0) * size - sp + sh + x.now;
-    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + ')</span>';
+    var slips = (x.pd || 0) * size - sp + sh + x.now - bd;
+    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + ')</span>';
     el.classList.toggle('bad', slips <= 0);
     var nx = $('rcNextRoll').value.trim(), endTxt = x.end !== null && isFinite(x.end) ? fmt(x.end, 0) : '…';
     $('rcNextHint').textContent = nx ? nx + ' starts at counter ' + endTxt + ' with ' + fmt(x.now, 0) + ' on the pallet (carried over).' : 'Leave these blank for the last roll of the job.';
@@ -3662,7 +3679,8 @@
   function rcShortNote() {   // 3.035: a short pallet shipped with a finished job while this roll stayed on
     var sh = wNum('w_shortSlips') || 0, base = $('rcWas').getAttribute('data-base');
     if (base === null) { base = $('rcWas').innerHTML; $('rcWas').setAttribute('data-base', base); }
-    $('rcWas').innerHTML = base + (sh ? ' · + ' + fmt(sh, 0) + ' on a short pallet shipped with a finished job' : '');
+    var bd = wNum('w_badSlips') || 0;
+    $('rcWas').innerHTML = base + (sh ? ' · + ' + fmt(sh, 0) + ' on a short pallet shipped with a finished job' : '') + (bd ? ' · − ' + fmt(bd, 0) + ' bad slips thrown away' : '');
   }
   $('rcPallets').addEventListener('input', function () { RC.palTyped = true; });
   /* 3.002: Roll change entries stay on this device (per press and roll coming off) until the roll is saved */
@@ -3765,6 +3783,25 @@
       }).join('');
     }
   }
+  /* 3.044 bad slips thrown away: off the job's slips done and the roll on the press, not the ink run */
+  function badRender(log) {
+    $('badList').innerHTML = log.filter(function (x) { return x.kind === 'Bad slips'; }).map(function (x) {
+      return '<div class="item"><div><div class="t">' + fmt(x.slips || 0, 0) + ' bad slips' + (x.details ? ' · ' + esc(x.details) : '') + '</div><div class="s">' +
+        (x.lot ? 'Off roll ' + esc(x.lot) + ' · ' : '') + esc(x.by) + ' · ' + esc(x.when) + '</div></div><div class="acts"><button class="danger" data-lrm="' + esc(x.id) + '">Remove</button></div></div>';
+    }).join('');
+  }
+  $('badList').addEventListener('click', function (e) { var b = e.target.closest('button[data-lrm]'); if (b) logRemove(b.getAttribute('data-lrm')); });
+  $('badAdd').addEventListener('click', function () {
+    var n = Number($('badCount').value.replace(/,/g, '').trim()), runId = S.run.runId;
+    if (!(n > 0) || n !== Math.floor(n)) { msg('Type how many bad slips were thrown away.', 'err'); return; }
+    if (!confirm('Take ' + fmt(n, 0) + ' bad slips off this job\'s slips done and the roll on the press?')) return;
+    $('badAdd').disabled = true; msg('Saving…');
+    srv('runBadSlips', [runId, n, $('badNote').value.trim()], function (r) {
+      $('badAdd').disabled = false; $('badCount').value = ''; $('badNote').value = '';
+      logSaved(runId, r.log, fmt(n, 0) + ' bad slips taken off' + (r.roll ? ' (and off roll ' + r.roll + ')' : '; no roll on the press, so only the job\'s count') + '.');
+      refreshRun(); wCountRefresh();
+    }, function (e) { $('badAdd').disabled = false; msg(errText(e), 'err'); });
+  });
   function logSaved(runId, list, text) { S.log = { runId: runId, list: list }; renderRun(); msg(text, 'ok'); }
   function logRemove(id) {
     if (!confirm('Remove this entry?')) return;
@@ -6460,10 +6497,11 @@
   function rlFold(g) {   // rolls, lots and deviations of one run
     var n = g.entries.length;
     if (!n && !(g.rolls && g.rolls.count)) return '';
-    return '<details class="jhmore"><summary>Rolls, lots, deviations and cleanups (' + (g.rolls.count ? g.rolls.count + (g.rolls.count === 1 ? ' roll' : ' rolls') : '') +
+    return '<details class="jhmore"><summary>Rolls, lots, bad slips, deviations and cleanups (' + (g.rolls.count ? g.rolls.count + (g.rolls.count === 1 ? ' roll' : ' rolls') : '') +
       (g.rolls.count && n ? ', ' : '') + (n ? n + (n === 1 ? ' entry' : ' entries') : '') + ')</summary>' +
       g.entries.map(function (x) {
-        return '<div class="rlentry">' + (x.kind === 'Cleanup' ? badge('gray', 'Cleanup') + ' ' + esc(x.details) : x.kind === 'Mixed ink'
+        return '<div class="rlentry">' + (x.kind === 'Cleanup' ? badge('gray', 'Cleanup') + ' ' + esc(x.details) : x.kind === 'Bad slips'
+          ? badge('red', 'Bad slips') + ' <b>' + fmt(x.slips || 0, 0) + '</b> thrown away' + (x.lot ? ' · off roll ' + esc(x.lot) : '') + (x.details ? ' · ' + esc(x.details) : '') : x.kind === 'Mixed ink'
           ? badge('blue', 'Mixed ink') + ' <b>' + esc(x.ink) + '</b> <span class="muted">(' + esc(x.side) + ')</span> · Lot <b>' + esc(x.lot) + '</b>' + (x.details ? ' · ' + esc(x.details) : '')
           : badge('yellow', 'Deviation') + ' ' + (x.ink ? '<b>' + esc(x.ink) + '</b> <span class="muted">(' + esc(x.side) + ')</span>: ' : '') + esc(x.details)) +
           '<div class="s">' + esc(x.by) + ' · ' + esc(x.when) + '</div></div>';
