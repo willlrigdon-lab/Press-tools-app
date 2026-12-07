@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.031", KEY = "mt-site-reloaded";
+    var BUILT = "1.032", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -208,6 +208,10 @@
     .backbtn { padding: 6px 12px; font-size: 15px; }
     .dwgbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
     .dwgbar .t { flex: 1; min-width: 160px; font-weight: 800; }
+    .dnav { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
+    #dView:has(#dNav:not(.hidden)) .dwg { height: calc(62vh - 56px); height: calc(62dvh - 56px); }   /* picture + Previous / Next on one screen */
+    .dnav button { min-height: 44px; min-width: 112px; }
+    .dnav span { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
     .dwg { position: relative; overflow: auto; height: 62vh; border-radius: 14px; background: #fff; border: 1px solid var(--line); -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
     .dwg-in { position: relative; transform-origin: 0 0; }
     .dwg-in img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
@@ -495,6 +499,11 @@
         <button class="chip" id="dShow">Show tap points</button>
       </div>
       <div class="dwg" id="dwg"><div class="dwg-in" id="dwgIn"><div class="wait">Loading drawing…</div></div></div>
+      <div class="dnav hidden" id="dNav">
+        <button class="chip" id="dPrev" aria-label="Previous picture">‹ Previous</button>
+        <span class="muted" id="dPos" aria-live="polite"></span>
+        <button class="chip" id="dNext" aria-label="Next picture">Next ›</button>
+      </div>
       <p class="muted" id="dHint">Tap a balloon on the drawing, or a part in the list below. Pinch or use + / − to zoom.</p>
       <div class="card" id="dListCard">
         <h2 id="dListTitle">Parts in this section</h2>
@@ -695,8 +704,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.031';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.032';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.032', '12/7/2026', 'Pictures and drawings: Previous and Next buttons under the picture step through that machine\'s pictures one after another (zoom stays the same, the next one loads ahead). On a computer the arrow keys work too.'],
     ['1.031', '12/6/2026', 'The tabs inside a screen (Mechanical / Wiring on a machine, and Stock list / Count / Receive / Orders) are now plain tabs with a blue underline, like Press Tools.'],
     ['1.030', '12/6/2026', 'No more pictures on Suggest an improvement or on critical notices: just the words.'],
     ['1.029', '12/5/2026', 'Small fixes: a count on a selected button shows its number again, and the part forms\' boxes are read out with their labels.'],
@@ -1169,7 +1179,7 @@
     var rm = e.target.closest('[data-mdrm]');
     if (rm) { if (confirm('Remove this diagram link?')) srv('machineDocRemove', [rm.getAttribute('data-mdrm')], mDocsDone); return; }
     var p = e.target.closest('[data-part]'); if (p) { cardOpen(p.getAttribute('data-part'), { machine: M.machine }); return; }
-    var b = e.target.closest('[data-d]'); if (b && b.getAttribute('data-d')) { dOpen(b.getAttribute('data-d')); return; }
+    var b = e.target.closest('[data-d]'); if (b && b.getAttribute('data-d')) { M.seq = dSeq(); dOpen(b.getAttribute('data-d')); return; }
     var bs = e.target.closest('[data-sec]'); if (bs && !bs.getAttribute('data-d')) mSection(bs.getAttribute('data-sec'));
     if (e.target.closest('[data-secback]')) mRenderMachine();
   });
@@ -1187,17 +1197,52 @@
   }
 
   /* ---- drawing viewer ---- */
-  function dOpen(id, balloonN) {
-    mPane('drawing'); window.scrollTo(0, 0);
+  /* Previous / Next (Taylor 2026-12-07: "doom scroll" the manual pictures): the pictures of this machine in the order
+     the machine page shows them (the tab you came from), each once. Opened from anywhere else = no Previous / Next. */
+  function dSeq() {
+    var seen = {}, out = [];
+    Array.prototype.forEach.call($('mOneBody').querySelectorAll('[data-d]'), function (el) {
+      var id = el.getAttribute('data-d'); if (id && !seen[id]) { seen[id] = 1; out.push(id); }
+    });
+    return out.length > 1 ? out : null;
+  }
+  function dNavShow(id) {
+    var seq = M.seq, i = seq ? seq.indexOf(id) : -1;
+    show('dNav', i !== -1);
+    if (i === -1) return;
+    $('dPos').textContent = (i + 1) + ' of ' + seq.length;
+    $('dPrev').disabled = i === 0; $('dNext').disabled = i === seq.length - 1;
+  }
+  function dStep(k) {
+    if (!M.cur || !M.seq) return;
+    var i = M.seq.indexOf(M.cur) + k; if (i < 0 || i >= M.seq.length) return;
+    cardClose(); dOpen(M.seq[i], null, M.zoom);
+  }
+  function dPreload(id) {   // fetch the next picture in the background so Next is quick
+    if (!id || M.imgs[id] || (M.preload || {})[id]) return;
+    M.preload = M.preload || {}; M.preload[id] = 1;
+    srv('drawingImage', [id], function (src) { if (src) M.imgs[id] = src; }, function () { delete M.preload[id]; });
+  }
+  $('dPrev').addEventListener('click', function () { dStep(-1); });
+  $('dNext').addEventListener('click', function () { dStep(1); });
+  document.addEventListener('keydown', function (e) {
+    if ($('dView').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || MODAL.id) return;
+    if (e.key === 'ArrowRight') dStep(1); else if (e.key === 'ArrowLeft') dStep(-1);
+  });
+  function dOpen(id, balloonN, keepZoom) {
+    mPane('drawing'); if (!keepZoom) window.scrollTo(0, 0);
+    M.cur = id; dNavShow(id);
     $('dTitle').textContent = 'Loading…'; $('dList').replaceChildren(); $('dFind').value = '';
     $('dwgIn').innerHTML = '<div class="wait">Loading drawing…</div>';
     srv('drawingGet', [id], function (d) {
+      if (M.cur !== id) return;   // a quicker Next / Previous already moved on
       M.d = d; M.sel = -1;
       $('dTitle').textContent = d.title + (d.asm ? ' · ' + d.asm : '');   // schematics: "Electrical · 08E Rewind/Bedroll Drive"
       $('dListTitle').textContent = d.kind === 'Parts' ? 'Parts in this section (' + d.list.length + ')' : 'No parts list on this drawing';
       show('dListCard', d.kind === 'Parts'); show('dHint', d.kind === 'Parts');
-      M.zoom = window.innerWidth < 700 ? 2.2 : 1;
+      M.zoom = keepZoom || (window.innerWidth < 700 ? 2.2 : 1);
       dRender(); dList();
+      if (M.seq) dPreload(M.seq[M.seq.indexOf(id) + 1]);
       if (balloonN) { var i = d.balloons.map(function (b) { return b.n; }).indexOf(String(balloonN)); if (i !== -1) dSelect(i, true); }
       if (M.imgs[id]) dImg(M.imgs[id]);
       else if (d.hasImage) srv('drawingImage', [id], function (src) { M.imgs[id] = src; if (M.d && M.d.id === id) dImg(src); },
@@ -1223,7 +1268,7 @@
   $('dZoomIn').addEventListener('click', function () { dZoom(1.5); });
   $('dZoomOut').addEventListener('click', function () { dZoom(1 / 1.5); });
   $('dShow').addEventListener('click', function () { $('dwg').classList.toggle('showhot'); });
-  $('dBack').addEventListener('click', function () { cardClose(); M.d = null; mShowMachine(M.machine); });
+  $('dBack').addEventListener('click', function () { cardClose(); M.d = null; M.seq = null; mShowMachine(M.machine); });
   $('dwgIn').addEventListener('click', function (e) { var b = e.target.closest('.hot'); if (b) dSelect(Number(b.getAttribute('data-i')), false); });
   /* pinch to zoom the drawing (two fingers), keeping the page itself still */
   (function () {
@@ -1347,7 +1392,7 @@
       dSelect(i, true); return;
     }
     var f = e.target.closest('[data-f]'); if (f) { cardForm(f.getAttribute('data-f')); return; }
-    var g = e.target.closest('[data-go]'); if (g) { M.machine = g.getAttribute('data-m'); if (V.current !== 'machines') go('machines'); dOpen(g.getAttribute('data-go'), g.getAttribute('data-n')); return; }
+    var g = e.target.closest('[data-go]'); if (g) { M.machine = g.getAttribute('data-m'); M.seq = null; if (V.current !== 'machines') go('machines'); dOpen(g.getAttribute('data-go'), g.getAttribute('data-n')); return; }
     var s = e.target.closest('[data-s]'); if (s) cardSave(s.getAttribute('data-s'), s);
   });
   function val(id) { return $(id) ? $(id).value.trim() : ''; }
