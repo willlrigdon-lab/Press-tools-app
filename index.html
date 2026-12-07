@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.042", KEY = "pt-site-reloaded";
+    var BUILT = "3.043", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -406,6 +406,7 @@
     .pbho { padding: 8px 0; border-top: 1px solid var(--line); }
     .emp { padding: 10px 0; border-top: 1px solid var(--line); }
     .emp .t { font-weight: 700; font-size: 17px; margin-bottom: 2px; }
+    .emp .cardhead { margin-bottom: 2px; }
     .emc { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; font-size: 16px; }
     .emc a.call { white-space: nowrap; font-weight: 700; font-size: 17px; color: var(--accent); padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; text-decoration: none; }
     /* 3.042 John's hand off headings */
@@ -1873,7 +1874,7 @@
     <div id="m_emergency" class="mpane hidden">
       <!-- 3.042: Megan's Employee Emergency Contact Record (confidential: managers only, no link, not saved on the device) -->
       <div class="card">
-        <div class="cardhead"><h2>Emergency contacts</h2><button id="emPrint" type="button" class="chip">Print</button></div>
+        <div class="cardhead"><h2>Emergency contacts</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="emAdd" type="button" class="chip">+ Add a person</button><button id="emPrint" type="button" class="chip">Print</button></div></div>
         <p class="muted" style="margin-top:0" id="emSub">Confidential: managers only. Tap a number to call.</p>
         <label for="emFind">Find</label>
         <input id="emFind" type="search" autocomplete="off" placeholder="Employee or contact name">
@@ -2159,6 +2160,35 @@
     </form>
   </div>
 
+  <div id="emSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="emTitle">
+    <form id="emForm" class="sheet-card" aria-labelledby="emTitle" novalidate>
+      <h2 id="emTitle">Add a person</h2>
+      <p class="muted" style="margin-top:0">Confidential: only managers see this. Up to three contacts.</p>
+      <label for="emName">Employee</label>
+      <input id="emName" type="text" autocomplete="off" maxlength="80">
+      <div class="row2">
+        <div><label for="emW0">Primary contact (name, relationship)</label><input id="emW0" type="text" autocomplete="off" maxlength="80"></div>
+        <div><label for="emP0">Phone</label><input id="emP0" type="tel" autocomplete="off" maxlength="30"></div>
+      </div>
+      <div class="row2">
+        <div><label for="emW1">Second contact</label><input id="emW1" type="text" autocomplete="off" maxlength="80"></div>
+        <div><label for="emP1">Phone</label><input id="emP1" type="tel" autocomplete="off" maxlength="30"></div>
+      </div>
+      <div class="row2">
+        <div><label for="emW2">Third contact</label><input id="emW2" type="text" autocomplete="off" maxlength="80"></div>
+        <div><label for="emP2">Phone</label><input id="emP2" type="tel" autocomplete="off" maxlength="30"></div>
+      </div>
+      <label for="emNotes">Notes</label>
+      <input id="emNotes" type="text" autocomplete="off" maxlength="300">
+      <div class="row2">
+        <button id="emCancel" type="button" class="wide">Cancel</button>
+        <button id="emSave" type="submit" class="primary wide">Save</button>
+      </div>
+      <button id="emRemove" type="button" class="wide hidden" style="margin-top:8px">Remove this person</button>
+      <div id="emMsg" class="msg" aria-live="polite"></div>
+    </form>
+  </div>
+
   <div id="hlSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="hlTitle">
     <form id="hlForm" class="sheet-card" aria-labelledby="hlTitle" novalidate>
       <h2 id="hlTitle">Hand off log</h2>
@@ -2400,9 +2430,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.042';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.043';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.043', '12/7/2026', 'Managers: Emergency contacts now has + Add a person and Edit on each person, to add, change or remove someone\'s emergency contacts.'],
     ['3.042', '12/7/2026', 'Managers: Manage → Crew → Emergency contacts lists everyone\'s emergency contacts (tap a number to call, find, print). It is confidential, shown only to managers and not saved on the phone. Shop hand off (starts with second shift on 12/14): John\'s pass down log headings with pick lists, an incoming lead, a Hand off log you can download as Excel, and an email with an Excel copy after every shift.'],
     ['3.041', '12/7/2026', 'Maintenance request: tap Press down and a red Call button appears for whoever in maintenance is on call right now, so you can call without leaving the app. If no one is on call it says when they are back. You can still send the request too.'],
     ['3.040', '12/6/2026', 'Second shift has not started yet, so End of shift, handoffs, the missing-handoff flag, the handoff email and the shift choice on shift reports stay hidden until it starts (12/14). Nothing changes for first shift until then.'],
@@ -6518,13 +6549,46 @@
     if (!d.people.length) { $('emList').innerHTML = '<p class="muted">No one on the Emergency Contacts tab yet.</p>'; return; }
     if (!list.length) { $('emList').innerHTML = '<p class="muted">No one matches.</p>'; return; }
     $('emList').innerHTML = list.map(function (p) {
-      return '<div class="emp"><div class="t">' + esc(p.name) + '</div>' + (p.contacts.length ? p.contacts.map(function (c) {
+      return '<div class="emp"><div class="cardhead"><div class="t">' + esc(p.name) + '</div><button type="button" class="chip" data-emedit="' + esc(p.name) + '">Edit</button></div>' + (p.contacts.length ? p.contacts.map(function (c) {
         return '<div class="emc"><span>' + esc(c.who || 'No name given') + '</span>' + (c.dial ? '<a class="call" target="_top" href="' + esc(telHref(c.phone)) + '">' + esc(c.phone) + '</a>'
           : '<span class="muted">' + esc(c.phone || 'No number') + '</span>') + '</div>';
       }).join('') : '<div class="muted">No contacts on the record.</div>') + (p.notes ? '<div class="hint">' + esc(p.notes) + '</div>' : '') + '</div>';
     }).join('');
   }
   $('emFind').addEventListener('input', emShow);
+  /* 3.043: add, change or remove a person's emergency contacts (managers) */
+  function emOpen(p) {
+    EM.orig = p ? p.name : '';
+    $('emTitle').textContent = p ? 'Edit ' + p.name : 'Add a person';
+    $('emName').value = p ? p.name : '';
+    for (var i = 0; i < 3; i++) { var c = p && p.contacts[i]; $('emW' + i).value = c ? c.who : ''; $('emP' + i).value = c ? c.phone : ''; }
+    $('emNotes').value = p ? p.notes : '';
+    show('emRemove', !!p); setMsg('emMsg', ''); $('emSave').disabled = false; $('emRemove').disabled = false;
+    sheetOpen('emSheet');
+    if (!p) $('emName').focus();
+  }
+  function emDone(d) { EM.d = d; emShow(); sheetClose('emSheet'); }
+  $('emAdd').addEventListener('click', function () { if (!EM.d) { msg('Still loading. Try again in a moment.', 'err'); return; } emOpen(null); });
+  $('emList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-emedit]'); if (!b || !EM.d) return;
+    var p = EM.d.people.filter(function (x) { return x.name === b.getAttribute('data-emedit'); })[0];
+    if (p) emOpen(p);
+  });
+  $('emCancel').addEventListener('click', function () { sheetClose('emSheet'); });
+  $('emSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('emSheet'); });
+  $('emForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var rec = { name: $('emName').value, notes: $('emNotes').value, contacts: [0, 1, 2].map(function (i) { return { who: $('emW' + i).value, phone: $('emP' + i).value }; }) };
+    $('emSave').disabled = true; setMsg('emMsg', 'Saving…');
+    srv('emergencySave', [EM.orig, rec], function (d) { emDone(d); msg('Saved ' + rec.name.trim() + '.'); },
+      function (err) { $('emSave').disabled = false; setMsg('emMsg', errText(err), 'err'); });
+  });
+  $('emRemove').addEventListener('click', function () {
+    if (!confirm('Remove ' + EM.orig + ' and their emergency contacts?')) return;
+    var name = EM.orig; $('emRemove').disabled = true; setMsg('emMsg', 'Removing…');
+    srv('emergencyRemove', [name], function (d) { emDone(d); msg('Removed ' + name + '.'); },
+      function (err) { $('emRemove').disabled = false; setMsg('emMsg', errText(err), 'err'); });
+  });
   $('emPrint').addEventListener('click', function () {
     var list = emShown();
     if (!list.length) { msg(EM.d ? 'No one to print.' : 'Still loading. Try again in a moment.', 'err'); return; }
