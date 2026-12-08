@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.044", KEY = "pt-site-reloaded";
+    var BUILT = "3.045", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -711,6 +711,10 @@
     .stalerun .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .stalerun .acts button { min-block-size: 44px; }
     /* 2.052: the Press Setup Record and Job Sign-Off printed with a work order, one sheet each */
+    /* 3.045 iPhone Home Screen print: the PDF is drawn at a letter-page width; lists copied from the screen print black on white */
+    #workOrder.wo-cap > :not(.wo-bar) { width: 740px; max-width: none; }
+    #workOrder .wo-clone, #workOrder .wo-clone * { background: transparent !important; color: #111 !important; box-shadow: none !important; text-shadow: none !important; }
+    #workOrder .wo-clone table td, #workOrder .wo-clone table th { border-color: #999 !important; }
     #workOrder .wo-page + .wo-page { break-before: page; page-break-before: always; margin-top: 18px; padding-top: 14px; border-top: 2px dashed #bbb; }
     #workOrder .sf-page { font-size: 10.5pt; line-height: 1.4; color: #111; }
     #workOrder .sf-p3 { font-size: 9.5pt; line-height: 1.3; }   /* the checklist page is the fullest */
@@ -2446,9 +2450,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.044';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.045';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.045', '12/8/2026', 'iPhone and iPad: when the app is opened from the Home Screen, Print makes a PDF first, then Share / Print opens the share menu, where you tap Print (Apple doesn\'t let Home Screen apps open the print page).'],
     ['3.044', '12/7/2026', 'Run screen → More → Bad slips thrown away: type how many were printed and thrown away. They come off the job\'s slips done (job card, press board, shift report) and the roll on the press, but not the ink run, since the ink was still used. Shown in Job history.'],
     ['3.043', '12/7/2026', 'Managers: Emergency contacts now has + Add a person and Edit on each person, to add, change or remove someone\'s emergency contacts.'],
     ['3.042', '12/7/2026', 'Managers: Manage → Crew → Emergency contacts lists everyone\'s emergency contacts (tap a number to call, find, print). It is confidential, shown only to managers and not saved on the phone. Shop hand off (starts with second shift on 12/14): John\'s pass down log headings with pick lists, an incoming lead, a Hand off log you can download as Excel, and an email with an Excel copy after every shift.'],
@@ -6554,6 +6559,7 @@
   $('rlState').addEventListener('change', function () { $('rlJob').value = ''; rlJobs(); rlLoad(); });
   $('rlPrint').addEventListener('click', function () {
     Array.prototype.forEach.call($('rlList').querySelectorAll('details'), function (x) { x.open = true; });   // print everything
+    if (iosHome()) { iosPreview('Job history', $('rlList')); return; }
     document.body.classList.add('printing-runlog'); window.print();
   });
 
@@ -6567,7 +6573,7 @@
     }, mErr);
   }
   $('workOrder').addEventListener('click', function (e) {
-    if (e.target.id === 'woPrintBtn') window.print();
+    if (e.target.id === 'woPrintBtn') { if (iosHome()) iosPrint(e.target); else window.print(); }
     if (e.target.id === 'woClose') { woCloseNow(); backDone(); }
   });
   /** Full-screen white preview with its own Print / Close bar (phones only print from a direct tap). Print stays off until ready. */
@@ -6854,6 +6860,7 @@
   });
 
   function printOpen(title, html, waiting) {
+    IOSPDF.file = null; IOSPDF.pdf = null; IOSPDF.busy = false; IOSPDF.title = title;
     $('workOrder').className = 'wo';
     $('workOrder').innerHTML = '<div class="wo-bar"><span>' + esc(title) + '</span>' +
       '<button class="go" id="woPrintBtn"' + (waiting ? ' disabled' : '') + '>Print</button><button id="woClose">Close</button></div>' + html;
@@ -6861,6 +6868,97 @@
     document.body.classList.add('wo-open');
     backPush(woCloseNow);
     $('workOrder').scrollTop = 0;
+  }
+  /*
+   * 3.045 (the user 12/8: a Quality iPhone 17 Pro Max "pushing the print button doesn't take her to the printer page"): an app added
+   * to the iPhone/iPad Home Screen can't open the print page (Apple's limit; Safari can). There the preview's Print button makes a
+   * PDF of the preview (html2canvas + jsPDF from cdnjs, loaded only then) and a second tap opens the share menu, which has Print.
+   * The share menu needs a fresh tap, so it can't open right after the PDF is made. SOPs printed from Resources share their own PDF.
+   */
+  var IOSPDF = { file: null, pdf: null, busy: false, title: '' };
+  var H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  function iosHome() {
+    if (window.PRINT_AS_PDF) return true;   // tests
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var home = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    return ios && home;
+  }
+  function loadScript(src, ready) {
+    return new Promise(function (ok, no) {
+      if (ready()) { ok(); return; }
+      var sc = document.createElement('script'); sc.src = src;
+      sc.onload = function () { ready() ? ok() : no(new Error('not loaded')); }; sc.onerror = function () { no(new Error('not loaded')); };
+      document.head.appendChild(sc);
+    });
+  }
+  function pdfName() { return (IOSPDF.title || 'Print').replace(/[^\w .,()-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) + '.pdf'; }
+  /** The preview (everything under the Print / Close bar) as a letter-size PDF; each .wo-page starts a new sheet. */
+  function previewPdf() {
+    return loadScript(H2C, function () { return !!window.html2canvas; }).then(function () {
+      return loadScript(JSPDF, function () { return !!(window.jspdf && window.jspdf.jsPDF); });
+    }).then(function () {
+      var wo = $('workOrder'), blocks = Array.prototype.filter.call(wo.children, function (el) { return !el.classList.contains('wo-bar') && el.offsetHeight > 0; });
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' }), W = 612, H = 792, M = 30, CW = W - 2 * M, y = M, first = true;
+      wo.classList.add('wo-cap');
+      var chain = Promise.resolve();
+      blocks.forEach(function (el) {
+        chain = chain.then(function () {
+          return window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 800 });
+        }).then(function (cv) {
+          if (!cv.width || !cv.height) return;
+          var k = CW / cv.width, h = cv.height * k;
+          if (!first && (el.classList.contains('wo-page') || (y + h > H - M && h <= H - 2 * M))) { doc.addPage(); y = M; }
+          first = false;
+          var top = 0;   // a block taller than the room left is cut across sheets
+          while (top < cv.height) {
+            var room = Math.floor((H - M - y) / k), part = Math.min(room, cv.height - top);
+            if (part < 20) { doc.addPage(); y = M; continue; }
+            var c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = part;
+            c2.getContext('2d').drawImage(cv, 0, top, cv.width, part, 0, 0, cv.width, part);
+            doc.addImage(c2.toDataURL('image/jpeg', 0.92), 'JPEG', M, y, CW, part * k);
+            y += part * k + 8; top += part;
+            if (top < cv.height) { doc.addPage(); y = M; }
+          }
+        });
+      });
+      return chain.then(function () { wo.classList.remove('wo-cap'); return doc.output('blob'); }, function (e) { wo.classList.remove('wo-cap'); throw e; });
+    });
+  }
+  function iosShare(btn) {
+    var f = IOSPDF.file;
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: IOSPDF.title }).catch(function () { /* closed the menu */ });
+    } else {   // no share menu with files: open the PDF; its own share button prints
+      var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    }
+  }
+  function iosPrint(btn) {
+    if (IOSPDF.file) { iosShare(btn); return; }
+    if (IOSPDF.busy) return;
+    var made = function (blob) {
+      IOSPDF.busy = false; IOSPDF.file = new File([blob], pdfName(), { type: 'application/pdf' });
+      btn.disabled = false; btn.textContent = 'Share / Print';
+      var sp = $('workOrder').querySelector('.wo-bar span'); if (sp) sp.textContent = 'PDF ready: tap Share / Print, then Print';
+    };
+    if (IOSPDF.pdf) {   // an SOP from Resources: its own PDF
+      var raw = atob(IOSPDF.pdf), bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      made(new Blob([bytes], { type: 'application/pdf' })); iosShare(btn); return;
+    }
+    IOSPDF.busy = true; btn.disabled = true; btn.textContent = 'Making PDF…';
+    previewPdf().then(made, function () {
+      IOSPDF.busy = false; btn.disabled = false; btn.textContent = 'Print';
+      var sp = $('workOrder').querySelector('.wo-bar span'); if (sp) sp.textContent = 'Could not make the PDF. Check the internet, or open the app in Safari to print.';
+    });
+  }
+  /** The lists that print the screen itself (Job history, Waste, Ink ordering) open in the preview on an iPhone Home Screen app. */
+  function iosPreview(title, el) {
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('[id]'), function (x) { x.removeAttribute('id'); });
+    Array.prototype.forEach.call(c.querySelectorAll('.noprint, button, input, select, textarea'), function (x) { x.remove(); });
+    c.removeAttribute('id'); c.classList.add('wo-clone');
+    printOpen(title, c.outerHTML);
   }
   /* ---- SOPs, guides and forms printed in the app: Maintenance Tools sends the PDF, pdf.js draws its pages as pictures ---- */
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -6886,6 +6984,7 @@
     if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(60000);
     fetch(url, opts).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.value || !j.value.pdf) { fail((j && j.error) || 'No answer from Maintenance Tools.'); return; }
+      IOSPDF.pdf = j.value.pdf;   // 3.045: an iPhone Home Screen app shares this PDF itself
       pdfLib(function (lib) {
         var raw = atob(j.value.pdf), bytes = new Uint8Array(raw.length);
         for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -7026,6 +7125,7 @@
   window.addEventListener('afterprint', function () { document.body.classList.remove('printing-runlog'); });
 
   $('wPrint').addEventListener('click', function () {
+    if (iosHome()) { iosPreview('Waste report', $('wasteCard')); return; }
     var st = document.createElement('style'); st.id = 'landscape'; st.textContent = '@page { size: landscape; margin: 10mm; }';
     document.head.appendChild(st);
     document.body.classList.add('printing-waste'); window.print();
@@ -7151,7 +7251,7 @@
       orderShow(d); srv('inkNeeded', [], needShow, mErr);
     }, function (err) { mErr(err); M_LOAD.order(); });
   });
-  $('orderPrint').addEventListener('click', function () { document.body.classList.add('printing-order'); window.print(); });
+  $('orderPrint').addEventListener('click', function () { if (iosHome()) { iosPreview('Ink to order', $('orderCard')); return; } document.body.classList.add('printing-order'); window.print(); });
   window.addEventListener('afterprint', function () { document.body.classList.remove('printing-order'); });
 
   /* ink stock + minimums */
