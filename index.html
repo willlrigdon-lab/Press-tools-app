@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.048", KEY = "pt-site-reloaded";
+    var BUILT = "3.049", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2522,9 +2522,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.048';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.049';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.049', '12/11/2026', 'The printed work order says whether the job gets shrink wrapped (from the customer spec sheets; every job with no boxes does).'],
     ['3.048', '12/11/2026', 'The printed work order packet now has two copies of the work order, then the press setup record.'],
     ['3.047', '12/11/2026', 'Packing from the customer spec sheets on the setup sheet and printed work order: slips per stack, stacks per box, boxes per skid. The job card and work order show the box/pack sticker: press, date, operator initials (e.g. MA220261211WR). Admin → People has a Last name box for the initials.'],
     ['3.046', '12/11/2026', 'Ink recipes: Inventory → Recipes keeps what goes into each ink we mix. Tap + Add a recipe and take a photo of the jug label or the dispenser screen: the app reads the ink, batch #, date and each material with its pounds. Check every line against the photo, fix anything it got wrong, and save. Scan fills the batch # from the label\'s barcode. You can also type a recipe in. Managers can take a recipe off the list.'],
@@ -7349,6 +7350,7 @@
       cell('Operator', esc(w.operator)) + cell('Packers', esc(w.packers)) +
       (w.itemNo ? cell('Item #', esc(w.itemNo)) : '') + (w.po ? cell('Customer PO #', esc(w.po)) : '') +   // 2.059: NetSuite item, to match POs and the supply plan
       cell('Pack', packText(w)) +   // 3.047: stacks per box, boxes per skid
+      (w.shrink ? cell('Shrink wrap', '<b>' + esc(w.shrink) + '</b>') : '') +   // 3.049
       (w.job ? cell('Box / pack sticker', 'Press, date, operator initials: <b>' + esc((w.press || 'MA?') + 'YYYYMMDD' + (w.initials || '__')) + '</b>' +
         (w.press && w.initials ? ' · today ' + esc(stickerCode(w.press, w.initials)) : '')) : '') +
       cell('Queued', esc((w.added || '') + (w.addedBy ? ' by ' + w.addedBy : ''))) + '</div>';
