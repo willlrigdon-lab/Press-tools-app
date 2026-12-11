@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.047", KEY = "pt-site-reloaded";
+    var BUILT = "3.048", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2522,9 +2522,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.047';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.048';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.048', '12/11/2026', 'The printed work order packet now has two copies of the work order, then the press setup record.'],
     ['3.047', '12/11/2026', 'Packing from the customer spec sheets on the setup sheet and printed work order: slips per stack, stacks per box, boxes per skid. The job card and work order show the box/pack sticker: press, date, operator initials (e.g. MA220261211WR). Admin → People has a Last name box for the initials.'],
     ['3.046', '12/11/2026', 'Ink recipes: Inventory → Recipes keeps what goes into each ink we mix. Tap + Add a recipe and take a photo of the jug label or the dispenser screen: the app reads the ink, batch #, date and each material with its pounds. Check every line against the photo, fix anything it got wrong, and save. Scan fills the batch # from the label\'s barcode. You can also type a recipe in. Managers can take a recipe off the list.'],
     ['3.045', '12/8/2026', 'iPhone and iPad: when the app is opened from the Home Screen, Print makes a PDF first, then Share / Print opens the share menu, where you tap Print (Apple doesn\'t let Home Screen apps open the print page).'],
@@ -6812,7 +6813,8 @@
     setMsg('mMsg', 'Getting the work order for ' + qName(id) + '…');
     srv('workOrder', [id], function (w) {
       // phones only print from a direct tap, so the sheet opens first and its own Print button prints it
-      printOpen('Work order preview', '<div class="wo-page">' + woHtml(w) + '</div>' + (w.job ? sfHtml(w) : ''));   // 2.052: + the 3-page setup record
+      var woPage = '<div class="wo-page">' + woHtml(w) + '</div>';
+      printOpen('Work order preview', woPage + woPage + (w.job ? sfHtml(w) : ''));   // 2.052: + the 3-page setup record; 3.048: two copies of the work order
       setMsg('mMsg', '');
     }, mErr);
   }
