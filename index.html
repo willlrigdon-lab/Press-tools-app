@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.045", KEY = "pt-site-reloaded";
+    var BUILT = "3.046", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -285,6 +285,20 @@
     .scanlive video { display: block; width: 100%; height: 100%; object-fit: cover; }
     .scanaim { position: absolute; inset: 22% 10%; border: 3px solid rgba(255,255,255,.85); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.25); }
     .scanbtn.inline { margin: 8px 0 0; }
+    /* 3.046 ink recipes */
+    .rpline { display: grid; grid-template-columns: minmax(0, 1fr) 92px 44px; grid-template-areas: "m l d" "c c d"; gap: 6px; align-items: center; margin-top: 12px; }
+    .rpline [data-f="material"] { grid-area: m; } .rpline [data-f="lb"] { grid-area: l; } .rpline [data-f="code"] { grid-area: c; } .rpline button { grid-area: d; }
+    .rpline.rphead { grid-template-areas: "m l d"; margin-top: 0; }
+    .rpline input { margin: 0; min-width: 0; }
+    .rpline button { margin: 0; padding: 0; min-height: 44px; }
+    .rphead { margin-top: 0; font-size: 13px; color: var(--muted); }
+    .rpphoto { display: block; max-width: 100%; max-height: 260px; margin: 8px auto 0; border-radius: 8px; border: 1px solid var(--line); }
+    .rptbl { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 15px; }
+    .rptbl td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    .rptbl td.n { text-align: right; white-space: nowrap; padding-left: 10px; font-variant-numeric: tabular-nums; }
+    .rpitem { padding: 12px 0; border-top: 1px solid var(--line); }
+    .rpitem .t { font-weight: 700; }
+    .rpitem .s { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
     .linklist { display: grid; gap: 8px; margin-top: 6px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
     .linklist .linkrow { width: 100%; margin: 0; text-align: left; padding: 12px 14px; font-weight: 600; }
     .linklist .linkrow .s { display: block; font-weight: 400; font-size: 14px; color: var(--muted); margin-top: 2px; }
@@ -1453,7 +1467,7 @@
   <!-- ===================== INK INVENTORY ===================== -->
   <section id="inventoryView" class="view hidden">
     <div class="strip optabs" id="invTabs">
-      <button data-v="count">Count<span class="cnt soft" id="countTabN"></span></button><button data-v="receive">Receive</button><button data-v="list" class="on">Stock</button><button data-v="anilox">Anilox</button><button data-v="plates">Plates</button>
+      <button data-v="count">Count<span class="cnt soft" id="countTabN"></span></button><button data-v="receive">Receive</button><button data-v="list" class="on">Stock</button><button data-v="anilox">Anilox</button><button data-v="plates">Plates</button><button data-v="recipes">Recipes</button>
     </div>
     <div class="card hidden" id="anxCard" data-tab="anilox">
       <h2>Aniloxes</h2>
@@ -1479,6 +1493,19 @@
       </div>
       <p id="plTotals" class="muted" style="margin:4px 0"></p>
       <div id="plList"></div>
+    </div>
+    <!-- 3.046 ink recipes: what goes into each ink we mix, from a photo of the jug label or the dispenser screen -->
+    <div class="card hidden" id="rpCard" data-tab="recipes">
+      <div class="cardhead">
+        <h2>Ink recipes</h2>
+        <button id="rpAdd" type="button" class="primary">+ Add a recipe</button>
+      </div>
+      <p class="muted" style="margin-top:4px">What goes into each ink we mix. Take a photo of the jug label or the dispenser screen: the app reads the materials and pounds for you to check.</p>
+      <div class="findbar">
+        <input id="rpFind" type="text" autocomplete="off" enterkeyhint="go" placeholder="Find an ink, material or batch" aria-label="Find a recipe">
+        <button id="rpFindClear" class="hidden" type="button">Clear</button>
+      </div>
+      <div id="rpList"></div>
     </div>
     <div id="countResult" class="card hidden" data-tab="list">
       <h2>Shelf count</h2>
@@ -2351,6 +2378,46 @@
     </div>
   </div>
 
+  <!-- 3.046 add an ink recipe: photo → read → check → save -->
+  <div id="recipeSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
+    <div class="sheet-card">
+      <h2 id="rpTitle">Add an ink recipe</h2>
+      <p class="muted" style="margin-top:0">Photo the jug label or the dispenser screen, flat and close enough to read. Check every line before you save.</p>
+      <div class="row2">
+        <button id="rpCam" type="button" class="primary wide">Take a photo</button>
+        <button id="rpPick" type="button" class="wide">Pick a picture</button>
+      </div>
+      <input id="rpCamFile" type="file" accept="image/*" capture="environment" class="hidden" aria-hidden="true" tabindex="-1">
+      <input id="rpPickFile" type="file" accept="image/*" class="hidden" aria-hidden="true" tabindex="-1">
+      <div id="rpReadMsg" class="msg" role="status" aria-live="polite"></div>
+      <img id="rpPhoto" class="rpphoto hidden" alt="The photo that was read">
+      <label for="rpInk">Ink</label>
+      <input id="rpInk" list="rpInks" autocomplete="off" placeholder="e.g. 032">
+      <datalist id="rpInks"></datalist>
+      <label for="rpName">Recipe name on the label (optional)</label>
+      <input id="rpName" maxlength="80" autocomplete="off" placeholder="e.g. 032U Red">
+      <div>
+        <div><label for="rpBatch">Batch #</label>
+          <div class="scanrow"><input id="rpBatch" maxlength="40" autocomplete="off" autocapitalize="characters"><button type="button" class="scanbtn" data-scan="batch" data-for="rpBatch" aria-label="Scan the batch label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div></div>
+        <div><label for="rpMixed">Mixed on</label><input id="rpMixed" inputmode="numeric" autocomplete="off" placeholder="M/D/YYYY"></div>
+      </div>
+      <label for="rpBatchLb">Batch size (lb)</label>
+      <input id="rpBatchLb" inputmode="decimal" autocomplete="off" placeholder="blank = the materials added up">
+      <h3 style="margin-bottom:4px">Materials</h3>
+      <div class="rpline rphead" aria-hidden="true"><span style="grid-area:m">Material (code under it)</span><span style="grid-area:l">Lb</span></div>
+      <div id="rpLines"></div>
+      <button id="rpAddLine" type="button" class="wide">+ Add a material</button>
+      <p id="rpTotal" class="muted" style="margin:8px 0 0"></p>
+      <label for="rpNotes">Notes (optional)</label>
+      <input id="rpNotes" maxlength="300" autocomplete="off">
+      <div id="rpMsg" class="msg" role="status" aria-live="polite"></div>
+      <div class="row2">
+        <button id="rpCancel" type="button" class="wide">Cancel</button>
+        <button id="rpSave" type="button" class="primary wide">Save recipe</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== NAME MENU (top bar) ===================== -->
   <div id="meSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="meTitle">
     <div class="sheet-card menu-card">
@@ -2450,9 +2517,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.045';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.046';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.046', '12/11/2026', 'Ink recipes: Inventory → Recipes keeps what goes into each ink we mix. Tap + Add a recipe and take a photo of the jug label or the dispenser screen: the app reads the ink, batch #, date and each material with its pounds. Check every line against the photo, fix anything it got wrong, and save. Scan fills the batch # from the label\'s barcode. You can also type a recipe in. Managers can take a recipe off the list.'],
     ['3.045', '12/8/2026', 'iPhone and iPad: when the app is opened from the Home Screen, Print makes a PDF first, then Share / Print opens the share menu, where you tap Print (Apple doesn\'t let Home Screen apps open the print page).'],
     ['3.044', '12/7/2026', 'Run screen → More → Bad slips thrown away: type how many were printed and thrown away. They come off the job\'s slips done (job card, press board, shift report) and the roll on the press, but not the ink run, since the ink was still used. Shown in Job history.'],
     ['3.043', '12/7/2026', 'Managers: Emergency contacts now has + Add a person and Edit on each person, to add, change or remove someone\'s emergency contacts.'],
@@ -2668,7 +2736,7 @@
    * after 1.5 s before any error shows. Saves are never repeated automatically (bottle and pallet taps have their own queue).
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
-  var READS = { me: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
+  var READS = { me: 1, recipeList: 1, recipeRead: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1, handoffFor: 1, handoffStart: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, timeOffMine: 1, timeOffPending: 1, timeOffReport: 1, timeOffForm: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
@@ -5112,7 +5180,7 @@
   $('maintTo').addEventListener('change', function () { store('maintTo', this.value); });
   segPick('maintSev', function (v) { MREQ.sev = v; maintCallShow(); });
   $('maintCancel').addEventListener('click', function () { sheetClose('maintSheet'); });
-  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet', 'hoSheet'].forEach(sheetSwipe);
+  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet', 'recipeSheet', 'hoSheet'].forEach(sheetSwipe);
   $('maintSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('maintSheet'); });
   $('maintForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -5145,7 +5213,7 @@
 
   /* Count | Receive | Stock list. Typed counts are kept while switching tabs, until saved or cancelled. */
   function invTab(v) {
-    if (['count', 'receive', 'list', 'anilox', 'plates'].indexOf(v) === -1) v = 'list';
+    if (['count', 'receive', 'list', 'anilox', 'plates', 'recipes'].indexOf(v) === -1) v = 'list';
     INV.tab = v; store('invTab', v);
     INV.counting = v === 'count';
     if (INV.counting) show('countResult', false);
@@ -5160,6 +5228,8 @@
     if (v === 'anilox') anxLoad();
     show('plCard', v === 'plates');
     if (v === 'plates') plLoad();
+    show('rpCard', v === 'recipes');
+    if (v === 'recipes') rpLoad();
     if (INV.inks.length) invRender();
   }
 
@@ -5208,6 +5278,147 @@
       anxShow(d);
       setMsg('invMsg', d.changed ? 'Saved anilox counts.' : 'No changes to save.', 'ok');
     }, function (e) { $('anxSave').disabled = false; setMsg('invMsg', errText(e), 'err'); });
+  });
+
+  /* ---- 3.046 Ink recipes (the user, 2026-12-11: "Add a formula screen to the app if it can take pictures or get it from a
+     barcode scan"). A jug's barcode is only its batch number (Scan fills Batch #); the formula comes from a photo of the jug
+     label or the dispenser screen, read by Google's photo reader on the fast server (recipeRead → recipeParse_), and the person
+     checks the lines before saving. Saved to the Ink Recipes tab; managers can take a recipe off the list. ---- */
+  var RP = { recipes: [], inks: [], fromPhoto: false, busy: false, rm: '' };
+  function rpLoad() {
+    srvCached('recipeList', [], function (d) { RP.recipes = d.recipes; RP.inks = d.inks; rpRender(); },
+      function (e) { setMsg('invMsg', errText(e), 'err'); }, 'rpList');
+  }
+  function rpLb(n) { return String(Math.round(Number(n) * 1000) / 1000); }
+  function rpRender() {
+    var q = $('rpFind').value.trim().toLowerCase();
+    show('rpFindClear', !!q);
+    var list = RP.recipes.filter(function (r) {
+      return !q || [r.ink, r.name, r.batchNo, r.by, r.notes].concat(r.lines.map(function (l) { return l.code + ' ' + l.material; })).join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    if (!list.length) {
+      $('rpList').innerHTML = '<p class="muted">' + (q ? 'No recipe matches "' + esc(q) + '".' : 'No recipes yet. Tap + Add a recipe and take a photo of a jug label.') + '</p>';
+      return;
+    }
+    $('rpList').innerHTML = list.map(function (r) {
+      var sub = [r.batchNo ? 'Batch ' + r.batchNo : '', r.batchLb > 0 ? rpLb(r.batchLb) + ' lb batch' : '', r.mixedOn ? 'mixed ' + r.mixedOn : '',
+        r.added ? 'added ' + r.added + (r.by ? ' by ' + r.by : '') : ''].filter(String).join(' · ');
+      return '<div class="rpitem"><div class="cardhead"><div><div class="t">' + esc(r.ink) + (r.name ? ' · ' + esc(r.name) : '') + '</div>' +
+        '<div class="s">' + esc(sub) + '</div></div>' +
+        (A.level >= 2 ? '<button type="button" data-rprm="' + esc(r.key) + '">' + (RP.rm === r.key ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div>' +
+        '<table class="rptbl">' + r.lines.map(function (l) {
+          return '<tr><td>' + esc(l.material || l.code) + (l.material && l.code ? ' <span class="muted">' + esc(l.code) + '</span>' : '') + '</td>' +
+            '<td class="n">' + (l.lb > 0 ? esc(rpLb(l.lb)) + ' lb' : '') + '</td><td class="n">' + (l.pct != null ? esc(l.pct) + '%' : '') + '</td></tr>';
+        }).join('') + '</table>' + (r.notes ? '<div class="s">' + esc(r.notes) + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  $('rpFind').addEventListener('input', rpRender);
+  $('rpFindClear').addEventListener('click', function () { $('rpFind').value = ''; rpRender(); $('rpFind').focus(); });
+  $('rpList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-rprm]'); if (!b) return;
+    var key = b.getAttribute('data-rprm');
+    if (RP.rm !== key) { RP.rm = key; rpRender(); return; }   // two taps: nothing is removed by a stray tap
+    RP.rm = ''; b.disabled = true;
+    srv('recipeRemove', [key], function (d) { RP.recipes = d.recipes; RP.inks = d.inks; rpRender(); setMsg('invMsg', 'Recipe removed from the list.', 'ok'); },
+      function (e2) { b.disabled = false; setMsg('invMsg', errText(e2), 'err'); });
+  });
+
+  function rpLineHtml(l, i) {
+    return '<div class="rpline"><input data-f="code" maxlength="40" autocomplete="off" autocapitalize="characters" aria-label="Material code, line ' + (i + 1) + '" placeholder="Material code (optional)" value="' + esc(l.code || '') + '">' +
+      '<input data-f="material" maxlength="80" autocomplete="off" aria-label="Material, line ' + (i + 1) + '" value="' + esc(l.material || '') + '">' +
+      '<input data-f="lb" inputmode="decimal" autocomplete="off" aria-label="Pounds, line ' + (i + 1) + '" value="' + esc(l.lb || '') + '">' +
+      '<button type="button" data-rpdel="' + i + '" aria-label="Remove line ' + (i + 1) + '">×</button></div>';
+  }
+  function rpLinesRead() {
+    return Array.prototype.map.call($('rpLines').querySelectorAll('.rpline'), function (row) {
+      var o = {};
+      Array.prototype.forEach.call(row.querySelectorAll('input[data-f]'), function (el) { o[el.getAttribute('data-f')] = el.value.trim(); });
+      return o;
+    });
+  }
+  function rpLinesDraw(lines) { if (!lines.length) lines = [{}, {}]; $('rpLines').innerHTML = lines.map(rpLineHtml).join(''); rpTotal(); }
+  function rpTotal() {
+    var sum = 0, n = 0;
+    rpLinesRead().forEach(function (l) { var v = Number(String(l.lb).replace(/,/g, '')); if (v > 0) { sum += v; n++; } });
+    var b = Number($('rpBatchLb').value.replace(/,/g, ''));
+    $('rpTotal').textContent = n ? 'Materials add up to ' + rpLb(sum) + ' lb' + (b > 0 && Math.abs(b - sum) > 0.05 ? ' (the batch size says ' + rpLb(b) + ' lb)' : '') + '.' : '';
+  }
+  $('rpLines').addEventListener('input', rpTotal);
+  $('rpBatchLb').addEventListener('input', rpTotal);
+  $('rpInk').addEventListener('input', function () { if ($('rpMsg').classList.contains('err')) setMsg('rpMsg', ''); });
+  $('rpLines').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-rpdel]'); if (!b) return;
+    var lines = rpLinesRead(); lines.splice(Number(b.getAttribute('data-rpdel')), 1); rpLinesDraw(lines);
+  });
+  $('rpAddLine').addEventListener('click', function () {
+    var lines = rpLinesRead(); lines.push({}); rpLinesDraw(lines);
+    var boxes = $('rpLines').querySelectorAll('input[data-f="material"]'); boxes[boxes.length - 1].focus();
+  });
+
+  function rpOpen() {
+    RP.fromPhoto = false; RP.busy = false;
+    ['rpInk', 'rpName', 'rpBatch', 'rpMixed', 'rpBatchLb', 'rpNotes'].forEach(function (id) { $(id).value = ''; });
+    $('rpInks').innerHTML = RP.inks.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+    show('rpPhoto', false); $('rpPhoto').removeAttribute('src');
+    setMsg('rpReadMsg', ''); setMsg('rpMsg', ''); $('rpSave').disabled = false;
+    rpLinesDraw([]);
+    sheetOpen('recipeSheet');
+  }
+  $('rpAdd').addEventListener('click', rpOpen);
+  $('rpCancel').addEventListener('click', function () { sheetClose('recipeSheet'); });
+  $('rpCam').addEventListener('click', function () { $('rpCamFile').click(); });
+  $('rpPick').addEventListener('click', function () { $('rpPickFile').click(); });
+  ['rpCamFile', 'rpPickFile'].forEach(function (id) {
+    $(id).addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; rpPhotoFile(f); });
+  });
+  /** A phone photo is several MB: it's made 1600 px on its long side (plenty to read a label) before it's sent. */
+  function rpShrink(f) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error('Could not open that picture. Try another photo.')); };
+      img.src = url;
+    });
+  }
+  function rpPhotoFile(f) {
+    if (!f || RP.busy) return;
+    RP.busy = true;
+    setMsg('rpReadMsg', 'Reading the photo…');
+    rpShrink(f).then(function (dataUrl) {
+      $('rpPhoto').src = dataUrl; show('rpPhoto', true);
+      srv('recipeRead', [dataUrl], function (d) { RP.busy = false; rpFill(d); },
+        function (e) { RP.busy = false; setMsg('rpReadMsg', errText(e), 'err'); });
+    }).catch(function (e) { RP.busy = false; setMsg('rpReadMsg', (e && e.message) || 'Could not open that picture.', 'err'); });
+  }
+  function rpFill(d) {
+    RP.fromPhoto = true;
+    if (d.ink) $('rpInk').value = d.ink;
+    if (d.name) $('rpName').value = d.name;
+    if (d.batchNo) $('rpBatch').value = d.batchNo;
+    if (d.mixedOn) $('rpMixed').value = d.mixedOn;
+    if (d.batchLb) $('rpBatchLb').value = d.batchLb;
+    var n = (d.lines || []).length;
+    if (n) rpLinesDraw(d.lines); else rpTotal();
+    var gaps = (d.lines || []).filter(function (l) { return !l.material || !l.lb; }).length;
+    setMsg('rpReadMsg', !n ? 'No materials found in the photo. Try a closer, flatter photo, or type them in.' :
+      'Read ' + n + (n === 1 ? ' material' : ' materials') + (gaps ? ' (' + gaps + ' with a blank to fill in)' : '') + (d.ink ? '' : ' but not which ink') +
+      '. Check every line against the photo, then save.', n && !gaps && d.ink ? 'ok' : 'err');
+  }
+  $('rpSave').addEventListener('click', function () {
+    var r = { ink: $('rpInk').value.trim(), name: $('rpName').value.trim(), batchNo: $('rpBatch').value.trim(), mixedOn: $('rpMixed').value.trim(),
+      batchLb: $('rpBatchLb').value.trim(), notes: $('rpNotes').value.trim(), fromPhoto: RP.fromPhoto, lines: rpLinesRead() };
+    if (!r.ink) { setMsg('rpMsg', 'Pick or type which ink this is.', 'err'); $('rpInk').focus(); return; }
+    var b = $('rpSave'); b.disabled = true; setMsg('rpMsg', 'Saving…');
+    srv('recipeSave', [r], function (d) {
+      b.disabled = false; RP.recipes = d.recipes; RP.inks = d.inks; $('rpFind').value = ''; rpRender();
+      sheetClose('recipeSheet'); setMsg('invMsg', 'Recipe for ' + r.ink + ' saved.', 'ok');
+    }, function (e) { b.disabled = false; setMsg('rpMsg', errText(e), 'err'); });
   });
 
   /* ---- 3.027 Plates (the user, 2026-12-02): plates are inventory like ink. Each game's full sets plus extra single plates;
