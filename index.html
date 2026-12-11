@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.046", KEY = "pt-site-reloaded";
+    var BUILT = "3.047", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1833,10 +1833,12 @@
           <input id="jbItem" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="e.g. IN-9003-03A">
           <label for="jbMain">Main front red (ink ordering before a game is run)</label>
           <select id="jbMain"></select>
-          <label for="jbPack">Slips per pack</label>
-          <input id="jbPack" inputmode="numeric" autocomplete="off" placeholder="e.g. 2,500">
-          <label for="jbBox">Slips per box</label>
+          <label for="jbPack">Slips per stack (pack)</label>
+          <input id="jbPack" inputmode="numeric" autocomplete="off" placeholder="e.g. 500">
+          <label for="jbBox">Slips per box (blank = no boxes)</label>
           <input id="jbBox" inputmode="numeric" autocomplete="off" placeholder="e.g. 10,000">
+          <label for="jbSkid">Slips per skid</label>
+          <input id="jbSkid" inputmode="numeric" autocomplete="off" placeholder="e.g. 500,000">
           <label for="jbPlates">Plate notes</label>
           <textarea id="jbPlates" rows="2" maxlength="500" placeholder="Where they're stored, condition, anything to know"></textarea>
           <label for="jbProof">Proof link</label>
@@ -2040,6 +2042,9 @@
         <input type="hidden" id="uRow">
         <div class="row2">
           <div><label for="uName">Name</label><input id="uName" autocomplete="off"></div>
+          <div><label for="uLast">Last name (sticker initials)</label><input id="uLast" autocomplete="off" maxlength="40"></div>
+        </div>
+        <div class="row2">
           <div><label for="uPin">PIN (4–8 digits)</label><input id="uPin" inputmode="numeric" autocomplete="off"></div>
         </div>
         <div class="row2">
@@ -2517,9 +2522,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.046';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.047';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.047', '12/11/2026', 'Packing from the customer spec sheets on the setup sheet and printed work order: slips per stack, stacks per box, boxes per skid. The job card and work order show the box/pack sticker: press, date, operator initials (e.g. MA220261211WR). Admin → People has a Last name box for the initials.'],
     ['3.046', '12/11/2026', 'Ink recipes: Inventory → Recipes keeps what goes into each ink we mix. Tap + Add a recipe and take a photo of the jug label or the dispenser screen: the app reads the ink, batch #, date and each material with its pounds. Check every line against the photo, fix anything it got wrong, and save. Scan fills the batch # from the label\'s barcode. You can also type a recipe in. Managers can take a recipe off the list.'],
     ['3.045', '12/8/2026', 'iPhone and iPad: when the app is opened from the Home Screen, Print makes a PDF first, then Share / Print opens the share menu, where you tap Print (Apple doesn\'t let Home Screen apps open the print page).'],
     ['3.044', '12/7/2026', 'Run screen → More → Bad slips thrown away: type how many were printed and thrown away. They come off the job\'s slips done (job card, press board, shift report) and the roll on the press, but not the ink run, since the ink was still used. Shown in Job history.'],
@@ -3377,6 +3383,7 @@
       '<div class="runteam"><div class="crew">' + (c.operator ? 'Operator: <b>' + esc(c.operator) + '</b>' : '<span class="muted">No operator yet</span>') +
         (c.packers ? ' · Packers: <b>' + esc(c.packers) + '</b>' : '') + '</div>' +
         '<button type="button" data-hand="1">Hand off</button></div>' +
+      stickerHtml(S.press, c) +   // 3.047
       assignProgress(c) +
       (canPick ? '<button id="assignPick" class="wide">Pick this job below</button>' : '') +
       (cj ? '<details class="setupbox" id="assignSetup"' + (store('assignSetupOpen') === '1' && !setupFolded() ? ' open' : '') + '>' +
@@ -3476,6 +3483,32 @@
     $('jobPreview').innerHTML = html;
   }
 
+  /** 3.047 (Brightstar spec sheets): "500 slips per stack · 20 stacks per box (10,000 slips) · 50 boxes per skid (500,000 slips)". */
+  function packText(j) {
+    var st = Number(j.slipsPerPack) || 0, bx = Number(j.slipsPerBox) || 0, sk = Number(j.slipsPerSkid) || 0, out = [];
+    function n(x) { return '<b>' + Number(x).toLocaleString('en-US') + '</b>'; }
+    function per(a, b) { return a && b && b % a === 0 ? b / a : 0; }
+    if (st) out.push(n(st) + ' slips per stack');
+    if (bx) out.push(per(st, bx) ? n(per(st, bx)) + ' stacks per box (' + Number(bx).toLocaleString('en-US') + ' slips)' : n(bx) + ' slips per box');
+    if (sk) {
+      var unit = bx ? per(bx, sk) : per(st, sk);
+      out.push(unit ? n(unit) + (bx ? ' boxes' : ' stacks') + ' per skid (' + Number(sk).toLocaleString('en-US') + ' slips)' : n(sk) + ' slips per skid');
+      if (!bx && st) out.push('no boxes');
+    }
+    return out.join(' · ');
+  }
+  /** 3.047: box/pack sticker = press + yyyyMMdd + operator initials, e.g. MA220261211WR. */
+  function stickerCode(press, initials, d) {
+    d = d || new Date();
+    function p2(x) { return (x < 10 ? '0' : '') + x; }
+    return press + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + (initials || '');
+  }
+  function stickerHtml(press, c) {
+    if (!press || !c || !c.job) return '';
+    return '<div class="crew sticker">Box / pack sticker today: <b>' + esc(stickerCode(press, c.initials)) + '</b>' +
+      (c.initials ? '' : ' <span class="muted">+ operator\'s initials' + (c.operator ? ' (no last name for ' + esc(c.operator) + ' in Admin → People)' : '') + '</span>') + '</div>';
+  }
+
   /* The job's setup sheet: press position, ink, color and anilox for each side. */
   /** stock: {ink (lower case): bottles on hand} from the press's assignments; ≤ 0 shows "Out · mix". */
   function setupHtml(j, stock) {
@@ -3483,8 +3516,8 @@
     var html = '<div class="setup-head">Setup sheet ' + (j.verified ? '<span class="badge ok">Approved</span>'
       : '<span class="badge unv">Not verified yet</span>') + '</div>';
     if (!j.verified) html += '<p class="muted" style="margin:4px 0 0">Management hasn\'t checked this setup yet. Tell them if something is wrong.</p>';
-    if (j.slipsPerPack || j.slipsPerBox) html += '<p class="pack">Pack: ' + [j.slipsPerPack ? '<b>' + Number(j.slipsPerPack).toLocaleString() + '</b> slips per stack' : '',
-      j.slipsPerBox ? '<b>' + Number(j.slipsPerBox).toLocaleString() + '</b> per box' : ''].filter(Boolean).join(' · ') + '</p>';   // 2.057: per box
+    var pk = packText(j);
+    if (pk) html += '<p class="pack">Pack: ' + pk + '</p>';   // 2.057: per box; 3.047: stacks per box, boxes per skid
     if (j.plateCount) html += '<p class="pack">Plates on hand: ' + esc(j.plateCount) + '</p>';
     if (j.setupNotes) html += '<p class="setupnote"><b>Setup notes:</b> ' + esc(j.setupNotes) + '</p>';   // 2.056 job library
     if (j.plates) html += '<p class="pack">Plate notes: ' + esc(j.plates) + '</p>';
@@ -7313,7 +7346,9 @@
       cell('Press', esc(w.press ? w.press + (w.line ? ' · #' + w.line + ' in line' : '') : 'Not assigned')) +
       cell('Operator', esc(w.operator)) + cell('Packers', esc(w.packers)) +
       (w.itemNo ? cell('Item #', esc(w.itemNo)) : '') + (w.po ? cell('Customer PO #', esc(w.po)) : '') +   // 2.059: NetSuite item, to match POs and the supply plan
-      cell('Pack', [w.slipsPerPack ? '<b>' + fmt(w.slipsPerPack, 0) + '</b> slips per stack' : '', w.slipsPerBox ? '<b>' + fmt(w.slipsPerBox, 0) + '</b> per box' : ''].filter(Boolean).join(' · ')) +
+      cell('Pack', packText(w)) +   // 3.047: stacks per box, boxes per skid
+      (w.job ? cell('Box / pack sticker', 'Press, date, operator initials: <b>' + esc((w.press || 'MA?') + 'YYYYMMDD' + (w.initials || '__')) + '</b>' +
+        (w.press && w.initials ? ' · today ' + esc(stickerCode(w.press, w.initials)) : '')) : '') +
       cell('Queued', esc((w.added || '') + (w.addedBy ? ' by ' + w.addedBy : ''))) + '</div>';
     if (w.note && w.job) h += '<div class="wo-for"><b>For:</b> ' + esc(w.note) + '</div>';
     if (w.inks.length) {
@@ -7633,7 +7668,7 @@
       '<p class="muted" style="margin-bottom:0"><small>Saves here are recorded from version 2.056 on. Changes typed straight into the Sheet aren\'t recorded.</small></p>';
   }
   function jlSetupJob(d) {   // the setup sheet the operators see, from the editor's rows
-    return { verified: d.verified, slipsPerPack: d.slipsPerPack, slipsPerBox: d.slipsPerBox, plateCount: d.plateText, plates: d.plates, proof: d.proof, setupNotes: d.setupNotes,
+    return { verified: d.verified, slipsPerPack: d.slipsPerPack, slipsPerBox: d.slipsPerBox, slipsPerSkid: d.slipsPerSkid, plateCount: d.plateText, plates: d.plates, proof: d.proof, setupNotes: d.setupNotes,
       inks: d.inks.map(function (k) { return { side: k.side, order: k.order === '' ? 999 : k.order, ink: k.ink, color: k.color, anilox: k.anilox, notes: k.notes }; }) };
   }
   $('jlBack').addEventListener('click', function () { JB.cur = ''; jlView('list'); if (JB.list.length) jlDraw(); jlLoad(); });
@@ -7660,6 +7695,7 @@
     $('jbVerified').checked = !!d.verified;
     $('jbPack').value = d.slipsPerPack ? fmt(d.slipsPerPack, 0) : '';
     $('jbBox').value = d.slipsPerBox ? fmt(d.slipsPerBox, 0) : '';
+    $('jbSkid').value = d.slipsPerSkid ? fmt(d.slipsPerSkid, 0) : '';
     $('jbItem').value = d.itemNo || '';
     JB.main = d.mainInk || ''; $('jbMain').replaceChildren(); jbMainFill();
     $('jbPlates').value = d.plates || ''; $('jbProof').value = d.proof || ''; $('jbNotes').value = d.setupNotes || '';
@@ -7712,7 +7748,7 @@
     var job = JB.isNew ? $('jbName').value.trim() : JB.job;
     var state = JB.isNew ? $('jbState').value : JB.page.state;
     var payload = { state: state, job: job, isNew: JB.isNew, verified: $('jbVerified').checked, inks: inks,
-      itemNo: $('jbItem').value.trim(), mainInk: $('jbMain').value, slipsPerPack: $('jbPack').value.trim(), slipsPerBox: $('jbBox').value.trim(), plates: $('jbPlates').value.trim(), proof: $('jbProof').value.trim(), setupNotes: $('jbNotes').value.trim() };
+      itemNo: $('jbItem').value.trim(), mainInk: $('jbMain').value, slipsPerPack: $('jbPack').value.trim(), slipsPerBox: $('jbBox').value.trim(), slipsPerSkid: $('jbSkid').value.trim(), plates: $('jbPlates').value.trim(), proof: $('jbProof').value.trim(), setupNotes: $('jbNotes').value.trim() };
     $('jbSave').disabled = true; setMsg('mMsg', 'Saving…');
     srv('jobSave', [payload], function (d) {
       $('jbSave').disabled = false;
@@ -8133,14 +8169,14 @@
   function userShow(list) {
     ADM.users = list;
     $('userList').innerHTML = list.map(function (u) {
-      return '<div class="item"><div><div class="t">' + esc(u.name) + ' ' + (u.active ? '' : badge('gray', 'Off')) + '</div>' +
+      return '<div class="item"><div><div class="t">' + esc(u.name + (u.last ? ' ' + u.last : '')) + ' ' + (u.active ? '' : badge('gray', 'Off')) + '</div>' +
         '<div class="s">' + esc(u.role || 'Operator') + ' · PIN ' + esc(u.pin) + ' · Level ' + u.level + '</div></div>' +
         '<div class="acts"><button data-urow="' + u.row + '">Edit</button></div></div>';
     }).join('') || '<p class="muted">No one yet.</p>';
   }
   function userForm(u) {
     show('userForm', true);
-    $('uRow').value = u ? u.row : ''; $('uName').value = u ? u.name : ''; $('uPin').value = u ? u.pin : '';
+    $('uRow').value = u ? u.row : ''; $('uName').value = u ? u.name : ''; $('uLast').value = u && u.last || ''; $('uPin').value = u ? u.pin : '';
     $('uLevel').value = u ? u.level : 1; $('uActive').checked = u ? u.active : true; $('uRole').value = u && /^(Packer|Operations|Quality)$/.test(u.role) ? u.role : 'Operator';
     $('uName').focus();
   }
@@ -8151,7 +8187,7 @@
     userForm(ADM.users.filter(function (u) { return String(u.row) === b.getAttribute('data-urow'); })[0]);
   });
   $('uSave').addEventListener('click', function () {
-    var u = { row: $('uRow').value, name: $('uName').value, pin: $('uPin').value, level: $('uLevel').value, active: $('uActive').checked, role: $('uRole').value };
+    var u = { row: $('uRow').value, name: $('uName').value, last: $('uLast').value.trim(), pin: $('uPin').value, level: $('uLevel').value, active: $('uActive').checked, role: $('uRole').value };
     $('uSave').disabled = true;
     srv('userSave', [u], function (list) {
       $('uSave').disabled = false; show('userForm', false); userShow(list); setMsg('aMsg', 'Saved ' + u.name + '.', 'ok');
