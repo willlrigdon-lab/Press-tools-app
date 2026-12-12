@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.050", KEY = "pt-site-reloaded";
+    var BUILT = "3.051", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -153,6 +153,7 @@
     .ink .name { font-weight: 700; font-size: 18px; }
     .ink .sub { color: var(--muted); font-size: 14px; }
     .ink .count { font-size: 15px; margin-top: 2px; }
+    .ink .count .muted { white-space: nowrap; }
     .ink .count b { font-size: 20px; }
     .ink .acts { display: flex; gap: 8px; align-items: center; }
     .ink .plus { font-size: 18px; padding: 14px 16px; background: var(--accent); color: #fff; min-width: 116px; }
@@ -394,6 +395,12 @@
     .ink .acts2 .more { grid-column: 2; justify-self: end; width: auto; min-width: 56px; padding: 6px 14px; }
     .runfold > summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
     details.card.runfold > summary { color: var(--text); }
+    /* 3.051: display:flex hides the browser's arrow, so draw one like the setup sheet's (folds must look tappable) */
+    .runfold > summary { list-style: none; }
+    .runfold > summary::-webkit-details-marker { display: none; }
+    .runfold > summary::before { content: "\25B6"; flex: none; font-size: 12px; margin-right: 10px; color: var(--accent); transition: transform .15s; }
+    .runfold[open] > summary::before { transform: rotate(90deg); }
+    #partialBox > summary { color: var(--accent); }
     .pbshop, .pbgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
     .pbgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .pbgrid .pbstat { padding: 6px 8px; }
@@ -505,7 +512,7 @@
     .optabs button { font-size: 17px; padding: 12px 4px; }
     .optabs .cnt { margin-left: 4px; }
     .offpane { display: none !important; }
-    .pressline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pressline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pressline .pn { font-size: 15px; color: var(--muted); font-weight: 600; }
     .pressline .pn b { font-size: 22px; color: var(--text); margin-left: 4px; }
     .colhead { display: none; }
@@ -661,7 +668,7 @@
     .ink .mix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ink .mixbtn { padding: 2px 0; font-size: 14px; }
     .ink .mixlot { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; padding: 4px 6px 4px 10px; }
-    .ink .mixrm { padding: 0 4px; font-size: 14px; text-decoration: none; color: inherit; }
+    .ink .mixrm { padding: 12px 14px; margin: -12px -14px -12px -6px; min-height: 44px; font-size: 14px; text-decoration: none; color: inherit; }   /* 3.051: a 44 px target */
     .ink .mixform { width: 100%; display: grid; gap: 6px; }
     .ink .mixform input { font-size: 17px; padding: 10px; }
     .ink .mixform button { padding: 10px; font-size: 16px; }
@@ -858,6 +865,9 @@
     .chip.me #whoName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chip.me .chev { font-size: 11px; color: var(--muted); }
     .chip.me[aria-expanded="true"] { border-color: var(--accent); }
+    /* 3.051: at 200% zoom or on very narrow phones the logo shrinks instead of running into the name button */
+    .brand .logo-sm { flex: 0 1 auto; min-width: 0; max-width: 100%; object-fit: contain; object-position: left center; }
+    @media (max-width: 340px) { #viewTitle { display: none; } }
     #meSub { margin: 0 0 4px; }
     .mrow { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 14px 16px; font-size: 17px; font-weight: 700; border-radius: 14px;
       background: var(--field); border: 1px solid var(--line); color: var(--text); box-shadow: none; }
@@ -869,7 +879,7 @@
     .menu-card .hint { margin: 6px 2px 0; }
     .mchanges { margin: 12px 0 0; }
     #meClose { margin-top: 12px; }
-    .reports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+    .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; margin-top: 10px; }   /* 3.051: wraps to two rows when three don't fit */
     .reports button { margin: 0; padding: 8px 4px; font-size: 14px; font-weight: 700; min-height: 42px; border-width: 1.5px; box-shadow: none; }
     .reports #lowBtn { color: var(--warn); border-color: var(--warn); }
     :root { --navh: 64px; }
@@ -1251,7 +1261,7 @@
           <div id="badList"></div>
           <div class="row2">
             <div><label for="badCount">Bad slips</label><input id="badCount" inputmode="numeric" autocomplete="off" placeholder="e.g. 10,500"></div>
-            <div><label for="badNote">Why (optional)</label><input id="badNote" maxlength="300" autocomplete="off" placeholder="e.g. Bad registration"></div>
+            <div><label for="badNote">Why (optional)</label><input id="badNote" maxlength="300" autocomplete="off" placeholder="e.g. Registration"></div>
           </div>
           <button id="badAdd" class="wide">+ Take off bad slips</button>
         </div>
@@ -1261,7 +1271,7 @@
           <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: tap "Mixed in house?" on the ink above.</p>
           <div id="devList"></div>
           <label for="devText">What changed</label>
-          <input id="devText" maxlength="300" autocomplete="off" placeholder="e.g. Ran 185 on a 660 instead of 800">
+          <input id="devText" maxlength="300" autocomplete="off" placeholder="e.g. 185 on a 660 anilox">
           <label for="devInk">Ink (optional)</label>
           <select id="devInk"></select>
           <button id="devAdd" class="wide">+ Log deviation</button>
@@ -2522,9 +2532,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.050';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.051';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.051', '12/12/2026', 'Run screen tidy-ups: the pallet count and More sections show an arrow so you can see they open, the top bar and press buttons fit when the screen is zoomed in, and each +1 Bottle button names its ink for screen readers.'],
     ['3.050', '12/11/2026', 'The work order now says "Shrink wrap each pack" so it is clear the packs are wrapped, not the skid.'],
     ['3.049', '12/11/2026', 'The printed work order says whether the job gets shrink wrapped (from the customer spec sheets; every job with no boxes does).'],
     ['3.048', '12/11/2026', 'The printed work order packet now has two copies of the work order, then the press setup record.'],
@@ -3598,10 +3609,10 @@
           '<div class="count">Bottles opened: <b>' + bottles(k.opened) + '</b> <span class="muted">+ startup</span></div>' +
           '</div><div class="acts2">' +
           '<button class="minus" data-k="' + esc(k.key) + '" data-q="' + (last ? -last : 0) + '" aria-label="Take back ' + (last ? bottles(last) : '') + ' bottle of ' + esc(k.ink) + '"' + (last ? '' : ' disabled') + '>−' + (last && last !== 1 ? bottles(last) : '') + '</button>' +
-          '<button class="plus" data-k="' + esc(k.key) + '" data-q="1">+1 Bottle</button>' +
+          '<button class="plus" data-k="' + esc(k.key) + '" data-q="1" aria-label="Add 1 bottle of ' + esc(k.ink) + '">+1 Bottle</button>' +
           '<button class="part more" data-part="' + esc(k.key) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Close' : 'More for ' + esc(k.ink) + ': partial bottle, mixed lot, station') + '">' + (open ? 'Close' : '⋯') + '</button>' +
           (open ? '<div class="parts">' + [0.25, 0.5, 0.75].map(function (q) {
-            return '<button class="plus" data-k="' + esc(k.key) + '" data-q="' + q + '">+' + PART[q] + '</button>';
+            return '<button class="plus" data-k="' + esc(k.key) + '" data-q="' + q + '" aria-label="Add ' + PART[q] + ' bottle of ' + esc(k.ink) + '">+' + PART[q] + '</button>';
           }).join('') + '</div>' : '') +
           '</div>' + mixHtml(k, log, open) + (open || S.setupOpen === k.key ? setupEditHtml(k) : '') + '</div>';
       });
