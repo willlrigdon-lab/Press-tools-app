@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.054", KEY = "pt-site-reloaded";
+    var BUILT = "3.055", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1272,8 +1272,8 @@
           <div class="cardhead"><h2>Add ink</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
           <div id="runInks"></div>
           <details id="inkMoreCard" class="runfold">
-            <summary>Mixed in house · station change</summary>
-            <p class="muted" style="margin-top:0">A pail mixed in house: log its lot on the ink. A different station or anilox than the setup sheet: change it here (Job history keeps what was planned).</p>
+            <summary>Mixed in house</summary>
+            <p class="muted" style="margin-top:0">A pail mixed in house: log its lot on the ink (Scan reads the batch number on the pail).</p>
             <div id="runInkMore"></div>
           </details>
         </div>
@@ -1299,7 +1299,7 @@
 
         <div id="devCard">
           <h2>Setup deviations</h2>
-          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: use "Mixed in house · station change" under the inks.</p>
+          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run, like a different station or anilox. Mixed-in-house inks: use "Mixed in house" under the inks.</p>
           <div id="devList"></div>
           <label for="devText">What changed</label>
           <input id="devText" maxlength="300" autocomplete="off" placeholder="e.g. 185 on a 660 anilox">
@@ -2556,9 +2556,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.054';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.055';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.055', '12/12/2026', 'Run screen: Change station or anilox is gone; log a different station or anilox as a setup deviation under More. The fold under the inks is now just Mixed in house.'],
     ['3.054', '12/12/2026', 'Run screen: More now holds only bad slips and deviations. Adding an ink not on the list is gone. Mixed in house and station change moved under the inks, in their own fold.'],
     ['3.053', '12/12/2026', 'Rolls: the run screen and the Waste roll tab show only the last roll saved. Roll history opens the last 10 rolls logged on any press, by anyone, with a Back button. Notes can still be added there.'],
     ['3.052', '12/12/2026', 'Shorter run screen: pick the ink from the list, then tap +¼, +½, +¾ or +1. A small table shows what each ink has opened, the last tap has a Take back button, and an ink used on two stations is one line. Mixed in house and station changes moved under More. The job progress bar sits under the setup sheet. Buttons: chrome only on + Pallet and the bottle buttons; other main buttons are solid blue. Maintenance has the color now, Low supply is plain.'],
@@ -3656,20 +3657,15 @@
     var more = r.inks.map(function (k) {
       var st = (k.side === 'Back' ? 'back ' : '') + (k.station ? 'station ' + k.station : (k.side === 'Back' ? '' : 'front'));
       return '<div class="ink inkmore"><div><div class="name">' + esc(k.ink) + '</div><div class="sub">' + esc(st) + (k.anilox ? ' · anilox ' + esc(k.anilox) : '') + '</div></div>' +
-        mixHtml(k, log, 'more') + setupEditHtml(k) + '</div>';
+        mixHtml(k, log, 'more') + '</div>';
     }).join('');
     var keepLot = $('mixLot') ? $('mixLot').value : '', keepNote = $('mixNote') ? $('mixNote').value : '';
-    var keepSt = $('setupStation') ? $('setupStation').value : null, keepAn = $('setupAnilox') ? $('setupAnilox').value : null;
     var typing = document.activeElement && document.activeElement.id;
     $('runInks').innerHTML = html;
     $('runInkMore').innerHTML = more;
     if ($('mixLot')) {   // a redraw (tap, refresh) keeps what's being typed
       $('mixLot').value = keepLot; $('mixNote').value = keepNote;
       if (typing === 'mixLot' || typing === 'mixNote') $(typing).focus();
-    }
-    if ($('setupStation') && keepSt !== null) {   // same for the station / anilox form
-      $('setupStation').value = keepSt; $('setupAnilox').value = keepAn;
-      if (typing === 'setupStation' || typing === 'setupAnilox') $(typing).focus();
     }
     devRender(log); badRender(log);
   }
@@ -3705,19 +3701,6 @@
     if (!k) return '<span class="muted">' + esc(pick.ink) + ': none opened yet on this run.</span>';
     return '<span>Last: <b>' + esc(k.ink) + '</b> +' + bottles(q) + (lt && lt.at ? ' at ' + esc(lt.at) : '') + '</span>' +
       '<button type="button" class="minus" data-k="' + esc(k.key) + '" data-q="' + (-q) + '" aria-label="Take back ' + bottles(q) + ' bottle of ' + esc(k.ink) + '">Take back</button>';
-  }
-  /** 2.048: change an ink's station or anilox during the run; the run's record (Job history) keeps what was planned and what ran. */
-  function setupEditHtml(k) {
-    if (S.setupOpen !== k.key) {
-      return '<div class="mix"><button class="link mixbtn" data-setup="' + esc(k.key) + '">Change station or anilox</button></div>';
-    }
-    return '<div class="mix"><div class="mixform setupform">' +
-      '<label for="setupStation">Station for ' + esc(k.ink) + '</label>' +
-      '<input id="setupStation" type="text" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="next" value="' + esc(k.station || '') + '">' +
-      '<label for="setupAnilox">Anilox</label>' +
-      '<input id="setupAnilox" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="done" value="' + esc(k.anilox || '') + '">' +
-      (k.planned && k.changed ? '<div class="planned muted">Planned: station ' + esc(k.planned.station || '–') + ', anilox ' + esc(k.planned.anilox || '–') + '</div>' : '') +
-      '<div class="row2"><button data-setupcancel="1">Cancel</button><button class="primary" data-setupsave="' + esc(k.key) + '">Save</button></div></div></div>';
   }
   /*
    * 2.040 / 2.042: who has the job on this press, and the hand-off. The job is the press's work order (Manage → Queue) and/or
@@ -4106,18 +4089,6 @@
     if (pk) { S.inkPick = { run: S.run.runId, id: pk.getAttribute('data-pick') }; renderRun(); return; }
     var lr = e.target.closest('button[data-lrm]');
     if (lr) { logRemove(lr.getAttribute('data-lrm')); return; }
-    var so = e.target.closest('button[data-setup]');
-    if (so) { S.setupOpen = so.getAttribute('data-setup'); renderRun(); $('setupStation').focus(); return; }
-    if (e.target.closest('button[data-setupcancel]')) { S.setupOpen = null; renderRun(); return; }
-    var ss = e.target.closest('button[data-setupsave]');
-    if (ss) {
-      var sk = ss.getAttribute('data-setupsave'), sRun = S.run.runId;
-      ss.disabled = true; msg('Saving setup…');
-      srv('inkSetSetup', [sRun, sk, $('setupStation').value.trim(), $('setupAnilox').value.trim()], function (run) {
-        S.setupOpen = null; S.run = withPending(run); renderRun(); msg('Setup saved. Job history shows what was planned and what ran.', 'ok');
-      }, function (err) { ss.disabled = false; msg(errText(err), 'err'); });
-      return;
-    }
     var mx = e.target.closest('button[data-mix]');
     if (mx) { S.mixOpen = mx.getAttribute('data-mix'); renderRun(); $('mixLot').focus(); return; }
     if (e.target.closest('button[data-mixcancel]')) { S.mixOpen = null; renderRun(); return; }
