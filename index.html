@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.053", KEY = "pt-site-reloaded";
+    var BUILT = "3.054", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1271,6 +1271,11 @@
         <div class="card">
           <div class="cardhead"><h2>Add ink</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
           <div id="runInks"></div>
+          <details id="inkMoreCard" class="runfold">
+            <summary>Mixed in house · station change</summary>
+            <p class="muted" style="margin-top:0">A pail mixed in house: log its lot on the ink. A different station or anilox than the setup sheet: change it here (Job history keeps what was planned).</p>
+            <div id="runInkMore"></div>
+          </details>
         </div>
         <div class="card" id="runRollsCard">
           <div class="cardhead"><h2>Roll on the press</h2><span class="muted" id="runRollsSum"></span></div>
@@ -1280,7 +1285,7 @@
         </div>
 
         <details id="runMore" class="card runfold">
-          <summary>More: bad slips · mixed in house · station change · add an ink · deviation</summary>
+          <summary>More: bad slips · deviations</summary>
         <div id="badCard">
           <h2>Bad slips thrown away</h2>
           <p class="muted" style="margin-top:0">Slips printed and then thrown away. They come off the job's slips done and the roll on the press. The ink run still counts them (the ink was used).</p>
@@ -1292,39 +1297,15 @@
           <button id="badAdd" class="wide">+ Take off bad slips</button>
         </div>
 
-        <div id="inkMoreCard">
-          <h2>Mixed in house · station or anilox</h2>
-          <p class="muted" style="margin-top:0">A pail mixed in house: log its lot on the ink. A different station or anilox than the setup sheet: change it here (Job history keeps what was planned).</p>
-          <div id="runInkMore"></div>
-        </div>
-
         <div id="devCard">
           <h2>Setup deviations</h2>
-          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: use "Mixed in house?" above.</p>
+          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: use "Mixed in house · station change" under the inks.</p>
           <div id="devList"></div>
           <label for="devText">What changed</label>
           <input id="devText" maxlength="300" autocomplete="off" placeholder="e.g. 185 on a 660 anilox">
           <label for="devInk">Ink (optional)</label>
           <select id="devInk"></select>
           <button id="devAdd" class="wide">+ Log deviation</button>
-        </div>
-
-        <div>
-          <button id="addToggle" class="wide" style="margin-top:0">+ Add ink not on list</button>
-          <div id="addForm" class="hidden">
-            <label for="addInk">Ink name or number</label>
-            <input id="addInk" autocomplete="off">
-            <label>Side</label>
-            <div class="seg" id="addSide">
-              <button data-v="Front" class="on">Front</button>
-              <button data-v="Back">Back</button>
-            </div>
-            <div class="row2">
-              <button id="addCancel" class="wide">Cancel</button>
-              <button id="addSave" class="primary wide">Add ink</button>
-            </div>
-            <p class="muted">It gets a startup bottle and is added to this job's list, marked to check.</p>
-          </div>
         </div>
 
         </details>
@@ -2575,9 +2556,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.053';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.054';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.054', '12/12/2026', 'Run screen: More now holds only bad slips and deviations. Adding an ink not on the list is gone. Mixed in house and station change moved under the inks, in their own fold.'],
     ['3.053', '12/12/2026', 'Rolls: the run screen and the Waste roll tab show only the last roll saved. Roll history opens the last 10 rolls logged on any press, by anyone, with a Back button. Notes can still be added there.'],
     ['3.052', '12/12/2026', 'Shorter run screen: pick the ink from the list, then tap +¼, +½, +¾ or +1. A small table shows what each ink has opened, the last tap has a Take back button, and an ink used on two stations is one line. Mixed in house and station changes moved under More. The job progress bar sits under the setup sheet. Buttons: chrome only on + Pallet and the bottle buttons; other main buttons are solid blue. Maintenance has the color now, Low supply is plain.'],
     ['3.051', '12/12/2026', 'Run screen tidy-ups: the pallet count and More sections show an arrow so you can see they open, the top bar and press buttons fit when the screen is zoomed in, and each +1 Bottle button names its ink for screen readers.'],
@@ -3360,7 +3342,7 @@
   /* =====================================================================
      INK TRACKER
      ===================================================================== */
-  var S = { press: null, presses: [], jobs: [], run: null, addSide: 'Front', leftovers: {} };
+  var S = { press: null, presses: [], jobs: [], run: null, leftovers: {} };
   var LEFT = [[0, 'Empty'], [0.25, '1/4'], [0.5, '1/2'], [0.75, '3/4']];
 
   function show(id, on) {
@@ -3389,7 +3371,7 @@
     srv(fn, args, ok, function (e) { setBusy(false); msg(errText(e), 'err'); });
   }
   function setBusy(on) {
-    ['startBtn', 'addSave', 'endSave', 'nextBtn', 'partialSave'].forEach(function (id) { $(id).disabled = on; });
+    ['startBtn', 'endSave', 'nextBtn', 'partialSave'].forEach(function (id) { $(id).disabled = on; });
   }
 
   /* ----- press ----- */
@@ -4410,23 +4392,6 @@
   window.addEventListener('online', flush);
 
   /* add ink */
-  $('addToggle').addEventListener('click', function () { show('addForm', true); show('addToggle', false); $('addInk').focus(); });
-  $('addCancel').addEventListener('click', function () { show('addForm', false); show('addToggle', true); $('addInk').value = ''; });
-  $('addSide').addEventListener('click', function (e) {
-    var v = e.target.getAttribute('data-v'); if (!v) return;
-    S.addSide = v;
-    Array.prototype.forEach.call(this.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
-  });
-  $('addSave').addEventListener('click', function () {
-    var name = $('addInk').value.trim();
-    if (!name) { msg('Type the ink name or number.', 'err'); return; }
-    setBusy(true); msg('Adding ' + name + '…');
-    call('inkAddInk', [S.run.runId, S.addSide, name], function (run) {
-      setBusy(false); S.run = withPending(run); renderRun();
-      $('addInk').value = ''; show('addForm', false); show('addToggle', true);
-      msg(name + ' added with a startup bottle.', 'ok');
-    });
-  });
 
   /* cancel */
   $('cancelRun').addEventListener('click', function () {
