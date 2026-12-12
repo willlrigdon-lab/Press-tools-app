@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "1.032", KEY = "mt-site-reloaded";
+    var BUILT = "1.033", KEY = "mt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -372,34 +372,32 @@
       --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
       --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==);
       --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC);
+      --png-blue: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAmklEQVR42iXDhQ3CUABAwbcFLaVCy1pAcXcdAnd39xHJh0sOT/2Dp/bGqr2wquITq/LArNwxy3fM0g2zdMVdvPwXzhiFE0b+iJETD+jZPXp2h57ZoonpDVpqjZZaoSbFJWpigRqf4xJjM1yxKUp0ghIdo0TGKOERzvAQZ2jwKwf7yMEecqCLbHeR7A6Sv43kbyH5Wjh8TRzexhd+ezchiZMJgwAAAABJRU5ErkJggg==);
+      --png-blue-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAApUlEQVR42iXDB3bBAACA4f8eJBGZnIcSIyo2wbXMtnTR2mqrOpIX/d77CDevhBt/hBoXQvXfe9M9Y7onzNoRo3rAqO4xKjt0b3mLXt6gl37Qimu04gqtsEItLFHzC9T8HCU3Q3GmKM6EYNb7TfDxCzkzRs6MkO1PAvYHgbT3HSn1hpR8RUoOkRIDRK/1gmg9I8SfEGJ9hFgP/0P3f7SDL9rGF2ndAF/JPAEqLZsdAAAAAElFTkSuQmCC);
       --png-red: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAy0lEQVR42gHAAD//AP96egD9dnYA+3FxAPltbQD3aGgA9WRkAPNfXwDxW1sA71ZWAOxSUgDqTU0A6ElJAOZERADkQEAA4js7AN85OQDdNzcA2jU1ANczMwDUMTEA0i8vAM8tLQDMKysAySkpAMYnJwDEJSUAwSMjAL4hIQC7Hx8AuB0dALYcHAC0HBwAsRsbAK8bGwCtGhoAqxkZAKgZGQCmGBgApBgYAKEXFwCfFhYAnRYWAJoVFQCYFBQAlhQUAJQTEwCRExMAjxISAyY4asOWKrAAAAAASUVORK5CYII=);
       --png-red-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAu0lEQVR42gXBQQvBAACA0e9/Ou3iwsWBC8UO0iTFDhS7TNkBheIw2YEsUVuiVqTJErUiEYma9wiCgN/3y+f95vV48LzduPs+1/MZ3/O4uC6n3Y6j4+Cu1+wti+1igWOabCYTVoaBpessh0Pm/T7TTgdD09BVlUG9TrdSoVUq0SwUUHM5FFGkmkohJxIUYzHy0SjZcJiMIJAMhRAFASkSoRyPU0unaUgSbVlmoCiMNQ2z18MejXBmMw62/QeUV2SYRUpqRQAAAABJRU5ErkJggg==); }
     :root:not([data-look="light"]) button.primary,
     :root:not([data-look="light"]) .seg button.on,
-    :root:not([data-look="light"]) .keypad button.primary,
     :root[data-look="light"] button.primary,
-    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .seg button.on {
+      border: 2px solid transparent; font-weight: 800; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+      background: var(--png-blue) 0 0 / 100% 100% no-repeat; background-origin: border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 6px rgba(0,0,0,.35); }
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .seg button.on { background-image: var(--png-blue-light); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 3px rgba(0,0,0,.2); }
+    :root:not([data-look="light"]) .keypad button.primary,
     :root[data-look="light"] .keypad button.primary {
       border: 2px solid transparent; font-weight: 800; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55);
       background: var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat; background-origin: border-box; background-clip: padding-box, border-box;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 6px rgba(40,44,70,.35), 0 10px 26px rgba(26,100,150,.55), 0 2px 4px rgba(0,0,0,.6); }
-    :root[data-look="light"] button.primary,
-    :root[data-look="light"] .seg button.on,
     :root[data-look="light"] .keypad button.primary {
       background-image: var(--png-silver-light), var(--png-rim);
       box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 6px rgba(40,44,70,.28), 0 8px 18px rgba(26,100,150,.35), 0 1px 3px rgba(0,0,0,.3); }
     @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-      :root:not([data-look="light"]) button.primary,
-      :root:not([data-look="light"]) .seg button.on,
       :root:not([data-look="light"]) .keypad button.primary,
-      :root[data-look="light"] button.primary,
-      :root[data-look="light"] .seg button.on,
       :root[data-look="light"] .keypad button.primary {
         color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; background-image: var(--png-navy), var(--png-silver), var(--png-rim);
         background-size: 100% 100%; background-position: 0 0; background-repeat: no-repeat; background-origin: border-box;
         -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-      :root[data-look="light"] button.primary,
-      :root[data-look="light"] .seg button.on,
       :root[data-look="light"] .keypad button.primary { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
       /* a count badge inside a chosen tab keeps its own letters (the clip above would make its number invisible) */
       .seg button.on > .cnt, .tabs button.on > .cnt { -webkit-text-fill-color: currentColor; }
@@ -704,8 +702,9 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '1.032';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '1.033';   // bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   var APP_CHANGES = [
+    ['1.033', '12/12/2026', 'Buttons match Press Tools 3.052: chrome only on Log in; the other main buttons and the chosen tab are solid blue.'],
     ['1.032', '12/7/2026', 'Pictures and drawings: Previous and Next buttons under the picture step through that machine\'s pictures one after another (zoom stays the same, the next one loads ahead). On a computer the arrow keys work too.'],
     ['1.031', '12/6/2026', 'The tabs inside a screen (Mechanical / Wiring on a machine, and Stock list / Count / Receive / Orders) are now plain tabs with a blue underline, like Press Tools.'],
     ['1.030', '12/6/2026', 'No more pictures on Suggest an improvement or on critical notices: just the words.'],

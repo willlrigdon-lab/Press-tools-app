@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.051", KEY = "pt-site-reloaded";
+    var BUILT = "3.052", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -392,6 +392,26 @@
     #operatorView.running.rollopen #secWaste { display: block !important; }
     @media (min-width: 760px) { #operatorView.running .opcols { display: block; } }
     #operatorView .palbig { display: block; width: 100%; font-size: 24px; padding: 18px; border-radius: 18px; margin-bottom: 10px; background: var(--logo-blue, #1A6496); border-color: var(--logo-blue, #1A6496); color: #fff; }
+    /* 3.052 run screen ink list: pick the ink, tap the size */
+    #runInks > label { margin-top: 4px; }
+    .isize { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .isize button { font-size: 20px; padding: 14px 0; min-height: 56px; }
+    .itable { margin-top: 14px; }
+    .ihead, .irow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 4.5em; gap: 8px; align-items: center; }
+    .ihead { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 0 10px 4px; }
+    .ihead span:last-child, .irow .iopen { text-align: right; }
+    .irow { width: 100%; margin: 0; padding: 10px; min-height: 48px; border-radius: 12px; border: 1.5px solid transparent; background: none; box-shadow: none;
+      color: var(--text); font-weight: 600; font-size: 16px; text-align: left; border-top: 1px solid var(--line); border-radius: 0; }
+    .irow.on { border: 1.5px solid var(--accent); border-radius: 12px; }
+    .irow .iname { font-weight: 800; overflow-wrap: anywhere; } .irow small { font-weight: 600; color: var(--muted); font-size: 13px; }
+    .irow .ist { color: var(--muted); font-size: 14px; }
+    .irow .iopen { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .itable .mix { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; }
+    .itable .mixlot { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; padding: 4px 6px 4px 10px; }
+    .itable .mixrm { padding: 12px 14px; margin: -12px -14px -12px -6px; min-height: 44px; font-size: 14px; text-decoration: none; color: inherit; }
+    .ilast { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
+    .ilast .minus { flex: none; padding: 10px 16px; margin: 0; width: auto; }
+    #inkMoreCard .inkmore { padding: 10px 0; }
     .ink .acts2 .more { grid-column: 2; justify-self: end; width: auto; min-width: 56px; padding: 6px 14px; }
     .runfold > summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
     details.card.runfold > summary { color: var(--text); }
@@ -881,7 +901,7 @@
     #meClose { margin-top: 12px; }
     .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; margin-top: 10px; }   /* 3.051: wraps to two rows when three don't fit */
     .reports button { margin: 0; padding: 8px 4px; font-size: 14px; font-weight: 700; min-height: 42px; border-width: 1.5px; box-shadow: none; }
-    .reports #lowBtn { color: var(--warn); border-color: var(--warn); }
+    .reports #maintBtn { color: var(--warn); border-color: var(--warn); }   /* 3.052 (the user): Maintenance has the color, Low supply doesn't */
     :root { --navh: 64px; }
     .navin button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; }
@@ -927,7 +947,7 @@
     #countBar button { font-size: 16px; padding: 12px 8px; white-space: nowrap; }
     button { background: var(--field); border-color: var(--line); color: var(--accent); }   /* secondary: quiet; the main action stays filled blue */
     button.danger { background: var(--field); border-color: var(--line); color: var(--bad); }
-    .reports #lowBtn { border-color: var(--line); color: var(--warn); }
+    .reports #maintBtn { border-color: var(--line); color: var(--warn); }
     a.btn { background: var(--field); border-color: var(--line); }
     a.btn.primary { background: var(--logo-blue); border-color: #2a7ab0; }
     .notice .x { background: transparent; }
@@ -1025,57 +1045,58 @@
       --png-silver-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAt0lEQVR42h3G0U6CAABA0fv/H9DWWIw0BNMsZSQZKTHSmBkqmmPRGJZjFpVDR86npg9nO+R/O9abLass5/t3w2eakSxXLJIf5h8pUfxFGC0JwoSXYMFk9s54GuP5EYPhG/3nVx6fArruDKc35f7Bp2OPMC2PVnuAYfbRb1y0Zo+63qXWcKhe2ZRrFkqljVw2KSgtpDODk0ITQdI5FjWOhPrB/oJ0jVg0OJVvKap3lM47qBc2lUvnH5qpbs8WEe+gAAAAAElFTkSuQmCC);
       --png-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAxElEQVR42gXBTUvCAACA4fcne7GDdjDQQxm4yIFM0NSyUpigafgxcKTMxGHimKEYlpVKouRYaBjreXAch/3+j+3uF/tny8ayWa0tvpbfzBcrPj6XvE4XvExmjMbvDIZvGOaEXn+M/jSirT+jtU0eNIN6o4eidikrHYrlFrlCg4xc5+q2xsXlPVK8gCjlEMJZgqE0gZMkvkAMr0/iwCPicp/h9ogcHkXxHyc4FW44j8hE43ekrqtkZJV8SaOi6KhNg8fO8B++iWsqFCceXgAAAABJRU5ErkJggg==);
       --png-navy: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mMQkTIGAACnAGJmHvSgAAAAAElFTkSuQmCC);
+      --png-blue: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAmklEQVR42iXDhQ3CUABAwbcFLaVCy1pAcXcdAnd39xHJh0sOT/2Dp/bGqr2wquITq/LArNwxy3fM0g2zdMVdvPwXzhiFE0b+iJETD+jZPXp2h57ZoonpDVpqjZZaoSbFJWpigRqf4xJjM1yxKUp0ghIdo0TGKOERzvAQZ2jwKwf7yMEecqCLbHeR7A6Sv43kbyH5Wjh8TRzexhd+ezchiZMJgwAAAABJRU5ErkJggg==);
+      --png-blue-light: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAApUlEQVR42iXDB3bBAACA4f8eJBGZnIcSIyo2wbXMtnTR2mqrOpIX/d77CDevhBt/hBoXQvXfe9M9Y7onzNoRo3rAqO4xKjt0b3mLXt6gl37Qimu04gqtsEItLFHzC9T8HCU3Q3GmKM6EYNb7TfDxCzkzRs6MkO1PAvYHgbT3HSn1hpR8RUoOkRIDRK/1gmg9I8SfEGJ9hFgP/0P3f7SDL9rGF2ndAF/JPAEqLZsdAAAAAElFTkSuQmCC);
       --png-red: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAy0lEQVR42gHAAD//AP96egD9dnYA+3FxAPltbQD3aGgA9WRkAPNfXwDxW1sA71ZWAOxSUgDqTU0A6ElJAOZERADkQEAA4js7AN85OQDdNzcA2jU1ANczMwDUMTEA0i8vAM8tLQDMKysAySkpAMYnJwDEJSUAwSMjAL4hIQC7Hx8AuB0dALYcHAC0HBwAsRsbAK8bGwCtGhoAqxkZAKgZGQCmGBgApBgYAKEXFwCfFhYAnRYWAJoVFQCYFBQAlhQUAJQTEwCRExMAjxISAyY4asOWKrAAAAAASUVORK5CYII=);
       --png-red-rim: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAwCAIAAABfUYfWAAAAu0lEQVR42gXBQQvBAACA0e9/Ou3iwsWBC8UO0iTFDhS7TNkBheIw2YEsUVuiVqTJErUiEYma9wiCgN/3y+f95vV48LzduPs+1/MZ3/O4uC6n3Y6j4+Cu1+wti+1igWOabCYTVoaBpessh0Pm/T7TTgdD09BVlUG9TrdSoVUq0SwUUHM5FFGkmkohJxIUYzHy0SjZcJiMIJAMhRAFASkSoRyPU0unaUgSbVlmoCiMNQ2z18MejXBmMw62/QeUV2SYRUpqRQAAAABJRU5ErkJggg==); }
     :root:not([data-look="light"]) button.primary,
-    :root:not([data-look="light"]) .ink .plus,
-    :root:not([data-look="light"]) .pal .plus,
     :root:not([data-look="light"]) .seg button.on,
     :root:not([data-look="light"]) .tabs button.on,
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .tabs button.on {
+      border: 2px solid transparent; font-weight: 800; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+      background: var(--png-blue) 0 0 / 100% 100% no-repeat; background-origin: border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 6px rgba(0,0,0,.35); }
+    :root[data-look="light"] button.primary,
+    :root[data-look="light"] .seg button.on,
+    :root[data-look="light"] .tabs button.on { background-image: var(--png-blue-light); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 3px rgba(0,0,0,.2); }
+    :root:not([data-look="light"]) .ink .plus,
+    :root:not([data-look="light"]) .isize button,
+    :root:not([data-look="light"]) .pal .plus,
     :root:not([data-look="light"]) .keypad button.primary,
     :root:not([data-look="light"]) #operatorView .palbig,
-    :root[data-look="light"] button.primary,
     :root[data-look="light"] .ink .plus,
+    :root[data-look="light"] .isize button,
     :root[data-look="light"] .pal .plus,
-    :root[data-look="light"] .seg button.on,
-    :root[data-look="light"] .tabs button.on,
     :root[data-look="light"] .keypad button.primary,
     :root[data-look="light"] #operatorView .palbig {
       border: 2px solid transparent; font-weight: 800; color: #141a33; text-shadow: 0 1px 0 rgba(255,255,255,.55);
       background: var(--png-silver) 0 0 / 100% 100% no-repeat, var(--png-rim) 0 0 / 100% 100% no-repeat; background-origin: border-box; background-clip: padding-box, border-box;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 6px rgba(40,44,70,.35), 0 10px 26px rgba(26,100,150,.55), 0 2px 4px rgba(0,0,0,.6); }
-    :root[data-look="light"] button.primary,
     :root[data-look="light"] .ink .plus,
+    :root[data-look="light"] .isize button,
     :root[data-look="light"] .pal .plus,
-    :root[data-look="light"] .seg button.on,
-    :root[data-look="light"] .tabs button.on,
     :root[data-look="light"] .keypad button.primary,
     :root[data-look="light"] #operatorView .palbig {
       background-image: var(--png-silver-light), var(--png-rim);
       box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 6px rgba(40,44,70,.28), 0 8px 18px rgba(26,100,150,.35), 0 1px 3px rgba(0,0,0,.3); }
     @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-      :root:not([data-look="light"]) button.primary,
       :root:not([data-look="light"]) .ink .plus,
+      :root:not([data-look="light"]) .isize button,
       :root:not([data-look="light"]) .pal .plus,
-      :root:not([data-look="light"]) .seg button.on,
-      :root:not([data-look="light"]) .tabs button.on,
       :root:not([data-look="light"]) .keypad button.primary,
       :root:not([data-look="light"]) #operatorView .palbig,
-      :root[data-look="light"] button.primary,
       :root[data-look="light"] .ink .plus,
+      :root[data-look="light"] .isize button,
       :root[data-look="light"] .pal .plus,
-      :root[data-look="light"] .seg button.on,
-      :root[data-look="light"] .tabs button.on,
       :root[data-look="light"] .keypad button.primary,
       :root[data-look="light"] #operatorView .palbig {
         color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; background-image: var(--png-navy), var(--png-silver), var(--png-rim);
         background-size: 100% 100%; background-position: 0 0; background-repeat: no-repeat; background-origin: border-box;
         -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box; }
-      :root[data-look="light"] button.primary,
       :root[data-look="light"] .ink .plus,
+      :root[data-look="light"] .isize button,
       :root[data-look="light"] .pal .plus,
-      :root[data-look="light"] .seg button.on,
-      :root[data-look="light"] .tabs button.on,
       :root[data-look="light"] .keypad button.primary,
       :root[data-look="light"] #operatorView .palbig { background-image: var(--png-navy), var(--png-silver-light), var(--png-rim); }
       /* a count badge inside a chosen tab keeps its own letters (the clip above would make its number invisible) */
@@ -1085,6 +1106,7 @@
     :root:not([data-look="light"]) .tabs button:not(.on),
     :root:not([data-look="light"]) .keypad button:not(.primary),
     :root:not([data-look="light"]) .ink .minus,
+    :root:not([data-look="light"]) .ilast .minus,
     :root:not([data-look="light"]) .pal .minus,
     :root:not([data-look="light"]) .wbtns .clear {
       border: 2px solid transparent;
@@ -1094,6 +1116,7 @@
     :root[data-look="light"] .tabs button:not(.on),
     :root[data-look="light"] .keypad button:not(.primary),
     :root[data-look="light"] .ink .minus,
+    :root[data-look="light"] .ilast .minus,
     :root[data-look="light"] .pal .minus,
     :root[data-look="light"] .wbtns .clear {
       border: 2px solid transparent; color: #1d2330;
@@ -1104,7 +1127,7 @@
       background: var(--png-red) 0 0 / 100% 100% no-repeat, var(--png-red-rim) 0 0 / 100% 100% no-repeat !important; background-origin: border-box !important; background-clip: padding-box, border-box !important;
       box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 -3px 6px rgba(60,0,0,.35), 0 10px 24px rgba(200,30,30,.45), 0 2px 4px rgba(0,0,0,.5) !important; }
     .callbtn:active { transform: translateY(1px); filter: brightness(.93); }
-    :root button.primary:active, :root .ink .plus:active, :root .pal .plus:active, :root #operatorView .palbig:active, :root .keypad button:active, :root .seg button:active, :root .ink .minus:active { transform: translateY(1px); filter: brightness(.93); }
+    :root button.primary:active, :root .ink .plus:active, :root .isize button:active, :root .pal .plus:active, :root #operatorView .palbig:active, :root .keypad button:active, :root .seg button:active, :root .ink .minus:active, :root .ilast .minus:active { transform: translateY(1px); filter: brightness(.93); }
     @media (prefers-reduced-motion: reduce) { :root button:active, .callbtn:active { transform: none; } }
     /* ==== chrome:end ==== */
 
@@ -1218,6 +1241,7 @@
             <summary>Setup sheet: position, ink, anilox</summary>
             <div id="runSetupBody"></div>
           </details>
+          <div id="palTarget" class="hidden"></div>
         </div>
 
         <!-- 2.068 one run screen: the biggest button; one tap counts for the ink run, the roll and the work order -->
@@ -1232,7 +1256,7 @@
               <button class="minus" id="palMinus" aria-label="Take back one pallet">− Take back</button>
             </div>
           </div>
-          <div id="palTarget" class="hidden"></div>
+          <div id="palPush" role="status"></div>
           <details id="partialBox" class="runfold">
             <summary>Slips on the pallet now (end of shift)</summary>
             <p class="hint" style="margin-top:0">At the end of your shift, count the pallet that isn't full yet so those slips count for this shift. When that pallet is finished, tap + Pallet as usual: the count is then part of the full pallet.</p>
@@ -1244,7 +1268,7 @@
         </div>
 
         <div class="card">
-          <div class="cardhead"><h2>Ink bottles</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
+          <div class="cardhead"><h2>Add ink</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
           <div id="runInks"></div>
         </div>
         <div class="card" id="runRollsCard">
@@ -1254,7 +1278,7 @@
         </div>
 
         <details id="runMore" class="card runfold">
-          <summary>More: bad slips thrown away · add an ink not on the list · log a deviation</summary>
+          <summary>More: bad slips · mixed in house · station change · add an ink · deviation</summary>
         <div id="badCard">
           <h2>Bad slips thrown away</h2>
           <p class="muted" style="margin-top:0">Slips printed and then thrown away. They come off the job's slips done and the roll on the press. The ink run still counts them (the ink was used).</p>
@@ -1266,9 +1290,15 @@
           <button id="badAdd" class="wide">+ Take off bad slips</button>
         </div>
 
+        <div id="inkMoreCard">
+          <h2>Mixed in house · station or anilox</h2>
+          <p class="muted" style="margin-top:0">A pail mixed in house: log its lot on the ink. A different station or anilox than the setup sheet: change it here (Job history keeps what was planned).</p>
+          <div id="runInkMore"></div>
+        </div>
+
         <div id="devCard">
           <h2>Setup deviations</h2>
-          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: tap "Mixed in house?" on the ink above.</p>
+          <p class="muted" style="margin-top:0">Anything different from the standard setup on this run. Mixed-in-house inks: use "Mixed in house?" above.</p>
           <div id="devList"></div>
           <label for="devText">What changed</label>
           <input id="devText" maxlength="300" autocomplete="off" placeholder="e.g. 185 on a 660 anilox">
@@ -2532,9 +2562,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.051';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.052';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.052', '12/12/2026', 'Shorter run screen: pick the ink from the list, then tap +¼, +½, +¾ or +1. A small table shows what each ink has opened, the last tap has a Take back button, and an ink used on two stations is one line. Mixed in house and station changes moved under More. The job progress bar sits under the setup sheet. Buttons: chrome only on + Pallet and the bottle buttons; other main buttons are solid blue. Maintenance has the color now, Low supply is plain.'],
     ['3.051', '12/12/2026', 'Run screen tidy-ups: the pallet count and More sections show an arrow so you can see they open, the top bar and press buttons fit when the screen is zoomed in, and each +1 Bottle button names its ink for screen readers.'],
     ['3.050', '12/11/2026', 'The work order now says "Shrink wrap each pack" so it is clear the packs are wrapped, not the skid.'],
     ['3.049', '12/11/2026', 'The printed work order says whether the job gets shrink wrapped (from the customer spec sheets; every job with no boxes does).'],
@@ -3398,10 +3429,10 @@
         (c.packers ? ' · Packers: <b>' + esc(c.packers) + '</b>' : '') + '</div>' +
         '<button type="button" data-hand="1">Hand off</button></div>' +
       stickerHtml(S.press, c) +   // 3.047
-      assignProgress(c) +
       (canPick ? '<button id="assignPick" class="wide">Pick this job below</button>' : '') +
       (cj ? '<details class="setupbox" id="assignSetup"' + (store('assignSetupOpen') === '1' && !setupFolded() ? ' open' : '') + '>' +
-        '<summary>Setup sheet: position, ink, anilox</summary>' + setupHtml(cj, a.stock) + '</details>' : '');
+        '<summary>Setup sheet: position, ink, anilox</summary>' + setupHtml(cj, a.stock) + '</details>' : '') +
+      assignProgress(c);   // 3.052 (the user): the job progress bar sits just under the setup sheet
     var n = a.next;
     $('assignNext').innerHTML = n ? '<div class="next">Next: <b>' + esc(n.job || n.note) + '</b> <span class="muted">· ' +
       [n.job ? esc(n.state) : '', qLine(n)].filter(Boolean).join(' · ') + (a.more ? ' · +' + a.more + ' more' : '') + '</span></div>'
@@ -3594,33 +3625,34 @@
     $('partialNow').textContent = r.partial ? 'Counted: ' + fmt(r.partial, 0) + ' slips' + (r.partialAt ? ' (' + r.partialAt + ')' : '') + '. It stays until the next + Pallet tap.' : '';
     renderTarget();
 
-    var html = '', log = runLog();
-    ['Front', 'Back'].forEach(function (side) {
-      var inks = r.inks.filter(function (k) { return k.side === side; });
-      if (!inks.length) return;
-      html += '<h3>' + side + '</h3>';
-      inks.forEach(function (k) {
-        var sub = [k.station ? 'Station ' + k.station : '', k.color, k.anilox ? 'Anilox ' + k.anilox : ''].filter(Boolean).map(esc).join(' · ') +
-          (k.changed ? ' ' + badge('yellow', 'Changed') : '');
-        var adds = k.adds || [], last = adds[adds.length - 1], open = S.partialOpen === k.key;
-        html += '<div class="ink"><div>' +
-          '<div class="name">' + esc(k.ink) + '</div>' +
-          (sub ? '<div class="sub">' + sub + '</div>' : '') +
-          '<div class="count">Bottles opened: <b>' + bottles(k.opened) + '</b> <span class="muted">+ startup</span></div>' +
-          '</div><div class="acts2">' +
-          '<button class="minus" data-k="' + esc(k.key) + '" data-q="' + (last ? -last : 0) + '" aria-label="Take back ' + (last ? bottles(last) : '') + ' bottle of ' + esc(k.ink) + '"' + (last ? '' : ' disabled') + '>−' + (last && last !== 1 ? bottles(last) : '') + '</button>' +
-          '<button class="plus" data-k="' + esc(k.key) + '" data-q="1" aria-label="Add 1 bottle of ' + esc(k.ink) + '">+1 Bottle</button>' +
-          '<button class="part more" data-part="' + esc(k.key) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Close' : 'More for ' + esc(k.ink) + ': partial bottle, mixed lot, station') + '">' + (open ? 'Close' : '⋯') + '</button>' +
-          (open ? '<div class="parts">' + [0.25, 0.5, 0.75].map(function (q) {
-            return '<button class="plus" data-k="' + esc(k.key) + '" data-q="' + q + '" aria-label="Add ' + PART[q] + ' bottle of ' + esc(k.ink) + '">+' + PART[q] + '</button>';
-          }).join('') + '</div>' : '') +
-          '</div>' + mixHtml(k, log, open) + (open || S.setupOpen === k.key ? setupEditHtml(k) : '') + '</div>';
-      });
-    });
+    // 3.052 (the user's pick, Idea 1 of docs/mockups/run-screen-tidy.html): pick the ink, tap the size. One line per ink:
+    // an ink on two stations (CT Lotto's 192 on 2 and the back) is one line and one count; its taps go to its first station.
+    var log = runLog(), groups = inkGroups(r), pick = inkPicked(r, groups);
+    var html = !pick ? '<p class="muted">No inks on this run. Add one under More.</p>' : '<label for="inkPick">Ink</label><select id="inkPick">' + groups.map(function (g) {
+      return opt(g.id, g.ink + (g.color ? ' · ' + g.color : ''), g === pick);
+    }).join('') + '</select>' +
+      '<div class="isize" role="group" aria-label="Add bottles of ' + esc(pick.ink) + '">' + [0.25, 0.5, 0.75, 1].map(function (q) {
+        return '<button type="button" class="plus" data-k="' + esc(pick.keys[0].key) + '" data-q="' + q + '" aria-label="Add ' + (q === 1 ? '1' : PART[q]) + ' bottle of ' + esc(pick.ink) + '">+' + (q === 1 ? '1' : PART[q]) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="itable"><div class="ihead"><span>Ink</span><span>Stations</span><span>Opened</span></div>' + groups.map(function (g) {
+        return '<button type="button" class="irow' + (g === pick ? ' on' : '') + '" data-pick="' + esc(g.id) + '" aria-pressed="' + (g === pick) + '">' +
+          '<span class="iname">' + esc(g.ink) + (g.color ? ' <small>' + esc(g.color) + '</small>' : '') + '</span>' +
+          '<span class="ist">' + esc(g.stations) + (g.changed ? ' ' + badge('yellow', 'Changed') : '') + '</span>' +
+          '<span class="iopen">' + bottles(g.opened) + '</span></button>' +
+          g.keys.map(function (k) { return mixHtml(k, log, 'lots'); }).join('');
+      }).join('') + '</div>' +
+      '<div class="ilast">' + lastTapHtml(r, pick) + '</div>' +
+      '<p class="hint" style="margin:4px 0 0">Opened is on top of the startup bottles.</p>';
+    var more = r.inks.map(function (k) {
+      var st = (k.side === 'Back' ? 'back ' : '') + (k.station ? 'station ' + k.station : (k.side === 'Back' ? '' : 'front'));
+      return '<div class="ink inkmore"><div><div class="name">' + esc(k.ink) + '</div><div class="sub">' + esc(st) + (k.anilox ? ' · anilox ' + esc(k.anilox) : '') + '</div></div>' +
+        mixHtml(k, log, 'more') + setupEditHtml(k) + '</div>';
+    }).join('');
     var keepLot = $('mixLot') ? $('mixLot').value : '', keepNote = $('mixNote') ? $('mixNote').value : '';
     var keepSt = $('setupStation') ? $('setupStation').value : null, keepAn = $('setupAnilox') ? $('setupAnilox').value : null;
     var typing = document.activeElement && document.activeElement.id;
     $('runInks').innerHTML = html;
+    $('runInkMore').innerHTML = more;
     if ($('mixLot')) {   // a redraw (tap, refresh) keeps what's being typed
       $('mixLot').value = keepLot; $('mixNote').value = keepNote;
       if (typing === 'mixLot' || typing === 'mixNote') $(typing).focus();
@@ -3630,6 +3662,39 @@
       if (typing === 'setupStation' || typing === 'setupAnilox') $(typing).focus();
     }
     devRender(log); badRender(log);
+  }
+  /** 3.052: the run's inks, one per ink name (an ink on two stations is one line); taps go to its first station's key. */
+  function inkGroups(r) {
+    var out = [], by = {};
+    r.inks.forEach(function (k) {
+      var id = String(k.ink).toLowerCase(), g = by[id];
+      if (!g) { g = by[id] = { id: id, ink: k.ink, color: k.color, keys: [], opened: 0, st: [], changed: false }; out.push(g); }
+      g.keys.push(k); g.opened = Math.round((g.opened + (Number(k.opened) || 0)) * 100) / 100;
+      if (k.changed) g.changed = true;
+      var st = (k.side === 'Back' ? 'back ' : '') + (k.station || '');
+      if (st.trim()) g.st.push(st.trim());
+    });
+    out.forEach(function (g) { g.stations = g.st.join(' · '); });
+    return out;
+  }
+  window.__inkGroups = inkGroups;   // for the browser test
+  /** The ink picked in the list (kept per run on this device); the first ink when nothing is picked yet. */
+  function inkPicked(r, groups) {
+    var id = S.inkPick && S.inkPick.run === r.runId ? S.inkPick.id : '';
+    return groups.filter(function (g) { return g.id === id; })[0] || groups[0];
+  }
+  /** "Last: 192 +1 at 9:14 · Take back": the last bottle tap on this device, else the picked ink's last add. */
+  function lastTapHtml(r, pick) {
+    var lt = S.lastTap && S.lastTap.run === r.runId ? S.lastTap : null, k = null, q = 0;
+    if (lt) { k = r.inks.filter(function (x) { return x.key === lt.key; })[0]; q = lt.q; }
+    if (!k || !(k.adds || []).length) {
+      lt = null; k = null;
+      pick.keys.forEach(function (x) { if ((x.adds || []).length) k = x; });
+      q = k ? k.adds[k.adds.length - 1] : 0;
+    }
+    if (!k) return '<span class="muted">' + esc(pick.ink) + ': none opened yet on this run.</span>';
+    return '<span>Last: <b>' + esc(k.ink) + '</b> +' + bottles(q) + (lt && lt.at ? ' at ' + esc(lt.at) : '') + '</span>' +
+      '<button type="button" class="minus" data-k="' + esc(k.key) + '" data-q="' + (-q) + '" aria-label="Take back ' + bottles(q) + ' bottle of ' + esc(k.ink) + '">Take back</button>';
   }
   /** 2.048: change an ink's station or anilox during the run; the run's record (Job history) keeps what was planned and what ran. */
   function setupEditHtml(k) {
@@ -3874,9 +3939,11 @@
     if (r.log) { S.log = { runId: r.runId, list: r.log }; delete r.log; }
     return S.log && S.log.runId === r.runId ? S.log.list : [];
   }
-  function mixHtml(k, log, more) {   // 2.068: lots always show; the "Mixed in house?" button is under the ink's More
+  function mixHtml(k, log, mode) {   // 3.052: mode 'lots' = the lot badges (ink list), 'more' = "Mixed in house?" and its form (More)
     var mixed = log.filter(function (x) { return x.kind === 'Mixed ink' && x.ink === k.ink && x.side === k.side; });
-    var h = '<div class="mix">' + mixed.map(function (x) {
+    var more = mode === 'more';
+    if (!more && !mixed.length) return '';
+    var h = '<div class="mix">' + (more ? [] : mixed).map(function (x) {
       return '<span class="badge blue mixlot">Mixed · Lot ' + esc(x.lot) + (x.details ? ' · ' + esc(x.details) : '') +
         ' <button class="link mixrm" data-lrm="' + esc(x.id) + '" aria-label="Remove lot ' + esc(x.lot) + '">✕</button></span>';
     }).join('');
@@ -3886,7 +3953,7 @@
         '<input id="mixNote" maxlength="300" autocomplete="off" placeholder="Note (optional)" aria-label="Note for the mixed ' + esc(k.ink) + '">' +
         '<div class="row2"><button data-mixcancel="1">Cancel</button><button class="primary" data-mixsave="' + esc(k.key) + '">Save lot</button></div></div>';
     } else if (more) {
-      h += '<button class="link mixbtn" data-mix="' + esc(k.key) + '">' + (mixed.length ? '+ another lot' : 'Mixed in house?') + '</button>';
+      h += '<button class="link mixbtn" data-mix="' + esc(k.key) + '">' + (mixed.length ? '+ another lot (' + mixed.map(function (x) { return x.lot; }).join(', ') + ')' : 'Mixed in house?') + '</button>';
     }
     return h + '</div>';
   }
@@ -3953,15 +4020,16 @@
   function targetSent(r) { var t = r && r.target; return t ? t.before + runSlipsNow(r) : 0; }
   function renderTarget() {
     var r = S.run, t = r && r.target;
-    show('palTarget', !!t);
-    if (!t) { $('palTarget').replaceChildren(); return; }
-    var per = r.palletSlips || 100000, sent = targetSent(r), left = t.ordered - sent, done = left <= 0;
-    $('palTarget').innerHTML = '<div class="tgline" id="tgLabel"><span class="muted">Work order target</span> <b>' + fmt(sent, 0) + '</b> of ' + fmt(t.ordered, 0) +
-      (done ? '' : ' · ' + fmt(left, 0) + ' to go') + '</div>' +
-      '<progress class="tgbar' + (done ? ' done' : '') + '" max="' + t.ordered + '" value="' + Math.min(sent, t.ordered) + '" aria-labelledby="tgLabel"></progress>' +
-      '<div role="status">' + (done ? '<div class="push green">Target reached: ' + fmt(t.ordered, 0) + ' slips sent out for this work order. Finish up and End Run.</div>'
-        : left <= per ? '<div class="push yellow">One more full pallet reaches the target.</div>' : '') + '</div>';
     var c = S.assigned && S.assigned.current;   // the assignment card's count follows the taps too
+    var onCard = !!(t && c && c.id === t.queueId && c.progress && $('assignProg'));   // one bar: the job card's, when it's this work order
+    show('palTarget', !!t && !onCard);
+    if (!t) { $('palTarget').replaceChildren(); $('palPush').replaceChildren(); return; }
+    var per = r.palletSlips || 100000, sent = targetSent(r), left = t.ordered - sent, done = left <= 0;
+    $('palTarget').innerHTML = onCard ? '' : '<div class="tgline" id="tgLabel"><span class="muted">Work order target</span> <b>' + fmt(sent, 0) + '</b> of ' + fmt(t.ordered, 0) +
+      (done ? '' : ' · ' + fmt(left, 0) + ' to go') + '</div>' +
+      '<progress class="tgbar' + (done ? ' done' : '') + '" max="' + t.ordered + '" value="' + Math.min(sent, t.ordered) + '" aria-labelledby="tgLabel"></progress>';
+    $('palPush').innerHTML = done ? '<div class="push green">Target reached: ' + fmt(t.ordered, 0) + ' slips sent out for this work order. Finish up and End Run.</div>'
+        : left <= per ? '<div class="push yellow">One more full pallet reaches the target.</div>' : '';
     if (c && c.id === t.queueId && $('assignProg')) $('assignProg').innerHTML = assignProgText(sent, t.ordered);
     if (done) targetReached(t, sent);
   }
@@ -4023,7 +4091,9 @@
   });
 
   /* bottles */
-  $('runInks').addEventListener('click', function (e) {
+  function inkClick(e) {
+    var pk = e.target.closest('button[data-pick]');
+    if (pk) { S.inkPick = { run: S.run.runId, id: pk.getAttribute('data-pick') }; renderRun(); return; }
     var lr = e.target.closest('button[data-lrm]');
     if (lr) { logRemove(lr.getAttribute('data-lrm')); return; }
     var so = e.target.closest('button[data-setup]');
@@ -4051,21 +4121,22 @@
       }, function (err) { ms.disabled = false; msg(errText(err), 'err'); });
       return;
     }
-    var p = e.target.closest('button[data-part]');
-    if (p) {
-      S.partialOpen = S.partialOpen === p.getAttribute('data-part') ? null : p.getAttribute('data-part');
-      renderRun(); return;
-    }
     var b = e.target.closest('button[data-k]');
     if (!b) return;
     var key = b.getAttribute('data-k'), q = Number(b.getAttribute('data-q'));
     var k = S.run.inks.filter(function (x) { return x.key === key; })[0];
     if (!k || !q) return;
     if (q < 0 && !confirm('Take back ' + bottles(-q) + ' bottle of ' + k.ink + '?')) return;
-    if (q !== 1) S.partialOpen = null;     // a partial or take-back closes the ink's More
+    S.lastTap = q > 0 ? { run: S.run.runId, key: k.key, q: q, at: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) } : null;
     addBottle(k, q); renderRun();          // show it right away
     queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: q,
       label: k.ink + (q > 0 ? ' +' : ' −') + bottles(Math.abs(q)) });
+  }
+  $('runInks').addEventListener('click', inkClick);
+  $('runInkMore').addEventListener('click', inkClick);
+  $('runInks').addEventListener('change', function (e) {
+    if (e.target.id !== 'inkPick' || !S.run) return;
+    S.inkPick = { run: S.run.runId, id: e.target.value }; renderRun();
   });
   /*
    * 3.017 scanning an ink jug (Wikoff QR code): the server finds the ink by its Item # (inkScan_). One lookup for the
@@ -4167,6 +4238,8 @@
       if (confirm('Add 1 bottle of ' + on[i].ink + (on.length > 1 || on[i].side === 'Back' ? ' (' + on[i].side + ')' : '') + lot + '?')) k = on[i];
     }
     if (!k) return true;
+    S.inkPick = { run: S.run.runId, id: String(k.ink).toLowerCase() };
+    S.lastTap = { run: S.run.runId, key: k.key, q: 1, at: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) };
     addBottle(k, 1); renderRun();
     queueTap({ fn: 'inkBottle', runId: S.run.runId, side: k.side, ink: k.ink, key: k.key, qty: 1, lot: r.lot || '',
       label: k.ink + ' +1' + (r.lot ? ' (lot ' + r.lot + ')' : '') });
