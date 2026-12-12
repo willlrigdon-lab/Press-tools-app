@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.052", KEY = "pt-site-reloaded";
+    var BUILT = "3.053", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -203,6 +203,7 @@
     .recent .when { color: var(--muted); font-size: 13px; }
     .recent .rnote { font-size: 14px; white-space: pre-wrap; }   /* 2.050 roll notes */
     .recent .rnotebtn { padding: 2px 0; font-size: 14px; }
+    .rhbtn { width: 100%; margin-top: 10px; }
     .recent .wnoteform { width: 100%; display: grid; gap: 8px; }
     .rolls td.wnotecell { min-width: 180px; white-space: normal; }
 
@@ -1274,6 +1275,7 @@
         <div class="card" id="runRollsCard">
           <div class="cardhead"><h2>Roll on the press</h2><span class="muted" id="runRollsSum"></span></div>
           <div id="runRollsList"></div>
+          <button type="button" class="rhbtn" data-rhist="1" id="runRollsHist">Roll history: last 10 logged ›</button>
           <div id="rollNow" class="rollnow"></div>
         </div>
 
@@ -1487,8 +1489,9 @@
       </div>
 
       <div class="card">
-        <h2>Recently saved</h2>
+        <h2>Last roll saved</h2>
         <ul id="w_recent" class="recent"><li><span class="when">Loading…</span></li></ul>
+        <button type="button" class="rhbtn" data-rhist="1">Roll history: last 10 logged ›</button>
       </div>
 
   </section>
@@ -2398,6 +2401,16 @@
     </div>
   </div>
 
+  <!-- 3.053 roll history: the last 10 rolls logged on any press, by anyone (the screens show only the last one) -->
+  <div id="rollHistSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="rhTitle">
+    <div class="sheet-card">
+      <button type="button" id="rhBack" class="wide">← Back</button>
+      <h2 id="rhTitle">Roll history</h2>
+      <p class="muted" style="margin-top:0">The last 10 rolls logged on any press, newest first.</p>
+      <ul id="rhList" class="recent"></ul>
+    </div>
+  </div>
+
   <!-- 3.027 plates for one game: count, receive or remove (with a reason) -->
   <div id="plateSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pgTitle">
     <div class="sheet-card">
@@ -2562,9 +2575,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.052';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.053';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.053', '12/12/2026', 'Rolls: the run screen and the Waste roll tab show only the last roll saved. Roll history opens the last 10 rolls logged on any press, by anyone, with a Back button. Notes can still be added there.'],
     ['3.052', '12/12/2026', 'Shorter run screen: pick the ink from the list, then tap +¼, +½, +¾ or +1. A small table shows what each ink has opened, the last tap has a Take back button, and an ink used on two stations is one line. Mixed in house and station changes moved under More. The job progress bar sits under the setup sheet. Buttons: chrome only on + Pallet and the bottle buttons; other main buttons are solid blue. Maintenance has the color now, Low supply is plain.'],
     ['3.051', '12/12/2026', 'Run screen tidy-ups: the pallet count and More sections show an arrow so you can see they open, the top bar and press buttons fit when the screen is zoomed in, and each +1 Bottle button names its ink for screen readers.'],
     ['3.050', '12/11/2026', 'The work order now says "Shrink wrap each pack" so it is clear the packs are wrapped, not the skid.'],
@@ -3016,8 +3030,15 @@
     $('w_oPct').textContent = fmt(r.wastePct * 100, 2) + '%';
   }
 
+  /* 3.053 (the user: "put all roll history besides the last logged roll behind a button, which could show everyone's rolls,
+     like, the last 10 logged with a back button"): Last roll saved shows one; Roll history shows the 10. */
   function wShowRecent(list) {
-    var ul = $('w_recent');
+    W_RECENT = list || [];
+    wRecentInto($('w_recent'), W_RECENT.slice(0, 1));
+    wRecentInto($('rhList'), W_RECENT);
+    document.querySelectorAll('button[data-rhist]').forEach(function (b) { b.classList.toggle('hidden', W_RECENT.length < 2); });
+  }
+  function wRecentInto(ul, list) {
     ul.replaceChildren();
     if (!list || !list.length) {
       ul.innerHTML = '<li><span class="when">No rolls saved yet.</span></li>';
@@ -3043,11 +3064,10 @@
       li.appendChild(left); li.appendChild(right);
       ul.appendChild(li);
     });
-    W_RECENT = list;
   }
   /** 2.050: add or edit the note on a saved roll, right in Recently saved. */
   var W_RECENT = [];
-  $('w_recent').addEventListener('click', function (e) {
+  function wRecentClick(e) {
     var b = e.target.closest('button[data-wnote]');
     if (b) {
       var key = b.getAttribute('data-wnote'), r = W_RECENT.filter(function (x) { return x.key === key; })[0]; if (!r) return;
@@ -3068,7 +3088,15 @@
         if (S.run && S.rolls && S.rolls.runId === S.run.runId) srv('inkGetRun', [S.run.runId], function (run) { if (run && run.rolls) { S.rolls = { runId: run.runId, data: run.rolls }; renderRolls(); } });
       }, function (err) { sv.disabled = false; wMsg(errText(err), 'err'); });
     }
+  }
+  $('w_recent').addEventListener('click', wRecentClick);
+  $('rhList').addEventListener('click', wRecentClick);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('button[data-rhist]')) return;
+    sheetOpen('rollHistSheet');
+    srv('wasteRecent', [], wShowRecent);   // fresh: everyone's rolls
   });
+  $('rhBack').addEventListener('click', function () { sheetClose('rollHistSheet'); });
 
   $('w_calcBtn').addEventListener('click', function () {
     wMsg('Calculating…'); wBusy(true);
@@ -3797,7 +3825,7 @@
     if (!S.run) return;
     var d = runRolls(), r = S.run;
     $('runRollsSum').textContent = d.count ? d.count + (d.count === 1 ? ' roll · ' : ' rolls · ') + pct(d.wastePct) + ' waste' : '';
-    $('runRollsList').innerHTML = d.count ? d.rolls.map(function (x) {
+    $('runRollsList').innerHTML = d.count ? d.rolls.slice(-1).map(function (x) {   // 3.053: the last one; the rest are in Roll history
       return '<div class="item"><div><div class="t">' + esc(x.roll) + '</div><div class="s">Counter ' + fmt(x.start, 0) + ' → ' + fmt(x.end, 0) +
         (x.by ? ' · ' + esc(x.by) : '') + ' · ' + esc(x.saved) + '</div>' + (x.note ? '<div class="s">“' + esc(x.note) + '”</div>' : '') + '</div><div class="acts">' + badge('gray', pct(x.wastePct) + ' waste') + '</div></div>';
     }).join('') : '<p class="muted" style="margin:0">No rolls saved on this run yet. A roll saved on ' + esc(r.press) + ' while this run is open is added here.</p>';
