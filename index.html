@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.056", KEY = "pt-site-reloaded";
+    var BUILT = "3.057", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2002,7 +2002,7 @@
         <div id="calDay"><p class="muted">Tap a day to see who's off.</p></div>
       </div>
       <div class="card">
-        <h2>Everyone off this month</h2>
+        <h2>Off this month (not yet passed)</h2>
         <div id="calList"></div>
       </div>
     </div>
@@ -2558,9 +2558,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.056';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.057';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.057', '12/13/2026', 'Days off: the list under the calendar shows only time off that hasn\'t passed yet. Past days off stay on the calendar (tap a day to see them).'],
     ['3.056', '12/13/2026', 'Run screen: when the ink run is on the job card\'s work order, the second card that repeated the game, operator, Hand off and setup sheet is gone. The job card now says when the ink run started.'],
     ['3.055', '12/12/2026', 'Run screen: Change station or anilox is gone; log a different station or anilox as a setup deviation under More. The fold under the inks is now just Mixed in house.'],
     ['3.054', '12/12/2026', 'Run screen: More now holds only bad slips and deviations. Adding an ink not on the list is gone. Mixed in house and station change moved under the inks, in their own fold.'],
@@ -8170,7 +8171,9 @@
     }
     $('calGrid').innerHTML = cells.join('');
     calDay();
-    $('calList').innerHTML = d.entries.length ? d.entries.map(calRow).join('') : '<p class="muted">Nobody is off this month.</p>';
+    // 3.057 (the user: "take days off the list once they're passed. they can stay on the calendar")
+    var ahead = d.entries.filter(function (e) { return e.to >= d.today; });
+    $('calList').innerHTML = ahead.length ? ahead.map(calRow).join('') : '<p class="muted">' + (d.entries.length ? 'Nobody else is off this month. Past days off stay on the calendar.' : 'Nobody is off this month.') + '</p>';
   }
   function calRow(e) {
     return '<div class="item"><div><div class="t">' + esc(e.name) + ' <span class="muted">· ' + esc(e.role || '—') + '</span> ' + badge(DO_BADGE[e.type] || 'blue', e.type) +
