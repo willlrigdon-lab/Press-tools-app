@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.055", KEY = "pt-site-reloaded";
+    var BUILT = "3.056", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1233,10 +1233,12 @@
 
       <!-- Run open: tap pallets and bottles -->
       <div id="runView" class="hidden">
-        <div class="card">
+        <div class="card" id="runHead">
+          <div id="runHeadTop">
           <h2 id="runTitle"></h2>
           <div id="runMeta" class="muted"></div>
           <div id="runTeam" class="runteam"></div>
+          </div>
           <div id="staleNote" class="stale hidden"></div>
           <details class="setupbox" id="runSetup">
             <summary>Setup sheet: position, ink, anilox</summary>
@@ -2556,9 +2558,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.055';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.056';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.056', '12/13/2026', 'Run screen: when the ink run is on the job card\'s work order, the second card that repeated the game, operator, Hand off and setup sheet is gone. The job card now says when the ink run started.'],
     ['3.055', '12/12/2026', 'Run screen: Change station or anilox is gone; log a different station or anilox as a setup deviation under More. The fold under the inks is now just Mixed in house.'],
     ['3.054', '12/12/2026', 'Run screen: More now holds only bad slips and deviations. Adding an ink not on the list is gone. Mixed in house and station change moved under the inks, in their own fold.'],
     ['3.053', '12/12/2026', 'Rolls: the run screen and the Waste roll tab show only the last roll saved. Roll history opens the last 10 rolls logged on any press, by anyone, with a Back button. Notes can still be added there.'],
@@ -3143,7 +3146,7 @@
       if (res.run) S.rolls = { runId: res.run.runId, data: res.run.rolls };
       if (S.run && res.run && res.run.runId === S.run.runId) renderRolls();
       wMsg('Roll ' + res.saved.rollNumber + ' saved' + (res.run ? ' to the ' + res.run.job + ' run.' : '.'), 'ok');
-      if (S.run && S.run.press === S.press && S.run.stale) { S.run.stale = null; show('staleNote', false); }   // a roll counts as an update
+      if (S.run && S.run.press === S.press && S.run.stale) { S.run.stale = null; show('staleNote', false); syncRunHead(); }   // a roll counts as an update
       if (ctx) ctx.after(res);
     }, function (e) { if (ctx) ctx.busy(false); wError(e); });
   }
@@ -3427,7 +3430,7 @@
     show('eosCard', !!(S.press && HO.live)); hoLoad();   // 3.039 (shown once a second shift has started)
     show('assignCard', !!(S.press && a && a.current));   // nothing assigned: no card
     renderTakeOver();
-    if (!S.press || !a || !a.current) return;
+    if (!S.press || !a || !a.current) { if (S.run) syncRunHead(); return; }
     $('assignTitle').textContent = 'Job assignment · ' + S.press;
     var c = a.current;
     var cj = c.jobKey ? S.jobs.filter(function (j) { return j.key === c.jobKey; })[0] : null;
@@ -3439,11 +3442,13 @@
       '<div class="runteam"><div class="crew">' + (c.operator ? 'Operator: <b>' + esc(c.operator) + '</b>' : '<span class="muted">No operator yet</span>') +
         (c.packers ? ' · Packers: <b>' + esc(c.packers) + '</b>' : '') + '</div>' +
         '<button type="button" data-hand="1">Hand off</button></div>' +
+      '<div class="nowsub hidden" id="assignRunLine"></div>' +   // 3.056: the ink run on this work order
       stickerHtml(S.press, c) +   // 3.047
       (canPick ? '<button id="assignPick" class="wide">Pick this job below</button>' : '') +
       (cj ? '<details class="setupbox" id="assignSetup"' + (store('assignSetupOpen') === '1' && !setupFolded() ? ' open' : '') + '>' +
         '<summary>Setup sheet: position, ink, anilox</summary>' + setupHtml(cj, a.stock) + '</details>' : '') +
       assignProgress(c);   // 3.052 (the user): the job progress bar sits just under the setup sheet
+    if (S.run) syncRunHead();
     var n = a.next;
     $('assignNext').innerHTML = n ? '<div class="next">Next: <b>' + esc(n.job || n.note) + '</b> <span class="muted">· ' +
       [n.job ? esc(n.state) : '', qLine(n)].filter(Boolean).join(' · ') + (a.more ? ' · +' + a.more + ' more' : '') + '</span></div>'
@@ -3604,6 +3609,23 @@
     });
   });
 
+  /** 3.056 (the user: "the section under the setup card is just a repeat of info on the setup card ... with another hand off button"):
+   *  when the open run is the job card's own work order (as runBelongsTo_), the run's top card (game, operator, Hand off run,
+   *  setup sheet) is left out and the job card says when the ink run started. A run of another job keeps its own card. */
+  function runOnCard() {
+    var r = S.run, c = S.assigned && S.assigned.current;
+    if (!r || !c || !S.press || r.press !== S.press || isStaleRun(r)) return false;
+    return r.queueId ? c.id === r.queueId : !!c.jobKey && c.jobKey === r.jobKey;
+  }
+  function syncRunHead() {
+    var on = runOnCard();
+    show('runHeadTop', !on);
+    show('runHead', !on || !$('staleNote').classList.contains('hidden') || !$('palTarget').classList.contains('hidden'));
+    var line = $('assignRunLine');
+    if (line) line.innerHTML = on ? 'Ink run started ' + esc(S.run.started) : '';
+    if (line) show('assignRunLine', on);
+  }
+
   /* ----- run ----- */
   function renderRun() {
     var r = S.run;
@@ -3635,6 +3657,7 @@
     show('partialNow', !!r.partial);   // 3.015
     $('partialNow').textContent = r.partial ? 'Counted: ' + fmt(r.partial, 0) + ' slips' + (r.partialAt ? ' (' + r.partialAt + ')' : '') + '. It stays until the next + Pallet tap.' : '';
     renderTarget();
+    syncRunHead();   // 3.056
 
     // 3.052 (the user's pick, Idea 1 of docs/mockups/run-screen-tidy.html): pick the ink, tap the size. One line per ink:
     // an ink on two stations (CT Lotto's 192 on 2 and the back) is one line and one count; its taps go to its first station.
@@ -4293,7 +4316,7 @@
   function newTapId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 
   function queueTap(t) {
-    if (S.run && S.run.runId === t.runId && S.run.stale) { S.run.stale = null; show('staleNote', false); }   // an update clears the warning
+    if (S.run && S.run.runId === t.runId && S.run.stale) { S.run.stale = null; show('staleNote', false); syncRunHead(); }   // an update clears the warning
     t.tapId = newTapId();
     Q.items.push(t); saveQueue();
     if (!Q.failed) msg('Saving…');
