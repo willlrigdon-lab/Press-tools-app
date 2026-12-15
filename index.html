@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.059", KEY = "pt-site-reloaded";
+    var BUILT = "3.060", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -340,6 +340,7 @@
     .pkchips .pkchip span { opacity: .7; margin-left: 2px; }
     .pkchips .pknone { font-size: 14px; }
     .qcrew .pkchips { margin: 0; }
+    .rsn .rsnchips:empty { display: none; }   /* 3.060 waste reasons */
     /* 3.010: SOP signatures (Resources badges, the sign box, Manage → Crew → SOP sign-offs) */
     .res .signed { margin-top: 4px; }
     .signpad { display: block; inline-size: 100%; aspect-ratio: 3 / 1; border: 2px dashed var(--line); border-radius: 12px; background: var(--field);
@@ -1360,6 +1361,7 @@
             <div class="hint" id="fjUsedHint"></div>
             <label for="fjEnd">Ending counter</label>
             <input id="fjEnd" inputmode="decimal" autocomplete="off">
+            <div id="fjRsnBox"><div class="rsn" data-for="fjReasons"><label for="fjReasonsAdd">Why the extra waste? (optional)</label><div class="pkchips rsnchips"></div><select id="fjReasonsAdd" class="rsnadd"><option value="">+ Add a reason</option></select></div><input type="hidden" id="fjReasons"></div>
             <label for="fjNote">Roll note (optional)</label>
             <input id="fjNote" maxlength="300" autocomplete="off" placeholder="e.g. web break at 9:40">
           </div>
@@ -1458,6 +1460,7 @@
           <button type="button" id="w_toCount" class="link">Count with + Pallet taps instead</button>
         </div>
 
+        <div class="rsn" data-for="w_reasons"><label for="w_reasonsAdd">Why the extra waste? (optional)</label><div class="pkchips rsnchips"></div><select id="w_reasonsAdd" class="rsnadd"><option value="">+ Add a reason</option></select></div><input type="hidden" id="w_reasons">
         <label for="w_note">Note (optional)</label>
         <textarea id="w_note" rows="2" maxlength="300" style="font-family:inherit;resize:vertical" aria-describedby="w_noteHint" placeholder="e.g. Stopped to run sample plates"></textarea>
         <div id="w_noteHint" class="hint">Anything that explains this roll, like extra setups or a stop. It goes in the log with the roll.</div>
@@ -2327,6 +2330,7 @@
       <label for="rcNow">Slips on the pallet now (count)</label>
       <input id="rcNow" inputmode="numeric" autocomplete="off">
       <div id="rcTotal" class="wtotal" aria-live="polite"></div>
+      <div class="rsn" data-for="rcReasons"><label for="rcReasonsAdd">Why the extra waste? (optional)</label><div class="pkchips rsnchips"></div><select id="rcReasonsAdd" class="rsnadd"><option value="">+ Add a reason</option></select></div><input type="hidden" id="rcReasons">
       <label for="rcNote">Note (optional)</label>
       <textarea id="rcNote" rows="2" maxlength="300" style="font-family:inherit;resize:vertical" placeholder="e.g. Web break at 9:40"></textarea>
       <div class="rcnext">
@@ -2565,9 +2569,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.059';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.060';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.060', '12/15/2026', 'Waste reasons: a roll (the roll form, Roll change, Finish job, or Edit reasons / note on the last roll saved) has a drop-down of common reasons for extra waste; pick as many as fit, and the note is still there for the rest. The waste report and its Excel file show the reasons and the note for every roll. Finished product on the waste report is now in slips, not feet.'],
     ['3.059', '12/15/2026', 'Finish job: a roll coming off now asks "Used up" or "Not used up (put aside)". A put-aside roll isn\'t saved yet: its slips are kept with its roll number and added when it goes back on any press, so it\'s saved once with the right waste. Manage → Reports → Waste: new Excel file button with every roll and all its numbers; the list ends with slips printed, waste in feet and waste %. Rolls are no longer archived from that screen.'],
     ['3.058', '12/15/2026', 'Waste roll: "Last roll saved" shows the last roll saved on the press you picked, so changing presses no longer shows the other press\'s roll. Roll history still lists the last 10 from all presses.'],
     ['3.057', '12/13/2026', 'Days off: the list under the calendar shows only time off that hasn\'t passed yet. Past days off stay on the calendar (tap a day to see them).'],
@@ -3002,7 +3007,44 @@
   /* =====================================================================
      WASTE ROLL CALCULATOR
      ===================================================================== */
-  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips','badSlips','asideSlips'];
+  /* 3.060 (the user 12/15: "a drop down menu for the waste roll with common reasons for excess waste, with the ability to add multiple
+     reasons and comment notes"): pick reasons from a list (Setting "Waste reasons"), shown as chips; kept in a hidden input as "a; b" */
+  var RSN = { list: ['Job change / setup', 'Samples / test plates', 'Registration', 'Color / ink', 'Web break', 'Tension', 'Splice',
+    'Bad paper / roll defect', 'Plate problem', 'Press / maintenance problem', 'Cleaning', 'Other'] };
+  var RSN_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function rsnVals(id) { return String($(id).value || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function rsnRender(id) {
+    var box = document.querySelector('.rsn[data-for="' + id + '"]'); if (!box) return;
+    var cur = rsnVals(id), sel = box.querySelector('select');
+    box.querySelector('.rsnchips').innerHTML = cur.map(function (x) {
+      return '<button type="button" class="chip pkchip" data-rsnx="' + esc(x) + '" aria-label="Take ' + esc(x) + ' off">' + esc(x) + ' <span aria-hidden="true">×</span></button>';
+    }).join('');
+    sel.innerHTML = '<option value="">' + (cur.length ? '+ Add another reason' : '+ Add a reason') + '</option>' +
+      RSN.list.filter(function (x) { return cur.indexOf(x) === -1; }).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+    sel.value = '';
+  }
+  function rsnHook(id) {   // the chips follow the hidden value however it's set (draft loads, Clear, Roll change)
+    Object.defineProperty($(id), 'value', { configurable: true, get: function () { return RSN_VALUE.get.call(this); },
+      set: function (v) { RSN_VALUE.set.call(this, v); rsnRender(id); } });
+    rsnRender(id);
+  }
+  function rsnList(list) { if (!list || !list.length || list.join('|') === RSN.list.join('|')) return; RSN.list = list; document.querySelectorAll('.rsn').forEach(function (b) { rsnRender(b.getAttribute('data-for')); }); }
+  function rsnPut(id, vals) { $(id).value = vals.join('; '); $(id).dispatchEvent(new Event('input')); }
+  document.addEventListener('change', function (e) {
+    var sel = e.target.closest('select.rsnadd'); if (!sel || !sel.value) return;
+    var id = sel.closest('.rsn').getAttribute('data-for'), cur = rsnVals(id);
+    if (cur.indexOf(sel.value) === -1) cur.push(sel.value);
+    rsnPut(id, cur);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-rsnx]'); if (!b) return;
+    var box = b.closest('.rsn'), id = box.getAttribute('data-for'), x = b.getAttribute('data-rsnx');
+    rsnPut(id, rsnVals(id).filter(function (v) { return v !== x; }));
+    box.querySelector('select').focus();
+  });
+  ['w_reasons', 'rcReasons', 'fjReasons'].forEach(rsnHook);
+
+  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips','badSlips','asideSlips','reasons'];   // reasons: 3.060
 
   function wRead() {
     var o = {};
@@ -3049,13 +3091,13 @@
       left.innerHTML = '<strong></strong><br><span class="when"></span>';
       left.querySelector('strong').textContent = r.rollNumber;
       left.querySelector('.when').textContent = r.savedAt + (r.press ? ' · ' + r.press : '') + (r.operator ? ' · ' + r.operator : '') + (r.job ? ' · ' + r.job : '');
-      if (r.note) {   // 2.050
-        var nt = document.createElement('span'); nt.className = 'rnote'; nt.textContent = r.note;
+      if (r.note || r.reasons) {   // 2.050; 3.060 reasons first
+        var nt = document.createElement('span'); nt.className = 'rnote'; nt.textContent = (r.reasons ? r.reasons.replace(/; /g, ' · ') + (r.note ? ' — ' : '') : '') + (r.note || '');
         left.appendChild(document.createElement('br')); left.appendChild(nt);
       }
       if (r.canNote) {
         var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'link rnotebtn';
-        nb.textContent = r.note ? 'Edit note' : 'Add note'; nb.setAttribute('data-wnote', r.key);
+        nb.textContent = r.note || r.reasons ? 'Edit reasons / note' : 'Add reasons / note'; nb.setAttribute('data-wnote', r.key);
         left.appendChild(document.createElement('br')); left.appendChild(nb);
       }
       var right = document.createElement('span');
@@ -3071,18 +3113,19 @@
     if (b) {
       var key = b.getAttribute('data-wnote'), r = W_RECENT.filter(function (x) { return x.key === key; })[0]; if (!r) return;
       var li = b.closest('li'), f = document.createElement('div'); f.className = 'wnoteform';
-      f.innerHTML = '<label for="w_noteEdit">Note for roll ' + esc(r.rollNumber) + '</label>' +
+      f.innerHTML = '<div class="rsn" data-for="w_reasonsEdit"><label for="w_reasonsEditAdd">Why the extra waste on roll ' + esc(r.rollNumber) + '?</label><div class="pkchips rsnchips"></div><select id="w_reasonsEditAdd" class="rsnadd"><option value="">+ Add a reason</option></select></div><input type="hidden" id="w_reasonsEdit">' +
+        '<label for="w_noteEdit">Note for roll ' + esc(r.rollNumber) + '</label>' +
         '<textarea id="w_noteEdit" rows="3" maxlength="300" style="font-family:inherit;resize:vertical"></textarea>' +
         '<div class="row2"><button type="button" data-wnotecancel="1">Cancel</button><button type="button" class="primary" data-wnotesave="' + esc(key) + '">Save note</button></div>';
       li.replaceChildren(f);
-      $('w_noteEdit').value = r.note || ''; $('w_noteEdit').focus();
+      $('w_noteEdit').value = r.note || ''; $('w_reasonsEdit').value = r.reasons || ''; rsnRender('w_reasonsEdit'); $('w_reasonsEditAdd').focus();
       return;
     }
     if (e.target.closest('button[data-wnotecancel]')) { wShowRecent(W_RECENT); return; }
     var sv = e.target.closest('button[data-wnotesave]');
     if (sv) {
       sv.disabled = true; wMsg('Saving note…');
-      srv('wasteNoteSave', [sv.getAttribute('data-wnotesave'), $('w_noteEdit').value.trim()], function (res) {
+      srv('wasteNoteSave', [sv.getAttribute('data-wnotesave'), $('w_noteEdit').value.trim(), $('w_reasonsEdit').value], function (res) {
         wShowRecent(res.recent); wMsg(res.message, 'ok');
         if (S.run && S.rolls && S.rolls.runId === S.run.runId) srv('inkGetRun', [S.run.runId], function (run) { if (run && run.rolls) { S.rolls = { runId: run.runId, data: run.rolls }; renderRolls(); } });
       }, function (err) { sv.disabled = false; wMsg(errText(err), 'err'); });
@@ -3224,7 +3267,7 @@
         if (d.rev !== WD.rev && !WD.busy && !WD.timer) wDraftLoad(false);
         done(false); return;
       }
-      WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize; if (d.aside) WD.aside = d.aside;
+      WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize; if (d.aside) WD.aside = d.aside; rsnList(d.reasonList);
       if (d.rev !== WD.rev && !WD.busy && !WD.timer && (String(f.shortSlips || '') !== $('w_shortSlips').value || String(f.badSlips || '') !== $('w_badSlips').value)) {   // Finish job added a short pallet / 3.044 bad slips taken off elsewhere
         $('w_shortSlips').value = f.shortSlips || ''; $('w_badSlips').value = f.badSlips || ''; store('wasteDraft', JSON.stringify(wFields()));
       }
@@ -3295,7 +3338,7 @@
     srv('wasteDraft', [press], function (d) {
       if (press !== S.press) return;
       WD.lastEnd = d.lastEnd || null;
-      WD.rollPallets = d.rollPallets || 0; WD.palletSize = d.palletSize || 100000; WD.aside = d.aside || [];
+      WD.rollPallets = d.rollPallets || 0; WD.palletSize = d.palletSize || 100000; WD.aside = d.aside || []; rsnList(d.reasonList);
       show('w_startHint', false); show('w_spHint', false);
       var rev = d.rev || '', sentSince = (WD.seq || 0) !== seq0 || WD.busy;
       var mine = base && (base.rev === 'free' || (base.press === press && base.rev === rev));   // this phone's copy is the newest
@@ -3836,7 +3879,7 @@
     $('runRollsSum').textContent = d.count ? d.count + (d.count === 1 ? ' roll · ' : ' rolls · ') + pct(d.wastePct) + ' waste' : '';
     $('runRollsList').innerHTML = d.count ? d.rolls.slice(-1).map(function (x) {   // 3.053: the last one; the rest are in Roll history
       return '<div class="item"><div><div class="t">' + esc(x.roll) + '</div><div class="s">Counter ' + fmt(x.start, 0) + ' → ' + fmt(x.end, 0) +
-        (x.by ? ' · ' + esc(x.by) : '') + ' · ' + esc(x.saved) + '</div>' + (x.note ? '<div class="s">“' + esc(x.note) + '”</div>' : '') + '</div><div class="acts">' + badge('gray', pct(x.wastePct) + ' waste') + '</div></div>';
+        (x.by ? ' · ' + esc(x.by) : '') + ' · ' + esc(x.saved) + '</div>' + (x.reasons ? '<div class="s">' + esc(x.reasons.replace(/; /g, ' · ')) + '</div>' : '') + (x.note ? '<div class="s">“' + esc(x.note) + '”</div>' : '') + '</div><div class="acts">' + badge('gray', pct(x.wastePct) + ' waste') + '</div></div>';
     }).join('') : '<p class="muted" style="margin:0">No rolls saved on this run yet. A roll saved on ' + esc(r.press) + ' while this run is open is added here.</p>';
     var now = $('w_rollNumber').value.trim(), start = $('w_startCounter').value.trim(), sn = Number(start.replace(/,/g, ''));
     var sp = wNum('w_startPartial'), pd = wNum('w_palletsDone');
@@ -3878,11 +3921,11 @@
     $('rcWas').removeAttribute('data-base');
     $('rcWas').innerHTML = 'Roll coming off: <b>' + esc($('w_rollNumber').value.trim()) + '</b>' + (sc ? ' · from counter ' + (isFinite(Number(sc.replace(/,/g, ''))) ? fmt(Number(sc.replace(/,/g, '')), 0) : esc(sc)) : '') + (sp ? ' · ' + fmt(sp, 0) + ' on the pallet at the start' : '');
     $('rcEnd').value = $('w_endCounter').value; $('rcPallets').value = $('w_palletsDone').value || '0';
-    $('rcNow').value = $('w_endPartial').value; $('rcNote').value = $('w_note').value;
+    $('rcNow').value = $('w_endPartial').value; $('rcNote').value = $('w_note').value; $('rcReasons').value = $('w_reasons').value;
     $('rcNextRoll').value = ''; $('rcNextLen').value = '';
     var kept = rcDraftGet();   // 3.002: the app closed (or the phone locked) halfway: put back what was typed
     if (kept) {
-      $('rcEnd').value = kept.end; $('rcNow').value = kept.now; $('rcNote').value = kept.note;
+      $('rcEnd').value = kept.end; $('rcNow').value = kept.now; $('rcNote').value = kept.note; if (kept.reasons !== undefined) $('rcReasons').value = kept.reasons;
       if (kept.palTyped) { $('rcPallets').value = kept.pallets; RC.palTyped = true; }   // 3.035: a count the app filled in is counted again
       $('rcNextRoll').value = kept.nextRoll; $('rcNextLen').value = kept.nextLen;
       setMsg('w_msg', 'What you typed before was kept.', 'ok');
@@ -3913,9 +3956,9 @@
   }
   function rcDraftKeep() {
     store('rcDraft', JSON.stringify({ press: S.press, roll: $('w_rollNumber').value.trim(), end: $('rcEnd').value, pallets: $('rcPallets').value, palTyped: RC.palTyped,
-      now: $('rcNow').value, note: $('rcNote').value, nextRoll: $('rcNextRoll').value, nextLen: $('rcNextLen').value }));
+      now: $('rcNow').value, note: $('rcNote').value, reasons: $('rcReasons').value, nextRoll: $('rcNextRoll').value, nextLen: $('rcNextLen').value }));
   }
-  ['rcEnd', 'rcPallets', 'rcNow', 'rcNote', 'rcNextRoll', 'rcNextLen'].forEach(function (id) { $(id).addEventListener('input', rcDraftKeep); });
+  ['rcEnd', 'rcPallets', 'rcNow', 'rcNote', 'rcReasons', 'rcNextRoll', 'rcNextLen'].forEach(function (id) { $(id).addEventListener('input', rcDraftKeep); });
   function rcBusy(on) { $('rcSave').disabled = on; $('rcSave').textContent = on ? 'Saving…' : ($('rcNextRoll').value.trim() ? 'Save roll · start the next one' : 'Save roll'); }
   ['rcEnd', 'rcPallets', 'rcNow', 'rcNextRoll'].forEach(function (id) { $(id).addEventListener('input', function () { rcTotal(); if (!$('rcSave').disabled) rcBusy(false); }); });
   function rcSave(force) {
@@ -3924,7 +3967,7 @@
     if (x.now === null) { setMsg('w_msg', 'Count the slips on the pallet now (0 if none).', 'err'); $('rcNow').focus(); return; }
     var next = $('rcNextRoll').value.trim() ? { roll: $('rcNextRoll').value.trim().toUpperCase(), len: $('rcNextLen').value.trim() } : null;
     if (next && !next.len) { setMsg('w_msg', 'Type the next roll\'s package length, or leave the next roll blank.', 'err'); $('rcNextLen').focus(); return; }
-    $('w_endCounter').value = $('rcEnd').value; $('w_palletsDone').value = $('rcPallets').value; $('w_endPartial').value = $('rcNow').value; $('w_note').value = $('rcNote').value;
+    $('w_endCounter').value = $('rcEnd').value; $('w_palletsDone').value = $('rcPallets').value; $('w_endPartial').value = $('rcNow').value; $('w_note').value = $('rcNote').value; $('w_reasons').value = $('rcReasons').value;
     if (RC.palTyped && $('rcPallets').value.trim() !== String(WD.rollPallets)) $('w_palletsAuto').value = 'hand';   // typed: kept if the save asks first
     store('wasteDraft', JSON.stringify(wFields())); wTotal();
     wSave(force, { check: $('rcCheck'), busy: rcBusy, after: function (res) {
@@ -4502,7 +4545,7 @@
     var wo = on && cur && r && (r.queueId ? cur.id === r.queueId : !!cur.jobKey && cur.jobKey === r.jobKey) ? cur : null;   // as runBelongsTo_ on the server
     show('fjRollBox', on && !!roll); show('fjWoBox', !!wo);
     S.fjRoll = 'stay'; S.fjUsed = 'used'; fjRollShow();
-    $('fjEnd').value = ''; $('fjNote').value = '';
+    $('fjEnd').value = ''; $('fjNote').value = ''; $('fjReasons').value = $('w_reasons').value;
     if (on && roll) {
       $('fjRollLabel').textContent = 'Roll on the press: ' + roll;
       var hand = wMode() === 'hand';
@@ -4518,7 +4561,7 @@
   }
   function fjRollShow() {
     Array.prototype.forEach.call($('fjRoll').children, function (b) { var on = b.getAttribute('data-v') === S.fjRoll; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    show('fjOffBox', S.fjRoll === 'off');
+    show('fjOffBox', S.fjRoll === 'off'); show('fjRsnBox', S.fjUsed !== 'aside');   // 3.060: reasons go with a saved roll
     Array.prototype.forEach.call($('fjUsed').children, function (b) { var on = b.getAttribute('data-v') === S.fjUsed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('fjUsedHint').textContent = S.fjUsed === 'aside' ? 'It isn\'t saved as a finished roll: the slips it printed are kept with its roll number and added to it when it goes back on a press.'
       : 'It\'s saved now with its waste.';
@@ -4537,7 +4580,7 @@
     if (off && !$('fjEnd').value.trim()) { msg('Type the ending counter for the roll coming off.', 'err'); $('fjEnd').focus(); return; }
     if (!$('cuPallet').value.trim() && !runEmpty()) { msg('Count the slips on the pallet now.', 'err'); $('cuPallet').focus(); return; }
     var roll = null;
-    if (off) { roll = wRead(); roll.endCounter = $('fjEnd').value; roll.note = $('fjNote').value.trim(); roll.aside = S.fjUsed === 'aside'; }
+    if (off) { roll = wRead(); roll.endCounter = $('fjEnd').value; roll.note = $('fjNote').value.trim(); roll.reasons = $('fjReasons').value; roll.aside = S.fjUsed === 'aside'; }
     var woDone = !$('fjWoBox').classList.contains('hidden') && $('fjWoDone').checked;
     setBusy(true); msg('Finishing the job…'); show('fjCheck', false);
     call('inkFinishJob', [S.run.runId, $('cuPallet').value, S.leftovers, roll, woDone, !!force], function (res) {
@@ -4595,10 +4638,10 @@
   }
   function fjDraftKeep() {
     if (S.endMode !== 'finish' || !S.run) return;
-    store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, used: S.fjUsed, end: $('fjEnd').value, note: $('fjNote').value, wo: $('fjWoDone').checked }));
+    store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, used: S.fjUsed, end: $('fjEnd').value, note: $('fjNote').value, reasons: $('fjReasons').value, wo: $('fjWoDone').checked }));
   }
   function fjDraftPut(d) {
-    $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; $('fjWoDone').checked = d.wo !== false;
+    $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; if (d.reasons !== undefined) $('fjReasons').value = d.reasons; $('fjWoDone').checked = d.wo !== false;
     if (d.roll === 'off' && !$('fjRoll').querySelector('[data-v="off"]').disabled) { S.fjRoll = 'off'; S.fjUsed = d.used === 'aside' ? 'aside' : 'used'; fjRollShow(); }
     Object.keys(d.left || {}).forEach(function (k) {
       var seg = Array.prototype.filter.call($('endInks').querySelectorAll('.seg[data-k]'), function (x) { return x.getAttribute('data-k') === k; })[0];
@@ -6528,7 +6571,7 @@
         return '<tr><td>' + b[0] + esc(r.label) + b[1] + '</td><td class="n">' + r.rolls + '</td><td class="n">' + fmt(r.slips || 0, 0) + '</td><td class="n">' + fmt(r.waste, 0) +
           '</td><td class="n">' + b[0] + fmt(r.wastePct * 100, 2) + '%' + b[1] + '</td></tr>';
       }
-      $('wReport').innerHTML = '<table class="rep"><tr><th>' + (d.period === 'job' ? 'Job' : 'Period') + '</th><th class="n">Rolls</th><th class="n">Slips printed</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
+      $('wReport').innerHTML = '<table class="rep"><tr><th>' + (d.period === 'job' ? 'Job' : 'Period') + '</th><th class="n">Rolls</th><th class="n">Finished product (slips)</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
         d.rows.map(function (r) { return row(r); }).join('') + row(d.total, true) + '</table>';
     }, mErr);
   }
@@ -6541,19 +6584,20 @@
     $('wRolls').innerHTML = '<table class="rolls rep"><tr><th>Saved</th><th>Press</th><th>Operator</th><th>Roll #</th><th>Job</th>' +
       '<th class="n">Package length</th><th class="n">Start counter</th><th class="n">End counter</th>' +
       '<th class="n">Pallet 1</th><th class="n">Pallet 2</th><th class="n">Pallet 3</th>' +
-      '<th class="n">Starting footage</th><th class="n">Machine count</th><th class="n">Finished product</th><th>Note</th><th class="n">Slips printed</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
+      '<th class="n">Starting footage</th><th class="n">Machine count</th><th>Waste reasons</th><th>Note</th><th class="n">Finished product (slips)</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
       rolls.map(function (r) {
         return '<tr><td>' + esc(r.saved) + '</td><td>' + esc(r.press) + '</td><td>' + esc(r.operator) + '</td><td>' + esc(r.roll) + '</td>' +
           '<td>' + (r.job ? esc(r.job) + ' <span class="muted">· ' + esc(r.state) + '</span>' : '<span class="muted">—</span>') + '</td>' +
           '<td class="n">' + n(r.packageLength) + '</td><td class="n">' + n(r.startCounter) + '</td><td class="n">' + n(r.endCounter) + '</td>' +
           '<td class="n">' + n(r.p1) + '</td><td class="n">' + n(r.p2) + '</td><td class="n">' + n(r.p3) + '</td>' +
-          '<td class="n">' + n(r.startingFootage, 2) + '</td><td class="n">' + n(r.machineCount) + '</td><td class="n">' + n(r.finished, 2) + '</td>' +
+          '<td class="n">' + n(r.startingFootage, 2) + '</td><td class="n">' + n(r.machineCount) + '</td>' +
+          '<td class="wnotecell">' + esc(r.reasons || '') + '</td>' +
           '<td class="wnotecell">' + esc(r.note || '') + (r.aside ? '<div class="muted">' + n(r.aside) + ' slips printed before it was put aside</div>' : '') + '</td>' +
           '<td class="n">' + n(r.slips) + '</td><td class="n">' + n(r.wasteFt, 2) + '</td><td class="n">' + n(r.wastePct * 100, 2) + '%</td></tr>';
       }).join('') +
       '<tr class="tot"><td colspan="5">Total · ' + total.rolls + ' roll' + (total.rolls === 1 ? '' : 's') + '</td><td></td><td></td><td></td>' +
       '<td></td><td></td><td></td><td class="n">' + n(total.start, 2) + '</td><td class="n">' + n(sum.mc) + '</td>' +
-      '<td class="n">' + n(total.finished, 2) + '</td><td></td><td class="n">' + n(sum.p) + '</td><td class="n">' + n(total.waste, 2) + '</td><td class="n">' + n(total.wastePct * 100, 2) + '%</td></tr></table>';
+      '<td></td><td></td><td class="n">' + n(sum.p) + '</td><td class="n">' + n(total.waste, 2) + '</td><td class="n">' + n(total.wastePct * 100, 2) + '%</td></tr></table>';
   }
   /* Manage → Reports → Job history (2.040; was Run log): every run with its team, handoffs, issues, requests, rolls, lots */
   var RL = { started: false, jobs: [] };
@@ -6878,7 +6922,7 @@
       }).join('') +
       (g.rolls && g.rolls.count ? '<div class="rlentry">' + badge('gray', 'Rolls') + ' <b>' + g.rolls.count + '</b> · ' + pct(g.rolls.wastePct) + ' waste overall' +
         '<div class="s">' + g.rolls.list.map(function (x) { return esc(x.roll) + ' ' + pct(x.wastePct); }).join(' · ') + '</div>' +
-        g.rolls.list.filter(function (x) { return x.note; }).map(function (x) { return '<div class="s">' + esc(x.roll) + ': “' + esc(x.note) + '”</div>'; }).join('') + '</div>' : '') +
+        g.rolls.list.filter(function (x) { return x.note || x.reasons; }).map(function (x) { return '<div class="s">' + esc(x.roll) + ': ' + (x.reasons ? esc(x.reasons.replace(/; /g, ' · ')) + (x.note ? ' · ' : '') : '') + (x.note ? '“' + esc(x.note) + '”' : '') + '</div>'; }).join('') + '</div>' : '') +
       '</details>';
   }
   var RL_STATUS = { Open: 'blue', Printed: 'blue', Shipped: 'green', Done: 'green', Cancelled: 'gray' };
