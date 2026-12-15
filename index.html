@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.058", KEY = "pt-site-reloaded";
+    var BUILT = "3.059", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1352,6 +1352,12 @@
             <button type="button" data-v="off" aria-pressed="false">Comes off now</button>
           </div>
           <div id="fjOffBox" class="hidden">
+            <label id="fjUsedLabel">Is the roll used up?</label>
+            <div class="seg" id="fjUsed" role="group" aria-labelledby="fjUsedLabel">
+              <button type="button" data-v="used" class="on" aria-pressed="true">Used up</button>
+              <button type="button" data-v="aside" aria-pressed="false">Not used up (put aside)</button>
+            </div>
+            <div class="hint" id="fjUsedHint"></div>
             <label for="fjEnd">Ending counter</label>
             <input id="fjEnd" inputmode="decimal" autocomplete="off">
             <label for="fjNote">Roll note (optional)</label>
@@ -1429,6 +1435,11 @@
             <label for="w_shortSlips">Short pallets shipped with a finished job</label>
             <input id="w_shortSlips" inputmode="numeric" autocomplete="off" aria-describedby="w_shHint">
             <div id="w_shHint" class="hint">Slips on the pallet counted at Finish job while this roll stayed on. They came off this roll too.</div>
+          </div>
+          <div id="w_asideBox" class="hidden">
+            <label for="w_asideSlips">Slips printed before it was put aside</label>
+            <input id="w_asideSlips" inputmode="numeric" autocomplete="off" aria-describedby="w_asHint">
+            <div id="w_asHint" class="hint">This roll came off a finished job not used up. What it printed then is added here, so it's saved once.</div>
           </div>
           <label for="w_endPartial">Slips on the pallet now</label>
           <input id="w_endPartial" inputmode="numeric" autocomplete="off" aria-describedby="w_epHint">
@@ -1699,7 +1710,7 @@
 
     <div id="m_waste" class="mpane hidden">
       <div class="card" id="wasteCard">
-        <div class="cardhead"><h2>Waste report</h2><button id="wPrint" class="noprint">Print / PDF</button></div>
+        <div class="cardhead"><h2>Waste report</h2><div class="noprint"><button id="wExcel">Excel file</button> <button id="wPrint">Print / PDF</button></div></div>
         <div class="noprint">
           <div class="row2">
             <div><label for="wOp">Operator</label><select id="wOp"><option value="all">Everyone</option></select></div>
@@ -1716,14 +1727,9 @@
         </div>
         <p class="muted" id="wFilters" style="margin:10px 0 0"></p>
         <div id="wReport"></div>
+        <div id="wXlMsg" class="msg noprint" role="status" aria-live="polite"></div>
         <h3>All rolls</h3>
         <div class="tscroll"><div id="wRolls"></div></div>
-      </div>
-      <div class="card">
-        <h2>Clear old waste data</h2>
-        <p class="muted" style="margin-top:0">Rolls saved before this date move to the Rolls Archive tab. Nothing is deleted.</p>
-        <input id="archBefore" type="date">
-        <button id="archBtn" class="wide">Archive older rolls</button>
       </div>
     </div>
 
@@ -2350,6 +2356,7 @@
       <label for="rsStartPal">Slips on the pallet when this roll started</label>
       <input id="rsStartPal" inputmode="numeric" autocomplete="off" aria-describedby="rsHint">
       <div id="rsHint" class="hint">Filled in from the last roll when the app knows it.</div>
+      <div id="rsAside" class="hidden"></div>
       <div class="row2">
         <button id="rsCancel" type="button" class="wide">Close</button>
         <button id="rsSave" type="submit" class="primary wide">Put it on the press</button>
@@ -2558,9 +2565,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.058';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.059';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.059', '12/15/2026', 'Finish job: a roll coming off now asks "Used up" or "Not used up (put aside)". A put-aside roll isn\'t saved yet: its slips are kept with its roll number and added when it goes back on any press, so it\'s saved once with the right waste. Manage → Reports → Waste: new Excel file button with every roll and all its numbers; the list ends with slips printed, waste in feet and waste %. Rolls are no longer archived from that screen.'],
     ['3.058', '12/15/2026', 'Waste roll: "Last roll saved" shows the last roll saved on the press you picked, so changing presses no longer shows the other press\'s roll. Roll history still lists the last 10 from all presses.'],
     ['3.057', '12/13/2026', 'Days off: the list under the calendar shows only time off that hasn\'t passed yet. Past days off stay on the calendar (tap a day to see them).'],
     ['3.056', '12/13/2026', 'Run screen: when the ink run is on the job card\'s work order, the second card that repeated the game, operator, Hand off and setup sheet is gone. The job card now says when the ink run started.'],
@@ -2790,7 +2798,7 @@
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
   var READS = { me: 1, recipeList: 1, recipeRead: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
-    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1, handoffFor: 1, handoffStart: 1,
+    issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1, wasteExcel: 1, handoffFor: 1, handoffStart: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, timeOffMine: 1, timeOffPending: 1, timeOffReport: 1, timeOffForm: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
   window.APP_READS = READS;   // the GitHub page's call shim reads this (tools/build-site.js)
@@ -2994,7 +3002,7 @@
   /* =====================================================================
      WASTE ROLL CALCULATOR
      ===================================================================== */
-  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips','badSlips'];
+  var W_FIELDS = ['rollNumber','packageLength','startCounter','endCounter','pallet1','pallet2','pallet3','note','mode','startPartial','palletsDone','endPartial','palletsAuto','shortSlips','badSlips','asideSlips'];
 
   function wRead() {
     var o = {};
@@ -3177,11 +3185,11 @@
   function wNum(id) { var v = $(id).value.replace(/,/g, '').trim(); return v === '' ? null : Number(v); }
   function wTotal() {
     var el = $('w_rollSlips'); if (!el) return;
-    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial'), sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0;
-    show('w_shortBox', !!$('w_shortSlips').value.trim()); show('w_badBox', !!$('w_badSlips').value.trim());
-    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep) || !isFinite(sh) || !isFinite(bd)) { el.textContent = ''; return; }
-    var n = pd * size - sp + sh + ep - bd;
-    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(ep, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + ')</span>';
+    var size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, pd = wNum('w_palletsDone') || 0, ep = wNum('w_endPartial'), sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0, as = wNum('w_asideSlips') || 0;
+    show('w_shortBox', !!$('w_shortSlips').value.trim()); show('w_badBox', !!$('w_badSlips').value.trim()); show('w_asideBox', !!$('w_asideSlips').value.trim());
+    if (wMode() === 'hand' || ep === null || !isFinite(sp) || !isFinite(pd) || !isFinite(ep) || !isFinite(sh) || !isFinite(bd) || !isFinite(as)) { el.textContent = ''; return; }
+    var n = pd * size - sp + sh + ep - bd + as;
+    el.innerHTML = 'This roll: <b>' + fmt(n, 0) + '</b> slips <span class="muted">(' + fmt(pd, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(ep, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + (as ? ' + ' + fmt(as, 0) + ' before it was put aside' : '') + ')</span>';
     el.classList.toggle('bad', n <= 0);
   }
   /** Fill what the app already knows: the slips left on the pallet by the last roll, and the + Pallet taps since then. */
@@ -3216,7 +3224,7 @@
         if (d.rev !== WD.rev && !WD.busy && !WD.timer) wDraftLoad(false);
         done(false); return;
       }
-      WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize;
+      WD.lastEnd = d.lastEnd || WD.lastEnd; WD.palletSize = d.palletSize || WD.palletSize; if (d.aside) WD.aside = d.aside;
       if (d.rev !== WD.rev && !WD.busy && !WD.timer && (String(f.shortSlips || '') !== $('w_shortSlips').value || String(f.badSlips || '') !== $('w_badSlips').value)) {   // Finish job added a short pallet / 3.044 bad slips taken off elsewhere
         $('w_shortSlips').value = f.shortSlips || ''; $('w_badSlips').value = f.badSlips || ''; store('wasteDraft', JSON.stringify(wFields()));
       }
@@ -3238,7 +3246,7 @@
   }
   $('w_startPartial').addEventListener('input', function () { show('w_spHint', false); });
   $('w_palletsDone').addEventListener('input', function () { $('w_palletsAuto').value = 'hand'; });   // 3.019: typed: taps no longer change it
-  ['w_startPartial', 'w_palletsDone', 'w_endPartial', 'w_shortSlips', 'w_badSlips'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
+  ['w_startPartial', 'w_palletsDone', 'w_endPartial', 'w_shortSlips', 'w_badSlips', 'w_asideSlips'].forEach(function (id) { $(id).addEventListener('input', wTotal); });
   $('w_toHand').addEventListener('click', function () { $('w_mode').value = 'hand'; wShowMode(); wDraftSend(); $('w_pallet1').focus(); });
   $('w_toCount').addEventListener('click', function () { $('w_mode').value = ''; wShowMode(); wPrefillCount(); wDraftSend(); $('w_endPartial').focus(); });
   function wFields() { var o = {}; W_FIELDS.forEach(function (f) { o[f] = $('w_' + f).value; }); return o; }
@@ -3261,6 +3269,14 @@
       WD.busy = false;
       if (press === S.press && d) {
         wSetRev(press, d.rev || ''); WD.revPress = press; WD.seq = (WD.seq || 0) + 1;
+        if (d.aside) WD.aside = d.aside;
+        if (d.asideAdded && !d.conflict) {   // 3.059: a put-aside roll went back on: its earlier slips (and length) came with it
+          wFill(d.fields); WD.sent = JSON.stringify(wFields());
+          if (!$('w_rollNumber').value.trim()) wPrefillStart();
+          wShowMode(); wPrefillCount(); if (S.run) renderRolls();
+          var a = d.asideAdded;
+          wMsg('Roll ' + a.roll + ' was put aside ' + a.at + (a.by ? ' by ' + a.by : '') + (a.job ? ' (' + a.job + ')' : '') + ' with ' + fmt(a.slips, 0) + ' slips printed. They\'re added to it, so it\'s saved once with all its slips.', 'ok');
+        }
         if (d.conflict) {   // changed on another phone since this one last looked: take theirs
           wFill(d.fields); WD.sent = JSON.stringify(wFields()); WD.again = false;
           if (!$('w_rollNumber').value.trim()) wPrefillStart();
@@ -3279,7 +3295,7 @@
     srv('wasteDraft', [press], function (d) {
       if (press !== S.press) return;
       WD.lastEnd = d.lastEnd || null;
-      WD.rollPallets = d.rollPallets || 0; WD.palletSize = d.palletSize || 100000;
+      WD.rollPallets = d.rollPallets || 0; WD.palletSize = d.palletSize || 100000; WD.aside = d.aside || [];
       show('w_startHint', false); show('w_spHint', false);
       var rev = d.rev || '', sentSince = (WD.seq || 0) !== seq0 || WD.busy;
       var mine = base && (base.rev === 'free' || (base.press === press && base.rev === rev));   // this phone's copy is the newest
@@ -3827,7 +3843,7 @@
     $('rollNow').innerHTML = now
       ? '<div class="rn"><div class="t">On the press: <b>' + esc(now) + '</b></div><div class="muted">' +
         (start ? 'From counter ' + (isFinite(sn) ? fmt(sn, 0) : esc(start)) : 'Starting counter not typed yet') +
-        (sp ? ' · ' + fmt(sp, 0) + ' on the pallet at the start' : '') + (wMode() !== 'hand' ? ' · ' + fmt(pd || 0, 0) + ' full pallet' + (pd === 1 ? '' : 's') + ' so far' : '') + '</div></div>' +
+        (sp ? ' · ' + fmt(sp, 0) + ' on the pallet at the start' : '') + (wNum('w_asideSlips') ? ' · ' + fmt(wNum('w_asideSlips'), 0) + ' printed before it was put aside' : '') + (wMode() !== 'hand' ? ' · ' + fmt(pd || 0, 0) + ' full pallet' + (pd === 1 ? '' : 's') + ' so far' : '') + '</div></div>' +
         '<button type="button" class="primary" id="rollFinish">Roll change</button><button type="button" class="link" id="rollEdit">Edit this roll</button>'
       : '<div class="rn muted">No roll on the press yet.</div><button type="button" id="rollStart">+ Put a roll on</button>';
     $('w_link').innerHTML = '<b>Linked to the open run:</b> ' + esc(r.job) + ' · ' + esc(r.state) + ' on ' + esc(r.press) + '. The roll joins it when you save.';
@@ -3848,10 +3864,10 @@
     return { end: n('rcEnd'), pd: n('rcPallets'), now: n('rcNow') };
   }
   function rcTotal() {
-    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0, el = $('rcTotal');
+    var x = rcNums(), size = WD.palletSize || 100000, sp = wNum('w_startPartial') || 0, sh = wNum('w_shortSlips') || 0, bd = wNum('w_badSlips') || 0, as = wNum('w_asideSlips') || 0, el = $('rcTotal');
     if (x.now === null || !isFinite(x.now) || !isFinite(x.pd || 0)) { el.textContent = ''; return; }
-    var slips = (x.pd || 0) * size - sp + sh + x.now - bd;
-    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + ')</span>';
+    var slips = (x.pd || 0) * size - sp + sh + x.now - bd + as;
+    el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + (as ? ' + ' + fmt(as, 0) + ' before it was put aside' : '') + ')</span>';
     el.classList.toggle('bad', slips <= 0);
     var nx = $('rcNextRoll').value.trim(), endTxt = x.end !== null && isFinite(x.end) ? fmt(x.end, 0) : '…';
     $('rcNextHint').textContent = nx ? nx + ' starts at counter ' + endTxt + ' with ' + fmt(x.now, 0) + ' on the pallet (carried over).' : 'Leave these blank for the last roll of the job.';
@@ -3886,7 +3902,8 @@
     var sh = wNum('w_shortSlips') || 0, base = $('rcWas').getAttribute('data-base');
     if (base === null) { base = $('rcWas').innerHTML; $('rcWas').setAttribute('data-base', base); }
     var bd = wNum('w_badSlips') || 0;
-    $('rcWas').innerHTML = base + (sh ? ' · + ' + fmt(sh, 0) + ' on a short pallet shipped with a finished job' : '') + (bd ? ' · − ' + fmt(bd, 0) + ' bad slips thrown away' : '');
+    var as = wNum('w_asideSlips') || 0;
+    $('rcWas').innerHTML = base + (sh ? ' · + ' + fmt(sh, 0) + ' on a short pallet shipped with a finished job' : '') + (bd ? ' · − ' + fmt(bd, 0) + ' bad slips thrown away' : '') + (as ? ' · + ' + fmt(as, 0) + ' printed before it was put aside' : '');
   }
   $('rcPallets').addEventListener('input', function () { RC.palTyped = true; });
   /* 3.002: Roll change entries stay on this device (per press and roll coming off) until the roll is saved */
@@ -3932,7 +3949,7 @@
     wPrefillStart(); wPrefillCount();
     $('rsRoll').value = $('w_rollNumber').value; $('rsLen').value = $('w_packageLength').value;
     $('rsStart').value = $('w_startCounter').value; $('rsStartPal').value = $('w_startPartial').value;
-    RS.typed = false;
+    RS.typed = false; rsAsideShow();
     sheetOpen('rsSheet'); $('rsRoll').focus();
     wCountRefresh(function () {   // 3.035: the last roll saved on this press from the server (another phone may have saved it)
       if (!auto || RS.typed || $('rsSheet').classList.contains('hidden')) return;
@@ -3941,6 +3958,18 @@
     });
   }
   var RS = { typed: false };
+  /** 3.059: rolls put aside (came off a finished job not used up): tap one to put it back on. */
+  function rsAsideShow() {
+    var L = WD.aside || [];
+    $('rsAside').innerHTML = L.length ? '<label>Rolls put aside (not used up)</label><div class="chips">' + L.map(function (a) {
+      return '<button type="button" class="chip" data-aside="' + esc(a.roll) + '" data-len="' + esc(a.length) + '">' + esc(a.roll) + ' <span class="muted">· ' + fmt(a.slips, 0) + ' slips · ' + esc(a.at) + (a.press ? ' · ' + esc(a.press) : '') + '</span></button>';
+    }).join('') + '</div>' : '';
+    show('rsAside', L.length > 0);
+  }
+  $('rsAside').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-aside]'); if (!b) return;
+    $('rsRoll').value = b.getAttribute('data-aside'); if (!$('rsLen').value.trim()) $('rsLen').value = b.getAttribute('data-len');
+  });
   ['rsStart', 'rsStartPal'].forEach(function (id) { $(id).addEventListener('input', function () { RS.typed = true; }); });
   $('rsForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -4472,14 +4501,14 @@
     var roll = $('w_rollNumber').value.trim(), cur = S.assigned && S.assigned.current, r = S.run;
     var wo = on && cur && r && (r.queueId ? cur.id === r.queueId : !!cur.jobKey && cur.jobKey === r.jobKey) ? cur : null;   // as runBelongsTo_ on the server
     show('fjRollBox', on && !!roll); show('fjWoBox', !!wo);
-    S.fjRoll = 'stay'; fjRollShow();
+    S.fjRoll = 'stay'; S.fjUsed = 'used'; fjRollShow();
     $('fjEnd').value = ''; $('fjNote').value = '';
     if (on && roll) {
       $('fjRollLabel').textContent = 'Roll on the press: ' + roll;
       var hand = wMode() === 'hand';
       $('fjRoll').querySelector('[data-v="off"]').disabled = hand;
       $('fjRollHint').textContent = hand ? 'This roll\'s pallets are typed by hand: if it comes off, save it with Edit this roll first.'
-        : 'Stays on: the next job carries on with it. Comes off: it\'s saved with the same pallet count.';
+        : 'Stays on: the next job carries on with it. Comes off: used up, it\'s saved with the same pallet count; put aside, its slips wait for it to go back on.';
     }
     if (wo) {
       $('fjWoDone').checked = true;
@@ -4490,7 +4519,14 @@
   function fjRollShow() {
     Array.prototype.forEach.call($('fjRoll').children, function (b) { var on = b.getAttribute('data-v') === S.fjRoll; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     show('fjOffBox', S.fjRoll === 'off');
+    Array.prototype.forEach.call($('fjUsed').children, function (b) { var on = b.getAttribute('data-v') === S.fjUsed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $('fjUsedHint').textContent = S.fjUsed === 'aside' ? 'It isn\'t saved as a finished roll: the slips it printed are kept with its roll number and added to it when it goes back on a press.'
+      : 'It\'s saved now with its waste.';
   }
+  $('fjUsed').addEventListener('click', function (e) {   // 3.059
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    S.fjUsed = b.getAttribute('data-v'); fjRollShow(); show('fjCheck', false); fjDraftKeep();
+  });
   $('fjRoll').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (!b || b.disabled) return;
     S.fjRoll = b.getAttribute('data-v'); fjRollShow(); show('fjCheck', false);
@@ -4501,7 +4537,7 @@
     if (off && !$('fjEnd').value.trim()) { msg('Type the ending counter for the roll coming off.', 'err'); $('fjEnd').focus(); return; }
     if (!$('cuPallet').value.trim() && !runEmpty()) { msg('Count the slips on the pallet now.', 'err'); $('cuPallet').focus(); return; }
     var roll = null;
-    if (off) { roll = wRead(); roll.endCounter = $('fjEnd').value; roll.note = $('fjNote').value.trim(); }
+    if (off) { roll = wRead(); roll.endCounter = $('fjEnd').value; roll.note = $('fjNote').value.trim(); roll.aside = S.fjUsed === 'aside'; }
     var woDone = !$('fjWoBox').classList.contains('hidden') && $('fjWoDone').checked;
     setBusy(true); msg('Finishing the job…'); show('fjCheck', false);
     call('inkFinishJob', [S.run.runId, $('cuPallet').value, S.leftovers, roll, woDone, !!force], function (res) {
@@ -4523,7 +4559,7 @@
       msg('');
       store('fjDraft', '');
       S.run = null;
-      if (res.roll) { WD.lastEnd = res.roll.lastEnd; WD.rollPallets = 0; wClearNext(null); }
+      if (res.roll) { WD.lastEnd = res.roll.lastEnd; WD.rollPallets = 0; if (res.roll.aside) WD.aside = [res.roll.aside].concat((WD.aside || []).filter(function (x) { return x.roll !== res.roll.aside.roll; })); wClearNext(null); }
       else if (res.draft && S.press === res.ended.press) {   // 3.035: the roll stays on: the short pallet was added to its entries
         wFill(res.draft.fields); WD.sent = JSON.stringify(wFields()); wSetRev(S.press, res.draft.rev || ''); WD.revPress = S.press;
         WD.rollPallets = res.draft.rollPallets || 0; wShowMode(); wPrefillCount();
@@ -4531,7 +4567,8 @@
       if (res.assigned) { S.assigned = res.assigned; renderAssign(); }
       renderDone(res.ended);
       var a = res.assigned && res.assigned.current;
-      $('doneAssign').innerHTML = (res.roll ? 'Roll <b>' + esc(res.roll.saved.rollNumber) + '</b> came off and was saved. ' : $('w_rollNumber').value.trim() ? 'Roll <b>' + esc($('w_rollNumber').value.trim()) + '</b> stays on for the next job. ' : '') +
+      $('doneAssign').innerHTML = (res.roll && res.roll.aside ? 'Roll <b>' + esc(res.roll.aside.roll) + '</b> came off not used up and was put aside with ' + fmt(res.roll.aside.slips, 0) + ' slips printed. When it goes back on a press, they\'re added to it. ' :
+        res.roll ? 'Roll <b>' + esc(res.roll.saved.rollNumber) + '</b> came off and was saved. ' : $('w_rollNumber').value.trim() ? 'Roll <b>' + esc($('w_rollNumber').value.trim()) + '</b> stays on for the next job. ' : '') +
         (res.wo ? 'Work order <b>' + esc(res.wo.job) + '</b> marked ' + esc(res.wo.status) + '. ' : '') +
         (res.wo || res.roll ? (a ? 'Next on ' + esc(S.press) + ': <b>' + esc(a.job || a.note) + '</b>.' : 'Nothing else is lined up for ' + esc(S.press) + '.') : '');
       show('doneAssign', !!$('doneAssign').textContent.trim());
@@ -4558,11 +4595,11 @@
   }
   function fjDraftKeep() {
     if (S.endMode !== 'finish' || !S.run) return;
-    store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, end: $('fjEnd').value, note: $('fjNote').value, wo: $('fjWoDone').checked }));
+    store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, used: S.fjUsed, end: $('fjEnd').value, note: $('fjNote').value, wo: $('fjWoDone').checked }));
   }
   function fjDraftPut(d) {
     $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; $('fjWoDone').checked = d.wo !== false;
-    if (d.roll === 'off' && !$('fjRoll').querySelector('[data-v="off"]').disabled) { S.fjRoll = 'off'; fjRollShow(); }
+    if (d.roll === 'off' && !$('fjRoll').querySelector('[data-v="off"]').disabled) { S.fjRoll = 'off'; S.fjUsed = d.used === 'aside' ? 'aside' : 'used'; fjRollShow(); }
     Object.keys(d.left || {}).forEach(function (k) {
       var seg = Array.prototype.filter.call($('endInks').querySelectorAll('.seg[data-k]'), function (x) { return x.getAttribute('data-k') === k; })[0];
       var b = seg && seg.querySelector('[data-v="' + d.left[k] + '"]');
@@ -6488,10 +6525,10 @@
       if (!d.rows.length) { $('wReport').innerHTML = '<p class="muted">No rolls for these filters.</p>'; return; }
       function row(r, bold) {
         var b = bold ? ['<b>', '</b>'] : ['', ''];
-        return '<tr><td>' + b[0] + esc(r.label) + b[1] + '</td><td class="n">' + r.rolls + '</td><td class="n">' + fmt(r.waste, 0) +
+        return '<tr><td>' + b[0] + esc(r.label) + b[1] + '</td><td class="n">' + r.rolls + '</td><td class="n">' + fmt(r.slips || 0, 0) + '</td><td class="n">' + fmt(r.waste, 0) +
           '</td><td class="n">' + b[0] + fmt(r.wastePct * 100, 2) + '%' + b[1] + '</td></tr>';
       }
-      $('wReport').innerHTML = '<table class="rep"><tr><th>' + (d.period === 'job' ? 'Job' : 'Period') + '</th><th class="n">Rolls</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
+      $('wReport').innerHTML = '<table class="rep"><tr><th>' + (d.period === 'job' ? 'Job' : 'Period') + '</th><th class="n">Rolls</th><th class="n">Slips printed</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
         d.rows.map(function (r) { return row(r); }).join('') + row(d.total, true) + '</table>';
     }, mErr);
   }
@@ -6504,18 +6541,19 @@
     $('wRolls').innerHTML = '<table class="rolls rep"><tr><th>Saved</th><th>Press</th><th>Operator</th><th>Roll #</th><th>Job</th>' +
       '<th class="n">Package length</th><th class="n">Start counter</th><th class="n">End counter</th>' +
       '<th class="n">Pallet 1</th><th class="n">Pallet 2</th><th class="n">Pallet 3</th>' +
-      '<th class="n">Starting footage</th><th class="n">Machine count</th><th class="n">Finished product</th><th class="n">Waste ft</th><th class="n">Waste %</th><th>Note</th></tr>' +
+      '<th class="n">Starting footage</th><th class="n">Machine count</th><th class="n">Finished product</th><th>Note</th><th class="n">Slips printed</th><th class="n">Waste ft</th><th class="n">Waste %</th></tr>' +
       rolls.map(function (r) {
         return '<tr><td>' + esc(r.saved) + '</td><td>' + esc(r.press) + '</td><td>' + esc(r.operator) + '</td><td>' + esc(r.roll) + '</td>' +
           '<td>' + (r.job ? esc(r.job) + ' <span class="muted">· ' + esc(r.state) + '</span>' : '<span class="muted">—</span>') + '</td>' +
           '<td class="n">' + n(r.packageLength) + '</td><td class="n">' + n(r.startCounter) + '</td><td class="n">' + n(r.endCounter) + '</td>' +
           '<td class="n">' + n(r.p1) + '</td><td class="n">' + n(r.p2) + '</td><td class="n">' + n(r.p3) + '</td>' +
           '<td class="n">' + n(r.startingFootage, 2) + '</td><td class="n">' + n(r.machineCount) + '</td><td class="n">' + n(r.finished, 2) + '</td>' +
-          '<td class="n">' + n(r.wasteFt, 2) + '</td><td class="n">' + n(r.wastePct * 100, 2) + '%</td><td class="wnotecell">' + esc(r.note || '') + '</td></tr>';
+          '<td class="wnotecell">' + esc(r.note || '') + (r.aside ? '<div class="muted">' + n(r.aside) + ' slips printed before it was put aside</div>' : '') + '</td>' +
+          '<td class="n">' + n(r.slips) + '</td><td class="n">' + n(r.wasteFt, 2) + '</td><td class="n">' + n(r.wastePct * 100, 2) + '%</td></tr>';
       }).join('') +
       '<tr class="tot"><td colspan="5">Total · ' + total.rolls + ' roll' + (total.rolls === 1 ? '' : 's') + '</td><td></td><td></td><td></td>' +
-      '<td class="n" colspan="3">' + n(sum.p) + ' slips</td><td class="n">' + n(total.start, 2) + '</td><td class="n">' + n(sum.mc) + '</td>' +
-      '<td class="n">' + n(total.finished, 2) + '</td><td class="n">' + n(total.waste, 2) + '</td><td class="n">' + n(total.wastePct * 100, 2) + '%</td><td></td></tr></table>';
+      '<td></td><td></td><td></td><td class="n">' + n(total.start, 2) + '</td><td class="n">' + n(sum.mc) + '</td>' +
+      '<td class="n">' + n(total.finished, 2) + '</td><td></td><td class="n">' + n(sum.p) + '</td><td class="n">' + n(total.waste, 2) + '</td><td class="n">' + n(total.wastePct * 100, 2) + '%</td></tr></table>';
   }
   /* Manage → Reports → Job history (2.040; was Run log): every run with its team, handoffs, issues, requests, rolls, lots */
   var RL = { started: false, jobs: [] };
@@ -6669,6 +6707,14 @@
   });
   /* 3.042 Hand off log as Excel (John's columns) */
   function hlYmd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /** Save a file the server sent as base64 ({name, b64, mime}). */
+  function dlB64(r) {
+    var bin = atob(r.b64), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([u], { type: r.mime })), a = document.createElement('a');
+    a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
   function hlOpen() {
     var t = new Date(); $('hlTo').value = hlYmd(t); $('hlFrom').value = hlYmd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 13));
     setMsg('hlMsg', ''); $('hlGo').disabled = false; sheetOpen('hlSheet');
@@ -6681,11 +6727,7 @@
     srv('handoffLog', [$('hlFrom').value, $('hlTo').value], function (r) {
       $('hlGo').disabled = false;
       if (!r.count) { setMsg('hlMsg', 'No shop hand offs in those dates.', 'err'); return; }
-      var bin = atob(r.b64), u = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      var url = URL.createObjectURL(new Blob([u], { type: r.mime })), a = document.createElement('a');
-      a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      dlB64(r);
       setMsg('hlMsg', 'Downloaded ' + r.name + ' (' + r.count + ' hand off' + (r.count === 1 ? '' : 's') + ').', 'ok');
     }, function (err) { $('hlGo').disabled = false; setMsg('hlMsg', errText(err), 'err'); });
   });
@@ -7462,11 +7504,16 @@
     var st = $('landscape'); if (st) st.parentNode.removeChild(st);
   });
 
-  $('archBtn').addEventListener('click', function () {
-    var d = $('archBefore').value;
-    if (!d) { setMsg('mMsg', 'Pick a date first.', 'err'); return; }
-    if (!confirm('Move every roll saved before ' + d + ' to the archive?')) return;
-    srv('wasteArchive', [d], function (r) { setMsg('mMsg', r.moved + ' rolls moved to the archive.', 'ok'); wReport(); }, mErr);
+  /* 3.058 (the user: "keep all the data, display in an excel file"): the report's filters as an Excel file, every roll with all its
+     data ending with slips printed, waste ft and waste %. Archiving was taken off the page so the rolls all stay in the report. */
+  $('wExcel').addEventListener('click', function () {
+    var b = this; b.disabled = true; setMsg('wXlMsg', 'Making the file…');
+    srv('wasteExcel', [$('wOp').value, M.period, $('wPress').value, $('wFrom').value, $('wTo').value], function (r) {
+      b.disabled = false;
+      if (!r.count) { setMsg('wXlMsg', 'No rolls for these filters.', 'err'); return; }
+      dlB64(r);
+      setMsg('wXlMsg', 'Downloaded ' + r.name + ' (' + r.count + ' roll' + (r.count === 1 ? '' : 's') + ').', 'ok');
+    }, function (err) { b.disabled = false; setMsg('wXlMsg', errText(err), 'err'); });
   });
 
   /* low supplies */
