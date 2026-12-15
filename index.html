@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.057", KEY = "pt-site-reloaded";
+    var BUILT = "3.058", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2558,9 +2558,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.057';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.058';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.058', '12/15/2026', 'Waste roll: "Last roll saved" shows the last roll saved on the press you picked, so changing presses no longer shows the other press\'s roll. Roll history still lists the last 10 from all presses.'],
     ['3.057', '12/13/2026', 'Days off: the list under the calendar shows only time off that hasn\'t passed yet. Past days off stay on the calendar (tap a day to see them).'],
     ['3.056', '12/13/2026', 'Run screen: when the ink run is on the job card\'s work order, the second card that repeated the game, operator, Hand off and setup sheet is gone. The job card now says when the ink run started.'],
     ['3.055', '12/12/2026', 'Run screen: Change station or anilox is gone; log a different station or anilox as a setup deviation under More. The fold under the inks is now just Mixed in house.'],
@@ -3021,14 +3022,17 @@
      like, the last 10 logged with a back button"): Last roll saved shows one; Roll history shows the 10. */
   function wShowRecent(list) {
     W_RECENT = list || [];
-    wRecentInto($('w_recent'), W_RECENT.slice(0, 1));
-    wRecentInto($('rhList'), W_RECENT);
-    document.querySelectorAll('button[data-rhist]').forEach(function (b) { b.classList.toggle('hidden', W_RECENT.length < 2); });
+    // 3.058: Last roll saved = the newest roll on the press picked here (the user: after changing presses the other press's roll showed)
+    var hist = W_RECENT.filter(function (r) { return !r.older; });
+    var mine = W_RECENT.filter(function (r) { return !S.press || r.press === S.press; }).slice(0, 1);
+    wRecentInto($('w_recent'), mine, S.press ? 'No rolls saved on ' + S.press + ' yet.' : '');
+    wRecentInto($('rhList'), hist);
+    document.querySelectorAll('button[data-rhist]').forEach(function (b) { b.classList.toggle('hidden', hist.length < 2); });
   }
-  function wRecentInto(ul, list) {
+  function wRecentInto(ul, list, none) {
     ul.replaceChildren();
     if (!list || !list.length) {
-      ul.innerHTML = '<li><span class="when">No rolls saved yet.</span></li>';
+      ul.innerHTML = '<li><span class="when">' + esc(none || 'No rolls saved yet.') + '</span></li>';
       return;
     }
     list.forEach(function (r) {
@@ -3394,7 +3398,7 @@
     if (!p) return;
     S.pressOpen = false;
     if (p === S.press) { renderPresses(); return; }
-    S.press = p; store('inkPress', p); renderPresses(); load();
+    S.press = p; store('inkPress', p); renderPresses(); wShowRecent(W_RECENT); load();
   });
   $('pressChange').addEventListener('click', function () { S.pressOpen = true; renderPresses(); });
 
