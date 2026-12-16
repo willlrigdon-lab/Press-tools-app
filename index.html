@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.060", KEY = "pt-site-reloaded";
+    var BUILT = "3.061", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1359,7 +1359,7 @@
               <button type="button" data-v="aside" aria-pressed="false">Not used up (put aside)</button>
             </div>
             <div class="hint" id="fjUsedHint"></div>
-            <label for="fjEnd">Ending counter</label>
+            <label for="fjEnd">Ending counter (optional)</label>
             <input id="fjEnd" inputmode="decimal" autocomplete="off">
             <div id="fjRsnBox"><div class="rsn" data-for="fjReasons"><label for="fjReasonsAdd">Why the extra waste? (optional)</label><div class="pkchips rsnchips"></div><select id="fjReasonsAdd" class="rsnadd"><option value="">+ Add a reason</option></select></div><input type="hidden" id="fjReasons"></div>
             <label for="fjNote">Roll note (optional)</label>
@@ -1408,12 +1408,12 @@
 
         <div class="row2">
           <div>
-            <label for="w_startCounter">Starting Counter</label>
+            <label for="w_startCounter">Starting Counter (optional)</label>
             <input id="w_startCounter" inputmode="decimal" aria-describedby="w_startHint">
             <div id="w_startHint" class="hint wfill hidden"></div>
           </div>
           <div>
-            <label for="w_endCounter">Ending Counter</label>
+            <label for="w_endCounter">Ending Counter (optional)</label>
             <input id="w_endCounter" inputmode="decimal">
           </div>
         </div>
@@ -2322,7 +2322,7 @@
       <!-- 3.035 (the user 12/5: the red warning was hidden on the phone, only its edge showed): at the top of the sheet,
            so it's in sight even with the keyboard up -->
       <div id="rcCheck" class="push red hidden" role="alert"></div>
-      <label for="rcEnd">Ending counter</label>
+      <label for="rcEnd">Ending counter (optional)</label>
       <input id="rcEnd" inputmode="decimal" autocomplete="off">
       <label for="rcPallets">Full pallets finished this roll</label>
       <input id="rcPallets" inputmode="numeric" autocomplete="off" aria-describedby="rcPalHint">
@@ -2355,7 +2355,7 @@
       <div class="scanrow"><input id="rsRoll" autocomplete="off" autocapitalize="characters"><button type="button" class="scanbtn" data-scan="roll" data-for="rsRoll" aria-label="Scan the roll label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan</button></div>
       <label for="rsLen">Package length</label>
       <input id="rsLen" inputmode="decimal" autocomplete="off">
-      <label for="rsStart">Starting counter</label>
+      <label for="rsStart">Starting counter (optional)</label>
       <input id="rsStart" inputmode="decimal" autocomplete="off">
       <label for="rsStartPal">Slips on the pallet when this roll started</label>
       <input id="rsStartPal" inputmode="numeric" autocomplete="off" aria-describedby="rsHint">
@@ -2569,9 +2569,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.060';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.061';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.061', '12/16/2026', 'Roll counters are optional: leave Starting and Ending Counter blank if you don\'t know them. A roll is never stopped from saving because of the counter.'],
     ['3.060', '12/15/2026', 'Waste reasons: a roll (the roll form, Roll change, Finish job, or Edit reasons / note on the last roll saved) has a drop-down of common reasons for extra waste; pick as many as fit, and the note is still there for the rest. The waste report and its Excel file show the reasons and the note for every roll. Finished product on the waste report is now in slips, not feet.'],
     ['3.059', '12/15/2026', 'Finish job: a roll coming off now asks "Used up" or "Not used up (put aside)". A put-aside roll isn\'t saved yet: its slips are kept with its roll number and added when it goes back on any press, so it\'s saved once with the right waste. Manage → Reports → Waste: new Excel file button with every roll and all its numbers; the list ends with slips printed, waste in feet and waste %. Rolls are no longer archived from that screen.'],
     ['3.058', '12/15/2026', 'Waste roll: "Last roll saved" shows the last roll saved on the press you picked, so changing presses no longer shows the other press\'s roll. Roll history still lists the last 10 from all presses.'],
@@ -3062,7 +3063,7 @@
     $('w_resultTitle').textContent = (saved ? 'Saved: ' : 'Preview: ') + r.rollNumber;
     $('w_bigWaste').textContent = fmt(r.wastePct * 100, 2) + '% waste';
     $('w_oStart').textContent = fmt(r.startingFootage, 2) + ' ft';
-    $('w_oMachine').textContent = fmt(r.machineCount, 0);
+    $('w_oMachine').textContent = r.machineCount === null || r.machineCount === undefined || r.machineCount === '' ? '—' : fmt(r.machineCount, 0);
     $('w_oFinished').textContent = fmt(r.finishedProduct, 2) + ' ft';
     $('w_oWaste').textContent = fmt(r.wasteFt, 2) + ' ft';
     $('w_oPct').textContent = fmt(r.wastePct * 100, 2) + '%';
@@ -3878,15 +3879,16 @@
     var d = runRolls(), r = S.run;
     $('runRollsSum').textContent = d.count ? d.count + (d.count === 1 ? ' roll · ' : ' rolls · ') + pct(d.wastePct) + ' waste' : '';
     $('runRollsList').innerHTML = d.count ? d.rolls.slice(-1).map(function (x) {   // 3.053: the last one; the rest are in Roll history
-      return '<div class="item"><div><div class="t">' + esc(x.roll) + '</div><div class="s">Counter ' + fmt(x.start, 0) + ' → ' + fmt(x.end, 0) +
-        (x.by ? ' · ' + esc(x.by) : '') + ' · ' + esc(x.saved) + '</div>' + (x.reasons ? '<div class="s">' + esc(x.reasons.replace(/; /g, ' · ')) + '</div>' : '') + (x.note ? '<div class="s">“' + esc(x.note) + '”</div>' : '') + '</div><div class="acts">' + badge('gray', pct(x.wastePct) + ' waste') + '</div></div>';
+      return '<div class="item"><div><div class="t">' + esc(x.roll) + '</div><div class="s">' + (x.start !== null && x.end !== null ? 'Counter ' + fmt(x.start, 0) + ' → ' + fmt(x.end, 0) + ' · ' : '') +
+        (x.by ? esc(x.by) + ' · ' : '') + esc(x.saved) + '</div>' + (x.reasons ? '<div class="s">' + esc(x.reasons.replace(/; /g, ' · ')) + '</div>' : '') + (x.note ? '<div class="s">“' + esc(x.note) + '”</div>' : '') + '</div><div class="acts">' + badge('gray', pct(x.wastePct) + ' waste') + '</div></div>';
     }).join('') : '<p class="muted" style="margin:0">No rolls saved on this run yet. A roll saved on ' + esc(r.press) + ' while this run is open is added here.</p>';
     var now = $('w_rollNumber').value.trim(), start = $('w_startCounter').value.trim(), sn = Number(start.replace(/,/g, ''));
     var sp = wNum('w_startPartial'), pd = wNum('w_palletsDone');
     $('rollNow').innerHTML = now
       ? '<div class="rn"><div class="t">On the press: <b>' + esc(now) + '</b></div><div class="muted">' +
-        (start ? 'From counter ' + (isFinite(sn) ? fmt(sn, 0) : esc(start)) : 'Starting counter not typed yet') +
-        (sp ? ' · ' + fmt(sp, 0) + ' on the pallet at the start' : '') + (wNum('w_asideSlips') ? ' · ' + fmt(wNum('w_asideSlips'), 0) + ' printed before it was put aside' : '') + (wMode() !== 'hand' ? ' · ' + fmt(pd || 0, 0) + ' full pallet' + (pd === 1 ? '' : 's') + ' so far' : '') + '</div></div>' +
+        [start ? 'From counter ' + (isFinite(sn) ? fmt(sn, 0) : esc(start)) : '', sp ? fmt(sp, 0) + ' on the pallet at the start' : '',
+          wNum('w_asideSlips') ? fmt(wNum('w_asideSlips'), 0) + ' printed before it was put aside' : '',
+          wMode() !== 'hand' ? fmt(pd || 0, 0) + ' full pallet' + (pd === 1 ? '' : 's') + ' so far' : ''].filter(Boolean).join(' · ') + '</div></div>' +
         '<button type="button" class="primary" id="rollFinish">Roll change</button><button type="button" class="link" id="rollEdit">Edit this roll</button>'
       : '<div class="rn muted">No roll on the press yet.</div><button type="button" id="rollStart">+ Put a roll on</button>';
     $('w_link').innerHTML = '<b>Linked to the open run:</b> ' + esc(r.job) + ' · ' + esc(r.state) + ' on ' + esc(r.press) + '. The roll joins it when you save.';
@@ -3913,7 +3915,7 @@
     el.innerHTML = 'This roll: <b>' + fmt(slips, 0) + '</b> slips <span class="muted">(' + fmt(x.pd || 0, 0) + ' × ' + fmt(size, 0) + ' − ' + fmt(sp, 0) + (sh ? ' + ' + fmt(sh, 0) + ' short' : '') + ' + ' + fmt(x.now, 0) + (bd ? ' − ' + fmt(bd, 0) + ' bad' : '') + (as ? ' + ' + fmt(as, 0) + ' before it was put aside' : '') + ')</span>';
     el.classList.toggle('bad', slips <= 0);
     var nx = $('rcNextRoll').value.trim(), endTxt = x.end !== null && isFinite(x.end) ? fmt(x.end, 0) : '…';
-    $('rcNextHint').textContent = nx ? nx + ' starts at counter ' + endTxt + ' with ' + fmt(x.now, 0) + ' on the pallet (carried over).' : 'Leave these blank for the last roll of the job.';
+    $('rcNextHint').textContent = nx ? nx + ' starts' + (x.end !== null && isFinite(x.end) ? ' at counter ' + endTxt : '') + ' with ' + fmt(x.now, 0) + ' on the pallet (carried over).' : 'Leave these blank for the last roll of the job.';
   }
   function rcOpen() {
     wPrefillCount(); RC.palTyped = false;
@@ -3963,7 +3965,6 @@
   ['rcEnd', 'rcPallets', 'rcNow', 'rcNextRoll'].forEach(function (id) { $(id).addEventListener('input', function () { rcTotal(); if (!$('rcSave').disabled) rcBusy(false); }); });
   function rcSave(force) {
     var x = rcNums();
-    if (x.end === null) { setMsg('w_msg', 'Type the ending counter.', 'err'); $('rcEnd').focus(); return; }
     if (x.now === null) { setMsg('w_msg', 'Count the slips on the pallet now (0 if none).', 'err'); $('rcNow').focus(); return; }
     var next = $('rcNextRoll').value.trim() ? { roll: $('rcNextRoll').value.trim().toUpperCase(), len: $('rcNextLen').value.trim() } : null;
     if (next && !next.len) { setMsg('w_msg', 'Type the next roll\'s package length, or leave the next roll blank.', 'err'); $('rcNextLen').focus(); return; }
@@ -4577,7 +4578,6 @@
   });
   function fjSave(force) {
     var off = S.fjRoll === 'off' && !$('fjRollBox').classList.contains('hidden');
-    if (off && !$('fjEnd').value.trim()) { msg('Type the ending counter for the roll coming off.', 'err'); $('fjEnd').focus(); return; }
     if (!$('cuPallet').value.trim() && !runEmpty()) { msg('Count the slips on the pallet now.', 'err'); $('cuPallet').focus(); return; }
     var roll = null;
     if (off) { roll = wRead(); roll.endCounter = $('fjEnd').value; roll.note = $('fjNote').value.trim(); roll.reasons = $('fjReasons').value; roll.aside = S.fjUsed === 'aside'; }
