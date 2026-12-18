@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.061", KEY = "pt-site-reloaded";
+    var BUILT = "3.062", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -2569,9 +2569,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.061';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.062';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.062', '12/18/2026', 'A roll saved with no ink run open now counts as production: its slips go toward the press\'s current work order and into the shift report\'s totals.'],
     ['3.061', '12/16/2026', 'Roll counters are optional: leave Starting and Ending Counter blank if you don\'t know them. A roll is never stopped from saving because of the counter.'],
     ['3.060', '12/15/2026', 'Waste reasons: a roll (the roll form, Roll change, Finish job, or Edit reasons / note on the last roll saved) has a drop-down of common reasons for extra waste; pick as many as fit, and the note is still there for the rest. The waste report and its Excel file show the reasons and the note for every roll. Finished product on the waste report is now in slips, not feet.'],
     ['3.059', '12/15/2026', 'Finish job: a roll coming off now asks "Used up" or "Not used up (put aside)". A put-aside roll isn\'t saved yet: its slips are kept with its roll number and added when it goes back on any press, so it\'s saved once with the right waste. Manage → Reports → Waste: new Excel file button with every roll and all its numbers; the list ends with slips printed, waste in feet and waste %. Rolls are no longer archived from that screen.'],
