@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.062", KEY = "pt-site-reloaded";
+    var BUILT = "3.063", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -508,6 +508,7 @@
     .assign .next b { font-size: 16px; }
     .qpress { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
     .qpress select { width: auto; font-size: 16px; padding: 8px; }
+    .qfind { margin: 4px 0 8px; }
     .qpress button { padding: 8px 12px; font-size: 16px; }
     .sheet { position: fixed; inset: 0; z-index: 10; background: rgba(15, 20, 30, .45); display: flex; align-items: flex-end; justify-content: center; }
     .sheet-card { background: var(--card); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }   /* 3.035: dvh, so the top isn't cut off under the browser's bars */
@@ -537,6 +538,13 @@
     .pressline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pressline .pn { font-size: 15px; color: var(--muted); font-weight: 600; }
     .pressline .pn b { font-size: 22px; color: var(--text); margin-left: 4px; }
+    .pressline .pn { margin: 0; }
+    .presssel { flex: 1 1 160px; width: auto; min-width: 0; min-height: 48px; font-size: 22px; font-weight: 700; }
+    /* 3.063 shift changes (Manage → Shift reports) */
+    .scmrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+    .scmrow .acts { display: flex; gap: 6px; flex: none; }
+    .scmadd { align-self: end; }
+    #scmForm { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
     .colhead { display: none; }
     .ressec { font-size: 18px; margin: 18px 2px 4px; }
     a.res { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 13px 4px; border-top: 1px solid var(--line);
@@ -1185,13 +1193,10 @@
   <!-- ===================== OPERATOR ===================== -->
   <section id="operatorView" class="view hidden">
   <div class="card">
-    <div id="pressPick">
-      <label style="margin-top:0">Pick your press</label>
-      <div class="seg" id="pressSeg"></div>
-    </div>
-    <div id="pressShow" class="pressline hidden">
-      <div class="pn">Press<b id="pressName"></b></div>
-      <button id="pressChange" class="chip">Change press</button>
+    <!-- 3.063 (the user: "could select a press be a drop-down menu?") -->
+    <div id="pressShow" class="pressline">
+      <label class="pn" for="pressSel">Press</label>
+      <select id="pressSel" class="presssel"><option value="">Pick your press</option></select>
     </div>
     <div class="reports" role="group" aria-label="Report a problem">
       <button id="issueBtn" type="button">Report issue</button>
@@ -1201,6 +1206,8 @@
   </div>
 
   <div id="takeOver" class="banner takeover hidden" role="status"></div>
+  <!-- 3.063: a shift's scheduled end has passed with no shift change marked on this press -->
+  <div id="scDue" class="banner takeover hidden" role="status"><span id="scDueText"></span><span class="acts"><button type="button" class="primary" id="scDueBtn">Mark it</button><button type="button" id="scDueNo">Not now</button></span></div>
   <div id="hoIn" class="hidden" aria-live="polite"></div>
   <div id="assignCard" class="card assign hidden">
     <h2 id="assignTitle">Job assignment</h2>
@@ -1229,7 +1236,9 @@
         <select id="jobSel"></select>
         <div id="jobPreview"></div>
         <button id="startBtn" class="primary wide">Start Run</button>
-        <p class="muted">Starting logs one startup bottle for every ink on the job.</p>
+        <!-- 3.063 (the user: "a waste log as easily as we do it with a ink run when an ink run isn't working. the same startup questions, a pallet button") -->
+        <button id="startWasteBtn" class="wide">Waste only (no ink)</button>
+        <p class="muted">Start Run logs one startup bottle for every ink on the job. Waste only logs no ink: + Pallet and the rolls still count for the job.</p>
       </div>
 
       <!-- Run open: tap pallets and bottles -->
@@ -1261,17 +1270,33 @@
             </div>
           </div>
           <div id="palPush" role="status"></div>
+          <!-- 3.063: slips already on the pallet when this run started (carried from the last run, or after a cleanup); fixable -->
+          <details id="startPartBox" class="runfold hidden">
+            <summary id="startPartSum"></summary>
+            <p class="hint" style="margin-top:0">These slips were counted on the last run, so this run doesn't count them again. Wrong? Type what was on the pallet when this run started (0 = a new pallet).</p>
+            <label for="startPartIn">Slips on the pallet when this run started</label>
+            <input id="startPartIn" inputmode="numeric" autocomplete="off">
+            <button id="startPartSave" class="wide" style="margin-top:10px">Save</button>
+          </details>
+          <!-- 3.063: end of shift: mark the shift change on this press, with the slips on the pallet now. The shift report splits
+               the work on this press at this time instead of the clock (shift times change with overtime). -->
           <details id="partialBox" class="runfold">
-            <summary>Slips on the pallet now (end of shift)</summary>
-            <p class="hint" style="margin-top:0">At the end of your shift, count the pallet that isn't full yet so those slips count for this shift. When that pallet is finished, tap + Pallet as usual: the count is then part of the full pallet.</p>
+            <summary>End of shift: mark the shift change</summary>
+            <p class="hint" id="scHint" style="margin-top:0">When your shift leaves this press, mark it here and count the pallet that isn't full yet. The shift report splits this press's work at this time instead of the clock. When that pallet is finished, tap + Pallet as usual.</p>
+            <p class="hint hidden" id="scHintOne" style="margin-top:0">At the end of your shift, count the pallet that isn't full yet so those slips count for this shift. When that pallet is finished, tap + Pallet as usual: the count is then part of the full pallet.</p>
+            <label id="scShiftL">Shift that's ending</label>
+            <div id="scShiftSeg" class="seg" role="group" aria-labelledby="scShiftL"></div>
             <label for="partialIn">Slips on the pallet now</label>
-            <input id="partialIn" inputmode="numeric" placeholder="e.g. 40,000">
+            <input id="partialIn" inputmode="numeric" placeholder="e.g. 40,000" autocomplete="off">
             <div id="partialNow" class="hint hidden"></div>
-            <button id="partialSave" class="wide" style="margin-top:10px">Save the count</button>
+            <button id="scMarkBtn" class="primary wide" style="margin-top:10px">Mark the shift change</button>
+            <div style="text-align:center;margin-top:8px"><button id="partialSave" type="button" class="link">Save the count only (no shift change)</button></div>
+            <div id="scLast" class="hint"></div>
           </details>
         </div>
 
-        <div class="card">
+        <p id="wasteOnlyNote" class="card muted hidden">Waste-only run: no ink is logged. To track ink, Finish job with "finished" unticked, then Start Run; the pallet carries over.</p>
+        <div class="card" id="inkCard">
           <div class="cardhead"><h2>Add ink</h2><button type="button" id="jugScan" class="scanbtn" aria-label="Scan an ink jug to add a bottle"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8"/></svg> Scan a jug</button></div>
           <div id="runInks"></div>
           <details id="inkMoreCard" class="runfold">
@@ -1369,6 +1394,7 @@
         </div>
         <div id="fjWoBox" class="hidden">
           <label class="check"><input type="checkbox" id="fjWoDone" checked> <span id="fjWoText"></span></label>
+          <div class="hint" id="fjWoHint"></div>
         </div>
         <div id="fjCheck" class="push red hidden" role="alert"></div>
         <div class="row2">
@@ -1388,8 +1414,11 @@
   <!-- 3.039: end of shift, a handoff for the next shift (2nd shift has no overlap with the next morning) -->
   <div class="card hidden" id="eosCard">
     <h2>End of shift</h2>
-    <p class="muted" style="margin:4px 0 10px">Leave the next shift a note for this press. What the app already knows is filled in for you.</p>
-    <button type="button" id="eosBtn" class="wide">Write the handoff</button>
+    <p class="muted" style="margin:4px 0 10px">When your shift leaves this press, mark the shift change (with the slips on the pallet) and leave the next shift a note. Saving the handoff marks the shift change too.</p>
+    <div class="row2">
+      <button type="button" id="eosMark" class="wide">Mark the shift change</button>
+      <button type="button" id="eosBtn" class="wide">Write the handoff</button>
+    </div>
     <div id="eosSaved" class="hint hidden"></div>
   </div>
   </section>
@@ -1705,6 +1734,9 @@
         <div class="cardhead"><h2>Open</h2>
           <label class="check"><input type="checkbox" id="qShowShipped"> Show shipped / done / cancelled</label></div>
         <div id="qAnilox"></div>
+        <!-- 3.063 (the user: "need a way to search queued jobs easier. maybe a type to find function") -->
+        <input type="search" id="qFind" class="qfind" placeholder="Find: game, state, PO #, press, operator…" autocomplete="off" spellcheck="false" aria-label="Find a job in the queue">
+        <p id="qFindN" class="hint hidden" role="status"></p>
         <div id="qList"></div>
         <div id="qSelBar" class="qselbar hidden"><span id="qSelN"></span>
           <button id="qSelCancel" class="danger">Cancel selected</button><button id="qSelClear">Clear</button></div>
@@ -1785,6 +1817,33 @@
           <textarea id="srNotes" rows="4" maxlength="2000" style="font-family:inherit;resize:vertical" placeholder="e.g. MA3 down 2 hours for a web break; Daily 4 plates arrive Monday"></textarea>
           <button id="srSave" type="button" class="primary wide">Save report</button>
         </div>
+      </div>
+      <!-- 3.063 shift changes: managers fix a time or add a missed one; the report uses them per press -->
+      <div class="card hidden" id="scmCard">
+        <h2>Shift changes</h2>
+        <p class="muted" style="margin-top:0">When each shift left each press, as marked on the press. The shift report splits each press's work at these times; a press with no mark uses the clock (Settings: Shifts). Fix a time or add one that was missed.</p>
+        <div class="row2">
+          <div><label for="scmDay">Shifts that started on</label><input type="date" id="scmDay"></div>
+          <div class="scmadd"><button type="button" id="scmAdd" class="wide">+ Add a shift change</button></div>
+        </div>
+        <div id="scmList"></div>
+        <form id="scmForm" class="hidden" novalidate>
+          <h3 id="scmTitle">Add a shift change</h3>
+          <div class="row2">
+            <div><label for="scmPress">Press</label><select id="scmPress"><option>MA1</option><option>MA2</option><option>MA3</option></select></div>
+            <div><label for="scmShift">Shift that ended</label><select id="scmShift"></select></div>
+          </div>
+          <label for="scmTime">When it ended</label>
+          <input type="datetime-local" id="scmTime">
+          <label for="scmSlips">Slips on the pallet then (optional)</label>
+          <input id="scmSlips" inputmode="numeric" autocomplete="off" placeholder="e.g. 40,000">
+          <label for="scmNote">Note (optional)</label>
+          <input id="scmNote" maxlength="300" autocomplete="off">
+          <div class="row2">
+            <button type="button" id="scmCancel" class="wide">Cancel</button>
+            <button type="submit" id="scmSave" class="primary wide">Save</button>
+          </div>
+        </form>
       </div>
       <div class="card">
         <h2>Saved shift reports</h2>
@@ -2231,6 +2290,11 @@
       <h2 id="hoTitle">End of shift</h2>
       <p id="hoSub" class="muted" style="margin-top:0"></p>
       <div id="hoFacts" class="hofacts"></div>
+      <div id="hoShiftWrap" class="hidden">
+        <label id="hoShiftL">Shift that's ending</label>
+        <div id="hoShiftSeg" class="seg" role="group" aria-labelledby="hoShiftL"></div>
+        <div class="hint">Saving also marks the shift change on this press now, so the shift report splits the work here.</div>
+      </div>
       <div id="hoPartialWrap" class="hidden">
         <label for="hoPartial">Slips on the pallet now</label>
         <input id="hoPartial" inputmode="numeric" placeholder="e.g. 40,000">
@@ -2405,6 +2469,23 @@
     </div>
   </div>
 
+  <!-- 3.063 mark a shift change on a press with no ink run open (the run card has its own fold) -->
+  <div id="scSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <form id="scForm" class="sheet-card" novalidate>
+      <h2 id="scTitle">Mark the shift change</h2>
+      <p id="scSub" class="muted" style="margin-top:0"></p>
+      <label id="scSheetShiftL">Shift that's ending</label>
+      <div id="scSheetSeg" class="seg" role="group" aria-labelledby="scSheetShiftL"></div>
+      <label for="scSheetSlips">Slips on the pallet now (if a pallet is started)</label>
+      <input id="scSheetSlips" inputmode="numeric" placeholder="e.g. 40,000" autocomplete="off">
+      <div class="row2">
+        <button id="scSheetClose" type="button" class="wide">Close</button>
+        <button id="scSheetSave" type="submit" class="primary wide">Mark it</button>
+      </div>
+      <div id="scSheetMsg" class="msg" aria-live="polite"></div>
+    </form>
+  </div>
+
   <!-- 3.027 plates for one game: count, receive or remove (with a reason) -->
   <div id="plateSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pgTitle">
     <div class="sheet-card">
@@ -2569,9 +2650,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.062';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.063';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.063', '12/18/2026', 'Shift change: when your shift leaves a press, open End of shift on the run card, pick the shift that\'s ending and the slips on the pallet, and tap Mark the shift change (writing the handoff marks it too). The shift report splits each press\'s work at that time instead of the clock, and a roll that ran across it has its waste split, so nothing counts twice. A reminder shows when a shift\'s time has passed and nobody marked it; managers can fix or add one under Shift reports. Also: Waste only starts a run with no ink (the same start questions and + Pallet); a run ended without finishing the job leaves its pallet for the next run; the press is a drop-down; and Queue has a Find box.'],
     ['3.062', '12/18/2026', 'A roll saved with no ink run open now counts as production: its slips go toward the press\'s current work order and into the shift report\'s totals.'],
     ['3.061', '12/16/2026', 'Roll counters are optional: leave Starting and Ending Counter blank if you don\'t know them. A roll is never stopped from saving because of the counter.'],
     ['3.060', '12/15/2026', 'Waste reasons: a roll (the roll form, Roll change, Finish job, or Edit reasons / note on the last roll saved) has a drop-down of common reasons for extra waste; pick as many as fit, and the note is still there for the rest. The waste report and its Excel file show the reasons and the note for every roll. Finished product on the waste report is now in slips, not feet.'],
@@ -2804,7 +2886,7 @@
    * after 1.5 s before any error shows. Saves are never repeated automatically (bottle and pallet taps have their own queue).
    * The GitHub page's call shim (tools/build-site.js) also uses this list: reads give up after 30 s, saves after 90 s.
    */
-  var READS = { me: 1, recipeList: 1, recipeRead: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1,
+  var READS = { me: 1, recipeList: 1, recipeRead: 1, inkScan: 1, inkLoad: 1, inkGetRun: 1, wasteRecent: 1, wasteDraft: 1, noticesList: 1, resourcesList: 1, supplyItems: 1, sopSignoffs: 1, shiftReport: 1, shiftReportList: 1, shiftReportGet: 1, shiftChangeState: 1, shiftChangeList: 1,
     issuesList: 1, invStock: 1, invLastCount: 1, aniloxList: 1, queueList: 1, poList: 1, statesList: 1, maintPeople: 1, jobGet: 1, jobLibList: 1, jobLibGet: 1, pressBoard: 1, wasteReport: 1, wasteExcel: 1, handoffFor: 1, handoffStart: 1,
     supplyRequests: 1, inkNeeded: 1, manageCounts: 1, workOrder: 1, jobHistory: 1, timeOffMine: 1, timeOffPending: 1, timeOffReport: 1, timeOffForm: 1, daysOffMonth: 1,
     usersList: 1, auditList: 1, appHealth: 1, suggestMine: 1, suggestList: 1, weeklyReportStatus: 1 };
@@ -3441,27 +3523,26 @@
     srv(fn, args, ok, function (e) { setBusy(false); msg(errText(e), 'err'); });
   }
   function setBusy(on) {
-    ['startBtn', 'endSave', 'nextBtn', 'partialSave'].forEach(function (id) { $(id).disabled = on; });
+    ['startBtn', 'startWasteBtn', 'endSave', 'nextBtn', 'partialSave', 'scMarkBtn', 'startPartSave'].forEach(function (id) { $(id).disabled = on; });
   }
 
   /* ----- press ----- */
   function renderPresses() {
-    $('pressSeg').innerHTML = S.presses.map(function (p) {
-      return '<button data-p="' + esc(p) + '" class="' + (p === S.press ? 'on' : '') + '">' + esc(p) + '</button>';
-    }).join('');
-    var picking = !S.press || S.pressOpen;
-    show('pressPick', picking); show('pressShow', !picking);
-    $('pressName').textContent = S.press || '';
+    var sel = $('pressSel');
+    sel.replaceChildren();
+    (S.press ? [] : ['']).concat(S.presses).forEach(function (p) {
+      var o = document.createElement('option'); o.value = p; o.textContent = p || 'Pick your press'; sel.appendChild(o);
+    });
+    sel.value = S.press || '';
+    sel.classList.toggle('unpicked', !S.press);
     wakeSync();
   }
-  $('pressSeg').addEventListener('click', function (e) {
-    var p = e.target.getAttribute('data-p');
-    if (!p) return;
+  $('pressSel').addEventListener('change', function () {
+    var p = this.value;
     S.pressOpen = false;
-    if (p === S.press) { renderPresses(); return; }
+    if (!p || p === S.press) { renderPresses(); return; }
     S.press = p; store('inkPress', p); renderPresses(); wShowRecent(W_RECENT); load();
   });
-  $('pressChange').addEventListener('click', function () { S.pressOpen = true; renderPresses(); });
 
   /* ----- load ----- */
   function load() {
@@ -3470,6 +3551,7 @@
       msg('');
       S.presses = d.presses; S.jobs = d.jobs; S.goalRuns = d.goalRuns; S.run = withPending(d.run); S.assigned = d.assigned;
       if (d.crew) S.crew = d.crew;   // 2.040: Hand off run pick-lists
+      S.sc = d.sc || null; renderSc();   // 3.063 shift change marks
       if (d.recent) wShowRecent(d.recent);   // recently saved rolls come with it (2.031: one call instead of two)
       if (!S.press) {
         var saved = store('inkPress');
@@ -3665,15 +3747,19 @@
   }
   $('stateSel').addEventListener('change', function () { store('inkState', this.value); renderJobs(); });
   $('jobSel').addEventListener('change', renderPreview);
-  $('startBtn').addEventListener('click', function () {
+  function startRun(waste) {
     var key = $('jobSel').value;
     if (!key) return;
     setBusy(true); msg('Starting run…');
-    call('inkStartRun', [S.press, key], function (run) {
-      setBusy(false); msg('Run started. Startup bottles logged.', 'ok');
+    call('inkStartRun', [S.press, key].concat(waste ? ['waste'] : []), function (run) {
+      setBusy(false);
+      var carried = run.carried ? ' ' + fmt(run.carried.slips, 0) + ' slips already on the pallet from the last run.' : '';
+      msg((waste ? 'Waste-only run started (no ink).' : 'Run started. Startup bottles logged.') + carried, 'ok');
       S.run = run; route();
     });
-  });
+  }
+  $('startBtn').addEventListener('click', function () { startRun(false); });
+  $('startWasteBtn').addEventListener('click', function () { startRun(true); });
 
   /** 3.056 (the user: "the section under the setup card is just a repeat of info on the setup card ... with another hand off button"):
    *  when the open run is the job card's own work order (as runBelongsTo_), the run's top card (game, operator, Hand off run,
@@ -3696,9 +3782,11 @@
   function renderRun() {
     var r = S.run;
     $('runTitle').innerHTML = esc(r.job) + ' <span class="runstate">· ' + esc(r.state) + '</span>';   // same game names exist in several states
-    $('runMeta').innerHTML = esc(r.press) + ' · started ' + esc(r.started) + ' &nbsp;' +
+    $('runMeta').innerHTML = esc(r.press) + ' · started ' + esc(r.started) + ' &nbsp;' + (r.wasteOnly ? badge('blue', 'Waste only') + ' ' : '') +
       (r.verified ? '<span class="badge ok">Verified</span>' : '<span class="badge unv">Not verified yet</span>');
     renderTeam();
+    show('inkCard', !r.wasteOnly); show('cleanToggle', !r.wasteOnly);   // 3.063: a waste-only run has no ink
+    show('wasteOnlyNote', !!r.wasteOnly);
 
     show('runSetup', assignedKey() !== r.jobKey);   // the assigned job's setup sheet is on the assignment card
     $('runSetupBody').innerHTML = setupHtml(S.jobs.filter(function (j) { return j.key === r.jobKey; })[0], S.assigned && S.assigned.stock);
@@ -3721,6 +3809,9 @@
     $('palMinus').disabled = !(r.pallets > 0);
     if (document.activeElement !== $('partialIn')) $('partialIn').value = r.partial ? r.partial : '';
     show('partialNow', !!r.partial);   // 3.015
+    show('startPartBox', !!r.startPartial);
+    $('startPartSum').textContent = 'Already on the pallet when this run started: ' + fmt(r.startPartial || 0, 0);
+    if (document.activeElement !== $('startPartIn')) $('startPartIn').value = r.startPartial || '';
     $('partialNow').textContent = r.partial ? 'Counted: ' + fmt(r.partial, 0) + ' slips' + (r.partialAt ? ' (' + r.partialAt + ')' : '') + '. It stays until the next + Pallet tap.' : '';
     renderTarget();
     syncRunHead();   // 3.056
@@ -4185,6 +4276,115 @@
     });
   });
 
+  /* 3.063 slips already on the pallet when this run started (carried from the last run): fixable */
+  $('startPartSave').addEventListener('click', function () {
+    audioUnlock();
+    setBusy(true); msg('Saving…');
+    call('inkSetStartPartial', [S.run.runId, $('startPartIn').value], function (run) {
+      setBusy(false); S.run = withPending(run); $('startPartIn').blur(); renderRun();
+      msg('Saved: ' + fmt(run.startPartial || 0, 0) + ' slips were on the pallet when this run started.', 'ok');
+    });
+  });
+
+  /* ----- 3.063 shift change marks (the user: "shift change ... it's dynamic ... we need a good way to notate the shift change").
+     One mark per press when a shift leaves it, with the slips on the pallet then; the shift report splits the press's work
+     there instead of the clock. On the run card (fold), from the reminder banner, or the sheet when no run is open. */
+  var SC = { pick: '', notNow: '' };
+  function scMulti(sc) { return !!(sc && sc.shifts && sc.shifts.length > 1); }
+  function scPick(sc) {
+    if (!sc) return '';
+    if (SC.pick && sc.shifts.indexOf(SC.pick) !== -1) return SC.pick;
+    return sc.due ? sc.due.shift : sc.guess;
+  }
+  function scSeg(id, sc, pick) {
+    $(id).innerHTML = (sc ? sc.shifts : []).map(function (n) {
+      return '<button type="button" data-v="' + esc(n) + '"' + (n === pick ? ' class="on"' : '') + ' aria-pressed="' + (n === pick) + '">' + esc(n) + ' shift</button>';
+    }).join('');
+  }
+  function scSegVal(id) { var b = $(id).querySelector('button.on'); return b ? b.getAttribute('data-v') : ''; }
+  ['scShiftSeg', 'scSheetSeg', 'hoShiftSeg'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      SC.pick = b.getAttribute('data-v');
+    });
+  });
+  function scLastText(sc) {
+    var m = sc && sc.last;
+    return m ? 'Last marked on ' + sc.press + ': ' + m.shift + ' shift ended ' + m.at + (m.slips !== '' ? ', ' + fmt(m.slips, 0) + ' on the pallet' : '') +
+      (m.by ? ' (' + m.by + ')' : '') + '.' : '';
+  }
+  function scDueKey(sc) { return sc && sc.due ? sc.press + '|' + sc.due.shift + '|' + sc.due.day : ''; }
+  function renderSc() {
+    var sc = S.sc && S.sc.press === S.press ? S.sc : null, multi = scMulti(sc);
+    // the run card fold: with one shift it's the old end-of-shift count
+    $('partialBox').querySelector('summary').textContent = multi ? 'End of shift: mark the shift change' : 'Slips on the pallet now (end of shift)';
+    show('scHint', multi); show('scHintOne', !multi);
+    show('scShiftL', multi); show('scShiftSeg', multi); show('scMarkBtn', multi);
+    $('partialSave').className = multi ? 'link' : 'wide';
+    $('partialSave').textContent = multi ? 'Save the count only (no shift change)' : 'Save the count';
+    if (multi && !$('scShiftSeg').contains(document.activeElement)) scSeg('scShiftSeg', sc, scPick(sc));
+    $('scLast').textContent = multi ? scLastText(sc) : '';
+    show('scLast', multi && !!(sc && sc.last));
+    // the reminder: a shift's scheduled end passed in the last few hours and nobody marked it on this press
+    var due = !!(sc && sc.due) && SC.notNow !== scDueKey(sc);
+    show('scDue', due);
+    $('scDueText').textContent = due ? sc.due.shift + ' shift was due to end at ' + sc.due.end + '. Mark the shift change on ' + sc.press +
+      ' when it leaves, so the shift report splits the work at the right time.' : '';
+  }
+  function scMarked(st, n) {
+    S.sc = st; SC.pick = ''; renderSc();
+    var m = st.last;
+    msg('Shift change marked on ' + st.press + ': ' + m.shift + ' shift ended ' + m.at.replace(/^\w+ /, '') +
+      (n !== '' && n != null ? ', ' + fmt(Number(String(n).replace(/[,\s]/g, '')), 0) + ' on the pallet' : '') + '.', 'ok');
+  }
+  $('scMarkBtn').addEventListener('click', function () {
+    var shift = scSegVal('scShiftSeg'), n = $('partialIn').value.trim();
+    if (!shift) { msg('Pick the shift that\'s ending.', 'err'); return; }
+    audioUnlock();
+    setBusy(true); msg('Marking the shift change…');
+    call('shiftChangeMark', [S.press, shift, n, ''], function (st) {
+      setBusy(false); $('partialIn').blur(); $('partialBox').open = false;
+      scMarked(st, n);
+      refreshRun();   // the count went on the run as its end-of-shift count
+    });
+  });
+  function scSheetOpen() {
+    var sc = S.sc;
+    if (!sc) return;
+    $('scSub').textContent = sc.press + (sc.last ? '. ' + scLastText(sc) : '');
+    scSeg('scSheetSeg', sc, scPick(sc));
+    $('scSheetSlips').value = ''; setMsg('scSheetMsg', ''); $('scSheetSave').disabled = false;
+    sheetOpen('scSheet');
+  }
+  function scOpen() {
+    if (S.run && !$('runView').classList.contains('hidden')) {   // a run is open: the fold on the run card
+      $('partialBox').open = true; $('partialBox').scrollIntoView({ block: 'center' }); $('partialIn').focus();
+    } else scSheetOpen();
+  }
+  $('scDue').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'scDueNo') { SC.notNow = scDueKey(S.sc); renderSc(); return; }
+    scOpen();
+  });
+  $('eosMark').addEventListener('click', function () { if (S.press) scOpen(); });
+  // the reminder can come due while the page stays open: ask again every 5 minutes on the operator screen
+  setInterval(function () {
+    if (document.hidden || V.current !== 'operator' || !S.press || !A.token) return;
+    srv('shiftChangeState', [S.press], function (st) { if (st.press === S.press) { S.sc = st; renderSc(); } }, function () {});
+  }, 300000);
+  $('scSheetClose').addEventListener('click', function () { sheetClose('scSheet'); });
+  $('scSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('scSheet'); });
+  $('scForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var shift = scSegVal('scSheetSeg'), n = $('scSheetSlips').value.trim();
+    if (!shift) { setMsg('scSheetMsg', 'Pick the shift that\'s ending.', 'err'); return; }
+    $('scSheetSave').disabled = true; setMsg('scSheetMsg', 'Saving…');
+    srv('shiftChangeMark', [S.press, shift, n, ''], function (st) {
+      sheetClose('scSheet'); scMarked(st, n);
+    }, function (err) { $('scSheetSave').disabled = false; setMsg('scSheetMsg', errText(err), 'err'); });
+  });
+
   /* bottles */
   function inkClick(e) {
     var pk = e.target.closest('button[data-pick]');
@@ -4560,7 +4760,14 @@
       $('fjWoText').textContent = wo.type === 'Order' ? 'This work order is finished on ' + S.press + ': mark it Printed (management still marks it Shipped) and move to the next job'
         : 'This ' + (wo.type === 'Stock' ? 'stock run' : 'assignment') + ' is finished on ' + S.press + ': mark it Done and move to the next job';
     }
+    fjWoHint();
   }
+  /** 3.063: unticked, only the ink run ends and the pallet stays on the press for the next run on this work order */
+  function fjWoHint() {
+    $('fjWoHint').textContent = $('fjWoDone').checked ? 'The pallet goes with the job.'
+      : 'Only the ink run ends. The pallet stays on the press: the next run on this job starts with these slips already on it.';
+  }
+  $('fjWoDone').addEventListener('change', fjWoHint);
   function fjRollShow() {
     Array.prototype.forEach.call($('fjRoll').children, function (b) { var on = b.getAttribute('data-v') === S.fjRoll; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     show('fjOffBox', S.fjRoll === 'off'); show('fjRsnBox', S.fjUsed !== 'aside');   // 3.060: reasons go with a saved roll
@@ -4642,7 +4849,7 @@
     store('fjDraft', JSON.stringify({ runId: S.run.runId, pallet: $('cuPallet').value, left: S.leftovers, roll: S.fjRoll, used: S.fjUsed, end: $('fjEnd').value, note: $('fjNote').value, reasons: $('fjReasons').value, wo: $('fjWoDone').checked }));
   }
   function fjDraftPut(d) {
-    $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; if (d.reasons !== undefined) $('fjReasons').value = d.reasons; $('fjWoDone').checked = d.wo !== false;
+    $('cuPallet').value = d.pallet || ''; $('fjEnd').value = d.end || ''; $('fjNote').value = d.note || ''; if (d.reasons !== undefined) $('fjReasons').value = d.reasons; $('fjWoDone').checked = d.wo !== false; fjWoHint();
     if (d.roll === 'off' && !$('fjRoll').querySelector('[data-v="off"]').disabled) { S.fjRoll = 'off'; S.fjUsed = d.used === 'aside' ? 'aside' : 'used'; fjRollShow(); }
     Object.keys(d.left || {}).forEach(function (k) {
       var seg = Array.prototype.filter.call($('endInks').querySelectorAll('.seg[data-k]'), function (x) { return x.getAttribute('data-k') === k; })[0];
@@ -5055,7 +5262,7 @@
     A.token = null; A.name = ''; A.level = 0; A.roles = []; A.press = '';
     store('pt_token', '');
     PIN.value = ''; drawPin();
-    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet', 'toDecSheet', 'hoSheet'].forEach(sheetClose);
+    ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'signSheet', 'toDecSheet', 'hoSheet', 'scSheet'].forEach(sheetClose);
     cacheClear();
     go('login');
     setMsg('loginMsg', why || '', why ? 'err' : '');
@@ -5373,7 +5580,7 @@
   $('maintTo').addEventListener('change', function () { store('maintTo', this.value); });
   segPick('maintSev', function (v) { MREQ.sev = v; maintCallShow(); });
   $('maintCancel').addEventListener('click', function () { sheetClose('maintSheet'); });
-  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet', 'recipeSheet', 'hoSheet'].forEach(sheetSwipe);
+  ['lowSheet', 'issueSheet', 'maintSheet', 'meSheet', 'sugSheet', 'newsSheet', 'handSheet', 'targetSheet', 'plateSheet', 'recipeSheet', 'hoSheet', 'scSheet'].forEach(sheetSwipe);
   $('maintSheet').addEventListener('click', function (e) { if (e.target === this) sheetClose('maintSheet'); });
   $('maintForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -6272,7 +6479,7 @@
     qAddCrew(d);
     qPrefill();
     $('qAnilox').innerHTML = anxShortHtml(d.anilox);
-    if (!d.queue.length) { $('qList').innerHTML = '<p class="muted">Nothing in the queue.</p>'; return; }
+    if (!d.queue.length) { $('qList').innerHTML = '<p class="muted">Nothing in the queue.</p>'; qFilter(); return; }
     $('qList').innerHTML = d.queue.map(function (q) {
       var shipped = q.closed, printed = q.printed;   // 2.074: printed = finished on its press, waiting to ship
       var press = shipped || printed ? '' : '<div class="qpress"><select data-assign="' + esc(q.id) + '" aria-label="Press for ' + esc(q.job || q.note) + '">' +
@@ -6294,7 +6501,9 @@
         (q.progress ? (qLine(q) ? ' · ' : '') + fmt(q.progress.sent, 0) + ' of ' + fmt(q.progress.ordered, 0) + ' sent out' : '');   // 2.043
       var tick = shipped ? '' : '<input type="checkbox" class="qsel" data-qsel="' + esc(q.id) + '"' + (M.sel[q.id] ? ' checked' : '') +
         ' aria-label="Select ' + esc(q.job || q.note) + '">';
-      return '<div class="item qitem"><div><div class="t">' + tick + title + '</div>' +
+      var find = [q.job, q.state, q.note, q.po, q.press, q.operator, q.packers, q.type === 'Stock' ? 'stock' : q.type, q.status, q.due, q.id]
+        .filter(Boolean).join(' ').toLowerCase();
+      return '<div class="item qitem" data-find="' + esc(find) + '"><div><div class="t">' + tick + title + '</div>' +
         (info ? '<div class="s">' + info + '</div>' : '') +
         (q.job && q.note ? '<div class="s">“' + esc(q.note) + '”</div>' : '') +
         '<div>' + typeBadge + (printed ? badge('blue', 'Printed · ready to ship') + ' ' : '') + (q.progress && q.progress.reached ? badge('green', 'Target reached') + ' ' : '') +
@@ -6305,7 +6514,19 @@
             '<button class="danger" data-qcancel="' + esc(q.id) + '">Cancel</button>') + '</div>' + press + crew +
         (shipped ? '' : qOffHtml(q.operator, q.packers, d.off)) + '</div>';
     }).join('');
+    qFilter();
   }
+  /** 3.063: type to find: every word must be in the job's game, state, note, PO #, press, crew, type or status. */
+  function qFilter() {
+    var words = $('qFind').value.toLowerCase().split(/\s+/).filter(Boolean), items = $('qList').querySelectorAll('.qitem'), n = 0;
+    Array.prototype.forEach.call(items, function (el) {
+      var hit = words.every(function (w) { return el.getAttribute('data-find').indexOf(w) !== -1; });
+      el.classList.toggle('hidden', !hit); if (hit) n++;
+    });
+    $('qFindN').textContent = !words.length ? '' : n ? n + ' of ' + items.length + ' job' + (items.length === 1 ? '' : 's') + ' match.' : 'No job in the queue matches "' + $('qFind').value.trim() + '".';
+    show('qFindN', !!words.length);
+  }
+  $('qFind').addEventListener('input', qFilter);
   function qJobs() {
     var st = $('qState').value, keepJ = M.qKeep || '';   // 3.005: a redraw keeps the job filled in from Orders
     $('qJob').innerHTML = opt('', Q_TYPE === 'Note' ? 'No job' : 'Choose a job…') + M.jobs.filter(function (j) { return j.state === st; })
@@ -6674,7 +6895,7 @@
     $('hoNoteLabel').textContent = press === 'Shop' ? 'Other notes (optional)' : 'What the next shift needs to know';
     $('hoShop').replaceChildren(); show('hoShop', false);
     $('hoSub').textContent = 'Loading…'; $('hoFacts').innerHTML = ''; $('hoNote').value = ''; $('hoPartial').value = ''; $('hoPartial').placeholder = 'e.g. 40,000';
-    setMsg('hoMsg', ''); show('hoPartialWrap', false); $('hoSave').disabled = true;
+    setMsg('hoMsg', ''); show('hoPartialWrap', false); show('hoShiftWrap', false); $('hoSave').disabled = true;
     sheetOpen('hoSheet'); $('hoNote').focus();
     srv('handoffStart', [press], function (d) {
       $('hoSave').disabled = false;
@@ -6682,7 +6903,10 @@
       $('hoFacts').innerHTML = hoFactsHtml(d.facts, press) || '<span class="muted">Nothing logged on this press yet.</span>';
       if (!$('hoNote').value) $('hoNote').value = d.note;
       if (press === 'Shop' && d.form) hoShopForm(d.form, d.fields || {});
-      show('hoPartialWrap', press !== 'Shop' && !!d.facts.runId);
+      var multi = press !== 'Shop' && scMulti(d.sc);   // 3.063: the handoff is also the press's shift change mark
+      show('hoShiftWrap', multi);
+      if (multi) scSeg('hoShiftSeg', d.sc, scPick(d.sc));
+      show('hoPartialWrap', press !== 'Shop' && (!!d.facts.runId || multi));
       if (d.facts.partial) $('hoPartial').placeholder = fmt(d.facts.partial, 0) + ' counted earlier';
     }, function (err) { $('hoSave').disabled = false; setMsg('hoMsg', errText(err), 'err'); });
   }
@@ -6723,14 +6947,17 @@
   $('hoForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var press = HO.writing, part = $('hoPartial').value.trim();
+    var shift = press !== 'Shop' && !$('hoShiftWrap').classList.contains('hidden') ? scSegVal('hoShiftSeg') : '';
+    if (!$('hoShiftWrap').classList.contains('hidden') && !shift) { setMsg('hoMsg', 'Pick the shift that\'s ending.', 'err'); return; }
     $('hoSave').disabled = true; setMsg('hoMsg', 'Saving…');
-    srv('handoffSave', [press, $('hoNote').value, part, press === 'Shop' ? hoShopFields() : null], function (r) {
+    srv('handoffSave', [press, $('hoNote').value, part, press === 'Shop' ? hoShopFields() : null, shift], function (r) {
       $('hoSave').disabled = false; sheetClose('hoSheet');
       msg('Hand off saved for the next shift (' + r.shiftLabel + ').', 'ok');
       if (press === 'Shop') { if (!$('manageView').classList.contains('hidden')) M_LOAD.board(); return; }
       $('eosSaved').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Open it again to change it.';
       show('eosSaved', true);
       if (part && S.run && S.run.press === press) { S.run.partial = Number(part.replace(/,/g, '')) || 0; S.run.partialAt = String(Date.now()); renderRun(); }
+      if (shift) srv('shiftChangeState', [press], function (st) { if (st.press === S.press) { S.sc = st; SC.pick = ''; renderSc(); } }, function () {});
     }, function (err) { $('hoSave').disabled = false; setMsg('hoMsg', errText(err), 'err'); });
   });
   function pbHoShow(d) {
@@ -7138,6 +7365,11 @@
     h += '<h2>By press</h2>';
     r.presses.forEach(function (p) {
       h += '<h3>' + esc(p.press) + ' ' + srS('· ' + srN(p.slips) + ' slips · ' + pl(p.rolls, 'roll') + ' · waste ' + (p.rolls ? srPct(p.wastePct) : '—') + ' · ' + srB(p.bottles) + ' bottles opened') + '</h3>';
+      // 3.063: where this press's shift started and ended: a shift change marked on the press, else the clock
+      if (p.from && (r.shift || p.fromMark || p.toMark)) {
+        var mk = function (m) { return m ? ' (shift change marked' + (m.by ? ' by ' + esc(m.by) : '') + ')' : ' (clock)'; };
+        h += '<p class="srnone">From ' + esc(p.from) + mk(p.fromMark) + ' to ' + esc(p.to) + mk(p.toMark) + '</p>';
+      }
       var fin = (p.finished || []).length ? '<p class="srnone">Marked done this shift: ' + p.finished.map(function (f) {
         return '<b>' + esc(f.job) + '</b> · ' + esc(f.state) + ' (' + esc(f.status) + ' ' + esc(f.at) + ')';
       }).join('; ') + '</p>' : '';
@@ -7164,7 +7396,9 @@
     // 5. rolls
     h += '<h2>Rolls run</h2>' + (r.rolls.length ? srT([['Time'], ['Press'], ['Roll #'], ['Operator'], ['Machine count', 1], ['Finished (ft)', 1], ['Waste (ft)', 1], ['Waste %', 1], ['Slips (pallets)', 1]],
       r.rolls.map(function (x) {
-        return [esc(x.time), esc(x.press), esc(x.roll) + (x.run ? '' : '<br>' + srS('no ink run')), esc(x.operator), srN(x.machineCount), fmt(x.finished, 2), fmt(x.wasteFt, 2), srPct(x.wastePct, 2),
+        var part = x.share !== undefined && x.share < 1 ? '<br>' + srS(fmt(x.share * 100, 0) + '% this shift' + (x.on ? ' · on ' + esc(x.on) : '') + (x.saved ? '' : ' · still running at the shift change') +
+          ' · whole roll ' + fmt(x.rollWasteFt, 2) + ' ft waste') : '';
+        return [esc(x.time), esc(x.press), esc(x.roll) + (x.run ? '' : '<br>' + srS('no ink run')) + part, esc(x.operator), srN(x.machineCount), fmt(x.finished, 2), fmt(x.wasteFt, 2), srPct(x.wastePct, 2),
           srN(x.slips) + (x.pallets ? '<br>' + srS(esc(x.pallets)) : '')];
       })) : '<p class="srnone">No rolls saved this shift.</p>');
     // 6. ink
@@ -7197,6 +7431,8 @@
       var lines = function (who) { return '<div><b>' + who + '</b><div class="srl">Name</div><div class="srl">Signature</div><div class="srl">Date</div></div>'; };
       h += '<h2>Sign-off</h2><div class="srsign">' + lines('Shift supervisor') + lines('Manager reviewed') + '</div>';
     }
+    h += '<p class="srmeth">Shift change: each press\'s shift runs from the shift change marked on it (End of shift on the press) to the next one; with no mark, the clock times in Settings. ' +
+      'A roll that ran across a shift change is split by the slips counted on each side of it, so its waste counts once.</p>';
     h += '<p class="srmeth">Slips: a closed ink run counts its counted total; a run still open counts its + Pallet taps or the slips on the rolls saved on it, whichever is higher. ' +
       'Before / this shift: each run\'s count at the start and end of the shift. At risk: the slips left on the job, plus the jobs ahead of it on its press, ' +
       'need more shifts at the press rate in Settings (' + srN(r.rate || 450000) + ' a shift; a day with two shifts counts twice) than are left before the due date (shop closed days don\'t count).</p>';
@@ -7216,7 +7452,7 @@
     if (r.id) $('srSaved').innerHTML = 'Saved as <b>' + esc(r.id) + '</b>. ' +
       '<button type="button" class="primary" id="srPrint">Print</button>';
   }
-  function srBuild() {
+  function srBuild(done) {
     var seq = ++SR.seq;
     $('srBuild').disabled = true; setMsg('mMsg', 'Building the report…');
     $('srOut').innerHTML = skel(4); show('srSaveBox', false); show('srSaved', false);
@@ -7224,9 +7460,10 @@
       if (seq !== SR.seq) return;
       $('srBuild').disabled = false; setMsg('mMsg', '');
       srShow(r);
+      if (typeof done === 'function') done();
     }, function (e) { $('srBuild').disabled = false; $('srOut').innerHTML = ''; mErr(e); });
   }
-  $('srBuild').addEventListener('click', srBuild);
+  $('srBuild').addEventListener('click', function () { srBuild(); });
   $('srSave').addEventListener('click', function () {
     var b = this, notes = $('srNotes').value.trim();
     b.disabled = true; setMsg('mMsg', 'Saving…');
@@ -7250,6 +7487,7 @@
           $('srFShift').insertAdjacentHTML('beforeend', '<option value="' + esc(n) + '">' + esc(n) + ' shift</option>');
         });
         show('srShiftWrap', true); show('srFShiftWrap', true);
+        show('scmCard', true); if (!$('scmDay').value) { $('scmDay').value = $('srDay').value; $('scmDay').max = d.today; scmLoad(); }   // 3.063
       }
       $('srList').innerHTML = d.reports.length ? d.reports.map(function (x) {
         return '<button type="button" class="srrow" data-srid="' + esc(x.id) + '"><div class="t">' + esc(x.id) + ' · ' + esc(x.day) + (x.shift ? ' · ' + esc(x.shift) + ' shift' : '') + ' · ' + esc(x.press === 'All' ? 'All presses' : x.press) + '</div>' +
@@ -7263,6 +7501,59 @@
   }
   ['srFrom', 'srTo', 'srFPress', 'srFShift'].forEach(function (id) { $(id).addEventListener('change', function () { srList(); }); });
   $('srFind').addEventListener('input', function () { clearTimeout(SR.timer); SR.timer = setTimeout(function () { srList(); }, 350); });
+  /* ----- 3.063 shift changes: managers fix a time, add a missed one or remove one (shiftChangeList / Fix / Remove) ----- */
+  var SCM = { d: null, edit: '' };
+  function scmLoad() {
+    var day = $('scmDay').value; if (!day) return;
+    $('scmList').innerHTML = skel(2);
+    srv('shiftChangeList', [day], scmShow, function (e) { $('scmList').innerHTML = ''; mErr(e); });
+  }
+  function scmShow(d) {
+    SCM.d = d;
+    $('scmShift').innerHTML = d.shifts.map(function (n) { return opt(n, n + ' shift'); }).join('');
+    $('scmList').innerHTML = d.marks.length ? d.marks.map(function (m) {
+      return '<div class="scmrow"><div><b>' + esc(m.press) + '</b> · ' + esc(m.shift) + ' shift ended ' + esc(m.at) +
+        (m.slips !== '' ? ' · ' + fmt(m.slips, 0) + ' on the pallet' : '') + '<div class="hint">' + esc(m.by) + (m.note ? ' · ' + esc(m.note) : '') + '</div></div>' +
+        '<div class="acts"><button type="button" data-scmfix="' + esc(m.id) + '">Fix</button><button type="button" data-scmdel="' + esc(m.id) + '">Remove</button></div></div>';
+    }).join('') : '<p class="muted">No shift changes marked for shifts that started this day. The report uses the clock times.</p>';
+  }
+  function scmForm(m) {
+    SCM.edit = m ? m.id : '';
+    $('scmTitle').textContent = m ? 'Fix the shift change: ' + m.press + ', ' + m.shift + ' shift' : 'Add a shift change';
+    $('scmPress').value = m ? m.press : 'MA1'; $('scmPress').disabled = !!m;
+    if (m) $('scmShift').value = m.shift;
+    $('scmTime').value = m ? m.date + 'T' + m.time : '';
+    $('scmSlips').value = m && m.slips !== '' ? m.slips : ''; $('scmNote').value = m ? m.note : '';
+    show('scmForm', true); $('scmTime').focus();
+  }
+  $('scmDay').addEventListener('change', function () { show('scmForm', false); scmLoad(); });
+  $('srDay').addEventListener('change', function () { if (!$('scmCard').classList.contains('hidden')) { $('scmDay').value = this.value; show('scmForm', false); scmLoad(); } });
+  $('scmAdd').addEventListener('click', function () { scmForm(null); });
+  $('scmCancel').addEventListener('click', function () { show('scmForm', false); });
+  $('scmList').addEventListener('click', function (e) {
+    var f = e.target.closest('button[data-scmfix]'), r = e.target.closest('button[data-scmdel]'), d = SCM.d;
+    if (f && d) scmForm(d.marks.filter(function (m) { return m.id === f.getAttribute('data-scmfix'); })[0]);
+    if (r && d) {
+      if (!confirm('Remove this shift change? The report goes back to the clock time for it.')) return;
+      r.disabled = true; setMsg('mMsg', 'Removing…');
+      srv('shiftChangeRemove', [r.getAttribute('data-scmdel')], function (d2) { scmShow(d2); scmDone('Shift change removed.'); },
+        function (err) { r.disabled = false; mErr(err); });
+    }
+  });
+  $('scmForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var b = $('scmSave'); b.disabled = true; setMsg('mMsg', 'Saving…');
+    srv('shiftChangeFix', [SCM.edit, $('scmPress').value, $('scmShift').value, $('scmDay').value, $('scmTime').value, $('scmSlips').value, $('scmNote').value], function (d) {
+      b.disabled = false; show('scmForm', false); scmShow(d); scmDone('Shift change saved.');
+    }, function (err) { b.disabled = false; mErr(err); });
+  });
+  /** after a change: build the report again when one for the same day is on the screen and not saved, then say it's done */
+  function scmDone(text) {
+    var say = function () { setMsg('mMsg', text + (rebuilt ? ' The report above was built again.' : ''), 'ok'); };
+    var rebuilt = !!(SR.rep && !SR.rep.id && $('srDay').value === $('scmDay').value);
+    if (rebuilt) srBuild(say); else say();
+  }
+
   $('srList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-srid]'); if (!b) return;
     var id = b.getAttribute('data-srid'); b.disabled = true; setMsg('mMsg', 'Opening ' + id + '…');
