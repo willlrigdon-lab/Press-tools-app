@@ -59,7 +59,7 @@
 </script>
 <script>
   (function () {
-    var BUILT = "3.063", KEY = "pt-site-reloaded";
+    var BUILT = "3.064", KEY = "pt-site-reloaded";
     var test = /[?&]sw=test(&|$)/.test(location.search);
     if (!("serviceWorker" in navigator) || !(/\.github\.io$/.test(location.hostname) || test)) return;
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -1282,7 +1282,7 @@
                the work on this press at this time instead of the clock (shift times change with overtime). -->
           <details id="partialBox" class="runfold">
             <summary>End of shift: mark the shift change</summary>
-            <p class="hint" id="scHint" style="margin-top:0">When your shift leaves this press, mark it here and count the pallet that isn't full yet. The shift report splits this press's work at this time instead of the clock. When that pallet is finished, tap + Pallet as usual.</p>
+            <p class="hint" id="scHint" style="margin-top:0">When your shift leaves, mark it here and count the pallet that isn't full yet. One press is enough: the shift report splits every press's work at this time. Mark another press too to count its pallet. When that pallet is finished, tap + Pallet as usual.</p>
             <p class="hint hidden" id="scHintOne" style="margin-top:0">At the end of your shift, count the pallet that isn't full yet so those slips count for this shift. When that pallet is finished, tap + Pallet as usual: the count is then part of the full pallet.</p>
             <label id="scShiftL">Shift that's ending</label>
             <div id="scShiftSeg" class="seg" role="group" aria-labelledby="scShiftL"></div>
@@ -1414,7 +1414,7 @@
   <!-- 3.039: end of shift, a handoff for the next shift (2nd shift has no overlap with the next morning) -->
   <div class="card hidden" id="eosCard">
     <h2>End of shift</h2>
-    <p class="muted" style="margin:4px 0 10px">When your shift leaves this press, mark the shift change (with the slips on the pallet) and leave the next shift a note. Saving the handoff marks the shift change too.</p>
+    <p class="muted" style="margin:4px 0 10px">When your shift leaves, mark the shift change (with the slips on the pallet) and leave the next shift a note. Saving the handoff marks the shift change too. One press is enough: it counts for every press.</p>
     <div class="row2">
       <button type="button" id="eosMark" class="wide">Mark the shift change</button>
       <button type="button" id="eosBtn" class="wide">Write the handoff</button>
@@ -1821,7 +1821,7 @@
       <!-- 3.063 shift changes: managers fix a time or add a missed one; the report uses them per press -->
       <div class="card hidden" id="scmCard">
         <h2>Shift changes</h2>
-        <p class="muted" style="margin-top:0">When each shift left each press, as marked on the press. The shift report splits each press's work at these times; a press with no mark uses the clock (Settings: Shifts). Fix a time or add one that was missed.</p>
+        <p class="muted" style="margin-top:0">When each shift ended, as marked on the presses. One mark ends that shift for every press; a press with its own mark keeps its own time. With no mark, the report uses the clock (Settings: Shifts). Fix a time or add one that was missed.</p>
         <div class="row2">
           <div><label for="scmDay">Shifts that started on</label><input type="date" id="scmDay"></div>
           <div class="scmadd"><button type="button" id="scmAdd" class="wide">+ Add a shift change</button></div>
@@ -2293,7 +2293,7 @@
       <div id="hoShiftWrap" class="hidden">
         <label id="hoShiftL">Shift that's ending</label>
         <div id="hoShiftSeg" class="seg" role="group" aria-labelledby="hoShiftL"></div>
-        <div class="hint">Saving also marks the shift change on this press now, so the shift report splits the work here.</div>
+        <div class="hint">Saving also marks the shift change now. One press is enough: the shift report splits every press's work here.</div>
       </div>
       <div id="hoPartialWrap" class="hidden">
         <label for="hoPartial">Slips on the pallet now</label>
@@ -2650,9 +2650,10 @@
 <nav id="navBar" class="navbar hidden" aria-label="Areas"><div class="navin" id="navBtns"></div></nav>
 
 <script>
-  var APP_VERSION = '3.063';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
+  var APP_VERSION = '3.064';   // 2.xxx: bump the last part by 1 on every deploy users see, and add it to APP_CHANGES
   /** Update history, newest first: [version, date it went live, what changed]. 1.xxx = the original web app and its beta. */
   var APP_CHANGES = [
+    ['3.064', '12/19/2026', 'Shift change: one mark from any press is enough. Marking the shift change (or saving End of shift) on one press ends that shift for every press, so the night shift\'s changing hours don\'t matter. A press marked on its own keeps its own time and pallet count. The reminder now shows only when the next shift could have started and no press has marked the shift yet.'],
     ['3.063', '12/18/2026', 'Shift change: when your shift leaves a press, open End of shift on the run card, pick the shift that\'s ending and the slips on the pallet, and tap Mark the shift change (writing the handoff marks it too). The shift report splits each press\'s work at that time instead of the clock, and a roll that ran across it has its waste split, so nothing counts twice. A reminder shows when a shift\'s time has passed and nobody marked it; managers can fix or add one under Shift reports. Also: Waste only starts a run with no ink (the same start questions and + Pallet); a run ended without finishing the job leaves its pallet for the next run; the press is a drop-down; and Queue has a Find box.'],
     ['3.062', '12/18/2026', 'A roll saved with no ink run open now counts as production: its slips go toward the press\'s current work order and into the shift report\'s totals.'],
     ['3.061', '12/16/2026', 'Roll counters are optional: leave Starting and Ending Counter blank if you don\'t know them. A roll is never stopped from saving because of the counter.'],
@@ -4310,9 +4311,9 @@
     });
   });
   function scLastText(sc) {
-    var m = sc && sc.last;
-    return m ? 'Last marked on ' + sc.press + ': ' + m.shift + ' shift ended ' + m.at + (m.slips !== '' ? ', ' + fmt(m.slips, 0) + ' on the pallet' : '') +
-      (m.by ? ' (' + m.by + ')' : '') + '.' : '';
+    var m = sc && (sc.lastAny || sc.last);   // 3.064: the last mark on any press (it counts for every press)
+    return m ? 'Last shift change: ' + m.shift + ' shift ended ' + m.at + ' (marked on ' + (m.press || sc.press) + (m.by ? ' by ' + m.by : '') +
+      (m.slips !== '' ? ', ' + fmt(m.slips, 0) + ' on its pallet' : '') + ').' : '';
   }
   function scDueKey(sc) { return sc && sc.due ? sc.press + '|' + sc.due.shift + '|' + sc.due.day : ''; }
   function renderSc() {
@@ -4325,18 +4326,17 @@
     $('partialSave').textContent = multi ? 'Save the count only (no shift change)' : 'Save the count';
     if (multi && !$('scShiftSeg').contains(document.activeElement)) scSeg('scShiftSeg', sc, scPick(sc));
     $('scLast').textContent = multi ? scLastText(sc) : '';
-    show('scLast', multi && !!(sc && sc.last));
-    // the reminder: a shift's scheduled end passed in the last few hours and nobody marked it on this press
+    show('scLast', multi && !!(sc && (sc.lastAny || sc.last)));
+    // the reminder (3.064): the next shift can have started and no press has marked the end of this one
     var due = !!(sc && sc.due) && SC.notNow !== scDueKey(sc);
     show('scDue', due);
-    $('scDueText').textContent = due ? sc.due.shift + ' shift was due to end at ' + sc.due.end + '. Mark the shift change on ' + sc.press +
-      ' when it leaves, so the shift report splits the work at the right time.' : '';
+    $('scDueText').textContent = due ? 'No press has marked the end of ' + sc.due.shift + ' shift yet. Mark the shift change when it leaves (now, if it\'s gone). One press is enough.' : '';
   }
   function scMarked(st, n) {
     S.sc = st; SC.pick = ''; renderSc();
     var m = st.last;
     msg('Shift change marked on ' + st.press + ': ' + m.shift + ' shift ended ' + m.at.replace(/^\w+ /, '') +
-      (n !== '' && n != null ? ', ' + fmt(Number(String(n).replace(/[,\s]/g, '')), 0) + ' on the pallet' : '') + '.', 'ok');
+      (n !== '' && n != null ? ', ' + fmt(Number(String(n).replace(/[,\s]/g, '')), 0) + ' on the pallet' : '') + '. It counts for the other presses too.', 'ok');
   }
   $('scMarkBtn').addEventListener('click', function () {
     var shift = scSegVal('scShiftSeg'), n = $('partialIn').value.trim();
@@ -7366,8 +7366,9 @@
     r.presses.forEach(function (p) {
       h += '<h3>' + esc(p.press) + ' ' + srS('· ' + srN(p.slips) + ' slips · ' + pl(p.rolls, 'roll') + ' · waste ' + (p.rolls ? srPct(p.wastePct) : '—') + ' · ' + srB(p.bottles) + ' bottles opened') + '</h3>';
       // 3.063: where this press's shift started and ended: a shift change marked on the press, else the clock
+      // 3.064: or one marked on another press (it counts for every press)
       if (p.from && (r.shift || p.fromMark || p.toMark)) {
-        var mk = function (m) { return m ? ' (shift change marked' + (m.by ? ' by ' + esc(m.by) : '') + ')' : ' (clock)'; };
+        var mk = function (m) { return m ? ' (shift change marked' + (m.press && m.press !== p.press ? ' on ' + esc(m.press) : '') + (m.by ? ' by ' + esc(m.by) : '') + ')' : ' (clock)'; };
         h += '<p class="srnone">From ' + esc(p.from) + mk(p.fromMark) + ' to ' + esc(p.to) + mk(p.toMark) + '</p>';
       }
       var fin = (p.finished || []).length ? '<p class="srnone">Marked done this shift: ' + p.finished.map(function (f) {
@@ -7431,7 +7432,7 @@
       var lines = function (who) { return '<div><b>' + who + '</b><div class="srl">Name</div><div class="srl">Signature</div><div class="srl">Date</div></div>'; };
       h += '<h2>Sign-off</h2><div class="srsign">' + lines('Shift supervisor') + lines('Manager reviewed') + '</div>';
     }
-    h += '<p class="srmeth">Shift change: each press\'s shift runs from the shift change marked on it (End of shift on the press) to the next one; with no mark, the clock times in Settings. ' +
+    h += '<p class="srmeth">Shift change: a shift change marked on any press (End of shift) ends that shift for every press; a press marked on its own keeps its own time. With no mark, the clock times in Settings. ' +
       'A roll that ran across a shift change is split by the slips counted on each side of it, so its waste counts once.</p>';
     h += '<p class="srmeth">Slips: a closed ink run counts its counted total; a run still open counts its + Pallet taps or the slips on the rolls saved on it, whichever is higher. ' +
       'Before / this shift: each run\'s count at the start and end of the shift. At risk: the slips left on the job, plus the jobs ahead of it on its press, ' +
